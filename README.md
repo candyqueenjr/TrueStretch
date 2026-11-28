@@ -39,7 +39,7 @@ undone.
 | **Diagnostics** | A full technical report of every value read and every change made — copy it into a bug report in one click. |
 | **Knows your PC** | *My PC* explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. |
 | **Safe by design** | Backups before every change. The stretched resolution is never saved into Windows, so a crash or power cut can't leave your PC stretched, and a guard process puts your normal resolution back even if TrueStretch is killed. Crash-safe writes for every file it changes. Never touches the game while it runs. |
-| **Updates itself** | Checks GitHub for new versions, verifies the download (SHA-256) and updates in a few seconds. Your settings stay. |
+| **Updates itself** | Checks GitHub for new versions and verifies the download (SHA-256). While TrueStretch sits in the tray and VALORANT is closed, it installs the update by itself and restarts in the tray — or press *Update now*. Your settings stay. |
 
 ## Get started
 

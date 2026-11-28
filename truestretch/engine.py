@@ -15,6 +15,7 @@ from .settings import SessionState
 from .system import running_processes
 
 POLL_MS = 500
+INSTALL_CHECK_S = 15          # how often a missing game is looked for again (cheap check, see Game.quick_installed)
 VENDOR_NAMES = {"nvidia": "NVIDIA", "amd": "AMD", "intel": "Intel"}
 
 
@@ -75,6 +76,7 @@ class Engine(QObject):
         self._revert_retry = None           # (reason, monotonic time) when switching back failed and must be retried
         self._revert_error_shown = False
         self._poll_errors = set()           # errors in poll() already reported (each shown once, never a flood)
+        self._install_check = time.monotonic()   # last time a missing game was looked for again
         self.color = gamecolor.GameColor()  # Game Color: vivid colours only while the game is in front
         self._color_device = (0.0, None)    # (monotonic time, device) - the game's screen, looked up every 5 s
         try:
@@ -766,6 +768,7 @@ class Engine(QObject):
             self._poll()
             self._retry_revert()
             self._tick_color()
+            self._watch_installs()
         except Exception as exc:
             key = f"{type(exc).__name__}: {exc}"
             if key not in self._poll_errors:
@@ -773,6 +776,31 @@ class Engine(QObject):
                 log.exception("Watching the game failed")
                 self.notify("error", f"Something went wrong while watching the game ({exc}). TrueStretch keeps "
                                      "running; details are in the log.")
+
+    def _watch_installs(self, force=False):
+        """A game that wasn't on this PC is looked for again every few seconds, so installing VALORANT while
+        TrueStretch is open needs no Rescan. Returns the games that turned up."""
+        now = time.monotonic()
+        if not force and now - self._install_check < INSTALL_CHECK_S:
+            return []
+        self._install_check = now
+        missing = [gid for gid, game in self.games.items()
+                   if not game.coming_soon and not (self.info.get(gid) and self.info[gid].installed)]
+        found = []
+        for gid in missing:
+            try:
+                if self.games[gid].quick_installed():
+                    found.append(gid)
+            except Exception:
+                log.exception("Install check failed for %s", gid)
+        if not found:
+            return []
+        self.refresh(quiet=True)
+        found = [gid for gid in found if self.info[gid].installed]
+        for gid in found:
+            self.notify("success", f"{self.games[gid].name} is installed now — TrueStretch found it by itself and "
+                                   "is ready. Press Play stretched.")
+        return found
 
     # ---- Game Color -------------------------------------------------------
 
@@ -861,6 +889,8 @@ class Engine(QObject):
                 if now:
                     self._launch_started.pop(gid, None)
                     self.notify("info", f"{game.name} started.")
+                    if not (self.info.get(gid) and self.info[gid].installed):
+                        self._install_check = 0.0     # running means installed: look again on this poll
                     self._lock_warned.pop(gid, None)
                     if gid in self.watchers:
                         self.watchers[gid].arm()          # the log still holds the last session until replaced

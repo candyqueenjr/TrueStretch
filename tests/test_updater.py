@@ -142,4 +142,18 @@ check(updater.remove_old_versions(cache, current) == [busy], "once that copy has
 
 srv.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
+# restart_into: the new version waits for this one; a quiet update (2.5.0) starts it in the tray
+import subprocess as _sp                                      # noqa: E402
+_started = []
+_real_popen = _sp.Popen
+_sp.Popen = lambda cmd, **kw: _started.append(cmd)
+try:
+    updater.restart_into(Path("C:/x/TrueStretch.exe"))
+    updater.restart_into(Path("C:/x/TrueStretch.exe"), minimized=True)
+finally:
+    _sp.Popen = _real_popen
+check(_started[0][-3:] == ["--wait-pid", str(os.getpid()), "--updated"], "restart_into passes --wait-pid and --updated")
+check("--minimized" not in _started[0], "a normal update restarts with the window")
+check(_started[1][-1] == "--minimized" and "--updated" in _started[1], "a quiet update restarts in the tray")
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")

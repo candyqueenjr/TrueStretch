@@ -204,9 +204,10 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.topbar = self._build_topbar()
         self.footer = self._build_footer()
-        from .update import UpdateBar, UpdateController
+        from .update import QuietUpdater, UpdateBar, UpdateController
         self.update_bar = UpdateBar(self.open_update)
         self.updates = UpdateController(engine.settings, self)
+        self.quiet_updates = QuietUpdater(self, engine)
         self.updates.available.connect(self._update_available)
         self.updates.result.connect(lambda level, text: engine.notify(level, text))
         self._update_holder = QWidget()
@@ -394,10 +395,11 @@ class MainWindow(QMainWindow):
             self.play_btn.setText("Starting…")
             self.play_btn.setEnabled(False)
         elif not e.info.get(gid) or not e.info[gid].installed:
-            text, kind = "VALORANT NOT FOUND", "danger"
+            text, kind = "VALORANT NOT INSTALLED", "warning"
             self.play_btn.setText("Play" if getattr(self, "_compact", False) else "Play stretched")
             self.play_btn.setEnabled(False)
-            self.play_btn.setToolTip("VALORANT wasn't found on this PC. Install it, then press Rescan.")
+            self.play_btn.setToolTip("VALORANT isn't installed yet. Install it with the Riot Client — TrueStretch "
+                                     "notices it by itself and this button comes alive.")
         else:
             text, kind = "", "success"
             self.play_btn.setText("Play" if getattr(self, "_compact", False) else "Play stretched")
@@ -642,7 +644,8 @@ class MainWindow(QMainWindow):
     def _update_available(self, release):
         self.update_bar.show_release(release)
         self._update_holder.show()
-        if self.tray and (not self.isVisible() or self.isMinimized()):
+        quiet = self.quiet_updates.offer(release)       # installs by itself once nobody is looking
+        if self.tray and not quiet and (not self.isVisible() or self.isMinimized()):
             self.tray.showMessage(APP_NAME, f"Version {release.version} is available — open TrueStretch to update.",
                                   QSystemTrayIcon.Information, 5000)
         self.refresh_all()
@@ -759,6 +762,8 @@ class MainWindow(QMainWindow):
         if not self._quitting and self.tray and self.engine.settings.app["close_to_tray"]:
             event.ignore()
             self.hide()
+            if self.quiet_updates.release is not None or self.quiet_updates.pending_exe is not None:
+                QTimer.singleShot(2000, self.quiet_updates.try_now)   # an update was waiting for the tray
             if not self._tray_hint_shown:
                 self._tray_hint_shown = True
                 self.tray.showMessage(APP_NAME, "Still running in the tray, so it can switch your resolution back "

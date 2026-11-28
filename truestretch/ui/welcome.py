@@ -1,11 +1,14 @@
 """First-launch tour: explains stretched res, scans the PC step by step, explains what it found,
 and lets the player pick a resolution."""
 
+import functools
+
 from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QButtonGroup, QDialog, QLabel, QStackedWidget, QWidget
 
 from .. import APP_NAME, display, health
+from ..readcache import reads
 from . import icons
 from .theme import palette
 from .responsive import ResponsiveGrid
@@ -21,6 +24,17 @@ def _page():
     w.setLayout(layout)
     return w, layout
 
+
+
+
+def _one_read(fn):
+    """Runs a scan/fill step inside one display read cache: the welcome steps asked Windows for the display list
+    twice or more per step (each a driver round trip, slow on some laptops)."""
+    @functools.wraps(fn)
+    def run(*args, **kwargs):
+        with reads():
+            return fn(*args, **kwargs)
+    return run
 
 class WelcomeDialog(QDialog):
     def __init__(self, engine, window):
@@ -182,6 +196,7 @@ class WelcomeDialog(QDialog):
     def _back(self):
         self._go(self.stack.currentIndex() - 1)
 
+    @_one_read
     def _start_scan(self):
         self.engine.refresh(quiet=True)
         engine, gid = self.engine, self.gid
@@ -229,6 +244,7 @@ class WelcomeDialog(QDialog):
         detail.setText(text)
         self.scan_index += 1
 
+    @_one_read
     def _fill_results(self):
         clear_layout(self.results)
         engine, gid = self.engine, self.gid
@@ -276,7 +292,8 @@ class WelcomeDialog(QDialog):
             warn.addWidget(wi, 0, Qt.AlignTop)
             warn.addLayout(vbox(label(f"{game.name} isn't installed on this PC", "H3"),
                                 label(f"TrueStretch looked on every drive and couldn't find {game.name}. Install it "
-                                      "with the Riot Client, then press Look again — everything else is ready.",
+                                      "with the Riot Client — TrueStretch notices it by itself, even with this "
+                                      "window closed. Everything else is ready.",
                                       "Muted", wrap=True), spacing=2), 1)
             self.results.addLayout(warn)
             self.results.addLayout(hbox(
@@ -307,6 +324,7 @@ class WelcomeDialog(QDialog):
         else:
             self.results.addWidget(label(f"Everything looks good — {counts[health.GOOD]} checks passed.", "H3"))
 
+    @_one_read
     def _fill_pick(self):
         gs = self.engine.gs(self.gid)
         d = self.engine.display_for(self.gid)
@@ -345,8 +363,8 @@ class WelcomeDialog(QDialog):
             p = palette()
             self.done_icon.setPixmap(icons.pixmap("alert", p["warning"], 56))
             self.done_title.setText("Almost there")
-            self.done_text.setText(f"Install {game.name}, then press Rescan on the {game.name} page. Your stretch "
-                                   f"size ({gs['width']} × {gs['height']}) is saved and ready.")
+            self.done_text.setText(f"Install {game.name} with the Riot Client — TrueStretch notices it by itself "
+                                   f"and gets ready. Your stretch size ({gs['width']} × {gs['height']}) is saved.")
             return
         self.done_text.setText(f"All set. Close this and press Play stretched — TrueStretch does the rest "
                                f"({gs['width']} × {gs['height']}{'' if mode else ', added automatically'}).")

@@ -164,9 +164,10 @@ class GamePage(Page):
         self.checks_line = label("", "Muted")
         self.checks_toggle = button("Show", None, "Subtle", self._toggle_checks)
         # The one fix the page can't do by itself: when the game isn't on this PC, offer the download right here.
-        self.btn_get = button(f"Get {self.game.name}", "external", None,
+        self.btn_get = button(f"Get {self.game.name}", "external", "Primary",
                               lambda: QDesktopServices.openUrl(QUrl(GET_GAME.get(self.gid, ""))),
-                              f"Opens the official {self.game.name} download page. Install it, then press Rescan.")
+                              f"Opens the official {self.game.name} download page. TrueStretch notices the install "
+                              "by itself.")
         self.btn_get.hide()
         self.checks_bar = QWidget()
         self.checks_bar.setObjectName("Transparent")
@@ -520,7 +521,7 @@ class GamePage(Page):
         engine, gs, info = self.engine, self.gs, self.engine.info[self.gid]
         p = palette()
         self.icon.setPixmap(game_pixmap(self.game, info, 40))
-        where = str(info.install_dir) if info.installed else "Not found on this PC"
+        where = str(info.install_dir) if info.installed else "not installed yet"
         version = info.extra.get("version") if info.installed else None     # no "version 13.10 · not found"
         self.subtitle.setText(f"{self.game.publisher}  ·  " + (f"version {version}  ·  " if version else "")
                               + where)
@@ -536,7 +537,7 @@ class GamePage(Page):
         elif engine.is_stretched(self.gid):
             self.status.set("Stretched", "accent")
         elif not info.installed:
-            self.status.set("Not found", "danger")
+            self.status.set("Not installed", "warning")
         else:
             self.status.set("Not running", "info")
 
@@ -561,22 +562,38 @@ class GamePage(Page):
         running = engine.running.get(self.gid)
         for b in (self.btn_apply, self.btn_restore):
             b.setEnabled(not running and info.installed)
+            # Nothing to test or restore without the game: hide them instead of showing two dead buttons.
+            b.setVisible(info.installed or engine.is_stretched(self.gid))
 
         checks = engine.checks(self.gid)
+        if not info.installed:
+            # The card says it in one sentence; the list only shows what else there is (no "not found" ×3).
+            checks = [c for c in checks if c.key != "installed"]
+            self.summary_caption.setText(f"Install {self.game.name} to play")
+            self.summary_title.setText(f"{self.game.name} isn't on this PC yet")
+            self.summary_detail.setText(
+                f"Your stretch size ({target_text} on {d.title if d else 'your screen'}) is saved. Install "
+                f"{self.game.name} with the Riot Client — TrueStretch notices it by itself within a few seconds "
+                "and gets everything ready. No need to press anything here.")
         bad = [c for c in checks if c.ok is not True]
-        self.summary_caption.setText("Ready to play" if not bad else
-                                     f"{len(bad)} thing{'s' if len(bad) > 1 else ''} to fix before you play")
-        if bad:
+        if info.installed:
+            self.summary_caption.setText("Ready to play" if not bad else
+                                         f"{len(bad)} thing{'s' if len(bad) > 1 else ''} to fix before you play")
+        if not info.installed and not bad:
+            self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
+            self.checks_line.setText(f"Everything else is ready ({len(checks)} checks passed)")
+        elif bad:
             blocking = any(c.ok is False for c in bad)
             self.checks_icon.setPixmap(icons.pixmap("x-circle" if blocking else "alert",
                                                     p["danger" if blocking else "warning"], 18))
-            self.checks_line.setText(", ".join(c.headline for c in bad[:2]) + (" …" if len(bad) > 2 else ""))
+            self.checks_line.setText(("Also: " if not info.installed else "") + ", ".join(c.headline for c in bad[:2])
+                                     + (" …" if len(bad) > 2 else ""))
         else:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(f"All {len(checks)} checks passed")
-        show_grid = bool(bad) or self._checks_open
+        show_grid = (bool(bad) and info.installed) or self._checks_open
         self.checks_toggle.setText("Hide" if show_grid else "Show")
-        self.checks_toggle.setVisible(not bad)
+        self.checks_toggle.setVisible(not bad or not info.installed)
         self.btn_get.setVisible(not info.installed and self.gid in GET_GAME)
         self.checks_grid.setVisible(show_grid)
         if show_grid:

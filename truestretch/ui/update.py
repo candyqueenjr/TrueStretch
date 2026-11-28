@@ -11,6 +11,7 @@ from ..paths import log
 from .widgets import Card, button, hbox, label, vbox
 
 CHECK_EVERY_MS = 6 * 60 * 60 * 1000
+QUIET_RETRY_MS = 60 * 1000          # a quiet update that has to wait looks again every minute
 
 
 class UpdateController(QObject):
@@ -70,16 +71,135 @@ class UpdateBar(Card):
     def __init__(self, on_update, parent=None):
         super().__init__(padding=12, spacing=0, accent=True, parent=parent)
         self.text = label("", "H3")
-        self.sub = label("", "Muted")
+        self.sub = label("", "Muted", wrap=True)   # wraps on small windows instead of being cut off
         self.btn = button("Update now", "download", "Primary", on_update)
         self.later = button("Later", None, None, self.hide)
-        self.add(hbox(vbox(self.text, self.sub, spacing=2), None, self.later, self.btn, spacing=10))
+        row = hbox(spacing=10)
+        row.addLayout(vbox(self.text, self.sub, spacing=2), 1)
+        row.addWidget(self.later)
+        row.addWidget(self.btn)
+        self.add(row)
         self.hide()
 
     def show_release(self, release):
         self.text.setText(f"TrueStretch {release.version} is available")
-        self.sub.setText(f"You have {VERSION}. Updating takes a few seconds and keeps all your settings.")
+        self.sub.setText(f"You have {VERSION}. Takes a few seconds and keeps your settings — or leave it: it "
+                         "installs by itself while TrueStretch is in the tray and VALORANT is closed.")
         self.show()
+
+
+class QuietUpdater(QObject):
+    """Installs a new version by itself while nobody is looking. Players leave TrueStretch in the tray for weeks and
+    never saw the 'new version' bar (a 5-second tray balloon was all they got), so most of them stayed on old
+    versions. It only runs when it can't get in the way: the window hidden in the tray or minimized, no dialog
+    open, no game running or starting, the desktop not stretched, Game Color off, no background step. Otherwise it
+    waits and looks again every minute. The download is checked (SHA-256) exactly like Update now; a failure is
+    logged once and left to the Update now button."""
+    _finished = Signal(object, object)          # exe or None, error or None (from the worker thread)
+    restarted = Signal(object)                  # exe - after the new version was started (tests)
+
+    def __init__(self, window, engine):
+        super().__init__(window)
+        self.window, self.engine = window, engine
+        self.release = None
+        self.pending_exe = None                 # installed, waiting for a safe moment to restart into it
+        self.failed = set()                     # versions that failed quietly: only the Update now button retries
+        self.busy = False
+        self.can_install = updater.can_install
+        self.restart = updater.restart_into
+        self.timer = QTimer(self)
+        self.timer.setInterval(QUIET_RETRY_MS)
+        self.timer.timeout.connect(self.try_now)
+        self._finished.connect(self._done)
+
+    def enabled(self):
+        app = self.engine.settings.app
+        return bool(app.get("auto_update", True) and app.get("quiet_update", True))
+
+    def offer(self, release):
+        """A newer version was found. Returns True when it will be installed quietly (now or at the next safe
+        moment)."""
+        if not self.enabled() or release.version in self.failed or not self.can_install():
+            return False
+        if self.engine.settings.app.get("quiet_update_tried") == release.version:
+            # Already installed quietly once and we're still not on it (a mislabelled download?): never loop on
+            # every start - the bar and Update now stay.
+            log.warning("Quiet update to %s was already tried; leaving it to Update now", release.version)
+            return False
+        self.release = release
+        self.timer.start()
+        QTimer.singleShot(0, self.try_now)
+        return True
+
+    def why_not(self):
+        """None when this is a good moment, else the reason in words (for the log and the tests)."""
+        if not self.enabled():
+            return "turned off in Settings"
+        if self.release is None and self.pending_exe is None:
+            return "no update waiting"
+        if self.busy:
+            return "already downloading"
+        w, e = self.window, self.engine
+        if w.isVisible() and not w.isMinimized():
+            return "the window is open"
+        if QApplication.activeModalWidget() is not None:
+            return "a dialog is open"
+        if any(e.running.values()):
+            return "a game is running"
+        if any(e.is_launching(gid) for gid in e.games):
+            return "a game is starting"
+        if e.state.stretched:
+            return "the desktop is stretched"
+        if e.color_active():
+            return "Game Color is on"
+        if getattr(w, "_busy", None):
+            return "a background step is running"
+        return None
+
+    def try_now(self):
+        why = self.why_not()
+        if why:
+            log.debug("Quiet update waits: %s", why)
+            return False
+        if self.pending_exe is not None:        # downloaded earlier; a game started before the restart
+            self._restart(self.pending_exe)
+            return True
+        self.busy = True
+        release = self.release
+        self.engine.settings.app["quiet_update_tried"] = release.version     # one quiet try per version, ever
+        self.engine.settings.save()
+
+        def work():
+            try:
+                self._finished.emit(updater.install(release), None)
+            except Exception as exc:          # UpdateError, or anything unexpected - never crash for this
+                self._finished.emit(None, exc)
+
+        log.info("Installing TrueStretch %s quietly (window in the tray, no game running)", release.version)
+        threading.Thread(target=work, name="update-quiet", daemon=True).start()
+        return True
+
+    def _done(self, exe, error):
+        self.busy = False
+        if error is not None:
+            log.warning("Quiet update to %s failed: %s", self.release.version if self.release else "?", error)
+            if self.release:
+                self.failed.add(self.release.version)
+            self.release = None
+            self.timer.stop()
+            return
+        self.pending_exe, self.release = exe, None
+        if self.why_not():                      # something started while it downloaded: restart later
+            self.timer.start()
+            return
+        self._restart(exe)
+
+    def _restart(self, exe):
+        self.timer.stop()
+        self.pending_exe = None
+        self.restart(exe, minimized=not self.window.isVisible() or self.window.isMinimized())
+        self.restarted.emit(exe)
+        QTimer.singleShot(300, self.window.quit)
 
 
 class UpdateDialog(QDialog):
@@ -161,4 +281,4 @@ def open_release_page():
     QDesktopServices.openUrl(QUrl(updater.RELEASES_PAGE))
 
 
-__all__ = ["UpdateController", "UpdateBar", "UpdateDialog", "open_release_page", "Qt"]
+__all__ = ["UpdateController", "UpdateBar", "UpdateDialog", "QuietUpdater", "open_release_page", "Qt"]

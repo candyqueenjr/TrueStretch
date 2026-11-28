@@ -39,9 +39,9 @@ def checks(engine, gid):
         add(Health("installed", g, f"{game.name} is installed", GOOD,
                    f"Found in {info.install_dir}" + (f" · version {version}" if version else "") + "."))
     else:
-        add(Health("installed", g, f"{game.name} wasn't found", BAD,
+        add(Health("installed", g, f"{game.name} isn't installed", BAD,
                    "TrueStretch looked in the Windows app list, the Riot Client's records and every drive. "
-                   "Install VALORANT, start it once, then press Rescan.",
+                   "Install VALORANT with the Riot Client — TrueStretch notices it by itself within a few seconds.",
                    "Get VALORANT", lambda w: open_uri("https://playvalorant.com/download/")))
     targets = engine.targets(gid)
     if targets:

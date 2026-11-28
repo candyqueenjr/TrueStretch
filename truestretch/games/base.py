@@ -73,6 +73,11 @@ class Game:
     def detect(self) -> InstallInfo:
         raise NotImplementedError
 
+    def quick_installed(self) -> bool:
+        """A cheap "is it on this PC now?" (no drive-wide search, no log reading), asked every few seconds while
+        the game is missing so TrueStretch notices an install by itself."""
+        return False
+
     def targets(self, info) -> list:
         return []
 

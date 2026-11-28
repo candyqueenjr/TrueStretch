@@ -72,7 +72,7 @@ check(all(c.headline != c.title for c in checks if c.ok is not True),
       "failing checks never show their success title")
 check(game.btn_get.isVisible() == (not installed), "Get VALORANT is shown exactly when the game is missing")
 if not installed:
-    check("not found" in game.checks_line.text().lower(), "the one-line summary names the missing game")
+    check("not found" not in game.checks_line.text().lower(), "the missing game isn't repeated in the check line")
     check("version" not in game.subtitle.text(), "no version is claimed for a game that isn't installed")
 
 
@@ -449,6 +449,155 @@ op.opt._save_undo(saved_undo)
 op.render(); pump(0.05)
 check(op.btn_changes.text() == "Your changes" and not op.btn_changes.isEnabled() and not op.restart_note.isVisible(),
       "no changes: button disabled, no reminder")
+
+# ---- 2.5.0: VALORANT not installed -> one clear card, found again by itself -----------------------------------
+from pathlib import Path as _P                                  # noqa: E402
+from truestretch import updater as _upd                        # noqa: E402
+from truestretch.games.base import InstallInfo                 # noqa: E402
+
+val = engine.games["valorant"]
+real_detect, real_quick = val.detect, val.quick_installed
+seen = []
+engine.message.connect(lambda level, text: seen.append((level, text)))
+fake_dir = _P(os.environ["APPDATA"]) / "Riot Games" / "VALORANT" / "live"
+installed_now = [False]
+
+
+def fake_detect():
+    if installed_now[0]:
+        return InstallInfo(installed=True, install_dir=fake_dir, launcher=fake_dir / "RiotClientServices.exe",
+                           extra={"version": "13.11"})
+    return InstallInfo(launcher=fake_dir / "RiotClientServices.exe", extra={"version": None})
+
+
+val.detect = fake_detect
+calls = []
+val.quick_installed = lambda: (calls.append(1), installed_now[0])[1]
+engine.refresh(quiet=True)
+win.navigate("game:valorant")
+win.resize(1280, 800)
+pump(0.3)
+game.refresh(); win._refresh_top(); pump(0.1)
+check(game.status.text().lower() == "not installed", "header badge says Not installed (not 'Not found')")
+check("isn't on this pc yet" in game.summary_title.text().lower(), "the card says the game isn't installed yet")
+check("by itself" in game.summary_detail.text(), "the card says TrueStretch notices the install by itself")
+check(not game.btn_apply.isVisible() and not game.btn_restore.isVisible(),
+      "Test stretch / Restore normal are hidden without the game (no dead buttons)")
+check(game.btn_get.isVisible(), "Get VALORANT is offered")
+check("not found" not in game.checks_line.text().lower() and "ready" in game.checks_line.text().lower(),
+      "the check line sums up what else is ready instead of repeating 'not found'")
+check(not game.checks_grid.isVisible(), "the check list starts folded when only the game is missing")
+check(win.top_status.text() == "VALORANT NOT INSTALLED", "top bar says VALORANT NOT INSTALLED")
+check("Rescan" not in win.play_btn.toolTip(), "the Play tooltip no longer asks for a Rescan")
+
+engine._install_check = 0.0
+check(engine._watch_installs(force=True) == [] and len(calls) == 1, "a missing game is looked for (cheap check)")
+calls.clear()
+check(engine._watch_installs() == [] and not calls, "…but not again before the interval is up")
+installed_now[0] = True
+seen.clear()
+check(engine._watch_installs(force=True) == ["valorant"], "an install is noticed without pressing Rescan")
+check(engine.info["valorant"].installed, "the full detection ran after the cheap check said yes")
+check(any(level == "success" and "found it by itself" in text for level, text in seen),
+      "the player is told VALORANT was found")
+calls.clear()
+check(engine._watch_installs(force=True) == [] and not calls, "nothing is checked once every game is installed")
+pump(0.1)
+game.refresh(); win._refresh_top(); pump(0.1)
+check(not game.btn_get.isVisible() and game.btn_apply.isVisible(), "the page turns into the normal page by itself")
+check(win.top_status.text() != "VALORANT NOT INSTALLED", "the top bar badge clears")
+check("13.11" in game.subtitle.text(), "the version shows once the game is installed")
+# running means installed: a game that starts while marked missing makes the next poll look at once
+installed_now[0] = False
+engine.refresh(quiet=True)
+engine._install_check = 1e12
+engine.running["valorant"] = False
+real_running = val.is_running
+val.is_running = lambda procs: True
+installed_now[0] = True
+engine._poll()
+check(engine._install_check == 0.0, "a game that starts while marked missing triggers a look at once")
+val.is_running = real_running
+engine.running["valorant"] = False
+engine._launch_started.clear()
+val.detect, val.quick_installed = real_detect, real_quick
+engine.refresh(quiet=True)
+
+# the real cheap check is cheap
+t0 = time.perf_counter()
+real_quick()
+check(time.perf_counter() - t0 < 0.25, "Valorant.quick_installed takes well under a poll interval")
+
+# ---- 2.5.0: quiet updates ---------------------------------------------------------------------------------------
+qu = win.quiet_updates
+restarts, quits = [], []
+qu.can_install = lambda: True
+qu.restart = lambda exe, minimized=False: restarts.append((exe, minimized))
+win.quit = lambda: quits.append(1)
+real_install = _upd.install
+installs = []
+_upd.install = lambda release, progress=None: (installs.append(release.version), _P("C:/x/TrueStretch.exe"))[1]
+rel = _upd.Release("9.9.9", "v9.9.9", "notes", "https://example.invalid", "https://example.invalid/x.exe", 1, "0" * 64)
+settings.app["auto_update"] = True
+settings.app["quiet_update"] = True
+win.show(); pump(0.1)
+check(qu.offer(rel), "a new version is offered for a quiet install")
+pump(0.1)
+check(qu.why_not() == "the window is open" and not installs, "nothing installs while the window is open")
+engine.running["valorant"] = True
+win.hide(); pump(0.1)
+check(qu.why_not() == "a game is running" and not qu.try_now() and not installs,
+      "nothing installs while VALORANT runs")
+engine.running["valorant"] = False
+engine.state.data["stretched"] = True
+check(qu.why_not() == "the desktop is stretched", "nothing installs while the desktop is stretched")
+engine.state.data.pop("stretched")
+check(qu.why_not() is None, "in the tray with no game running it's a good moment")
+check(qu.try_now(), "the quiet install starts")
+for _ in range(100):
+    pump(0.02)
+    if restarts:
+        break
+pump(0.4)
+check(installs == ["9.9.9"], "the release was downloaded and installed (checked like Update now)")
+check(restarts and restarts[0][1] is True, "the new version starts in the tray, not on screen")
+check(quits == [1], "the old version quits after starting the new one")
+# a game started while it downloaded: the restart waits
+restarts.clear(); quits.clear()
+qu.release = rel
+engine.running["valorant"] = True
+qu._done(_P("C:/x/TrueStretch.exe"), None)
+pump(0.05)
+check(not restarts and qu.pending_exe is not None, "a game that started during the download delays the restart")
+engine.running["valorant"] = False
+check(qu.try_now() and restarts, "the restart happens at the next safe moment")
+pump(0.4)
+# failures are left to the Update now button
+restarts.clear(); quits.clear()
+qu.release = rel
+qu._done(None, _upd.UpdateError("network down"))
+check("9.9.9" in qu.failed and qu.release is None, "a failed quiet install is remembered")
+check(not qu.offer(rel), "the same version isn't retried quietly (Update now still works)")
+qu.failed.clear()
+check(settings.app.get("quiet_update_tried") == "9.9.9", "the quiet try is saved with the version")
+check(not qu.offer(rel), "after a restart a version already tried quietly is never installed quietly again (no loop)")
+rel2 = _upd.Release("9.9.10", "v9.9.10", "", "", "", 1, "0" * 64)
+check(qu.offer(rel2), "a newer version is offered again")
+qu.timer.stop(); qu.release = None
+settings.app.pop("quiet_update_tried", None)
+settings.app["quiet_update"] = False
+check(not qu.offer(rel), "Settings → Install updates by itself off: no quiet install")
+settings.app["quiet_update"] = True
+qu.can_install = lambda: False
+check(not qu.offer(rel), "a developer checkout never installs quietly")
+_upd.install = real_install
+qu.timer.stop()
+qu.release = qu.pending_exe = None
+settings.app["auto_update"] = False
+sp = win.pages["settings"].general
+sp.refresh(); pump(0.05)
+check(not sp.t_quiet.isEnabled(), "the quiet-update toggle is greyed out when update checks are off")
+check(not quits and not restarts, "no stray restarts")
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

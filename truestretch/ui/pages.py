@@ -287,7 +287,11 @@ class SettingsPage(Page):
         updates = SettingsGroup("Updates")
         self.t_update = self._toggle(updates, "Check for updates automatically",
                                      "Asks GitHub for a newer version when TrueStretch starts. Nothing about you or "
-                                     "your PC is sent.", "download", lambda on: self._set("auto_update", on))
+                                     "your PC is sent.", "download", lambda on: (self._set("auto_update", on), self.refresh()))
+        self.t_quiet = self._toggle(updates, "Install updates by itself",
+                                    "While TrueStretch is in the tray and VALORANT is closed, a new version installs "
+                                    "quietly and TrueStretch restarts in the tray. Off: you choose with Update now.",
+                                    "sparkle", lambda on: self._set("quiet_update", on))
         updates.add_row(f"Version {VERSION}", "Updates are checked (SHA-256) before they replace this version.",
                         hbox(button("Check now", "refresh", None, lambda: self.window.open_update()),
                              button("Release notes", "external", None, self._release_notes), spacing=8), "sparkle")
@@ -385,8 +389,10 @@ class SettingsPage(Page):
 
     def refresh(self):
         app = self.engine.settings.app
-        with quiet(self.t_update):
+        with quiet(self.t_update, self.t_quiet):
             self.t_update.setChecked(bool(app.get("auto_update", True)))
+            self.t_quiet.setChecked(bool(app.get("quiet_update", True)))
+            self.t_quiet.setEnabled(bool(app.get("auto_update", True)))     # nothing to install without the check
         with quiet(self.t_reports):
             self.t_reports.setChecked(bool(app.get("match_reports", True)))
         with quiet(self.theme_seg, self.t_startup, self.t_minimized, self.t_tray, self.t_notify, self.t_confirm):

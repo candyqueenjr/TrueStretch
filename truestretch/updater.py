@@ -215,14 +215,16 @@ def install(release, progress=None):
     return exe
 
 
-def restart_into(exe):
-    """Start the new version; it waits for this process to quit before it takes over."""
+def restart_into(exe, minimized=False):
+    """Start the new version; it waits for this process to quit before it takes over. minimized: it starts in the
+    tray (a quiet update while TrueStretch wasn't on screen must not pop the window up)."""
     flags = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     cmd = [str(exe)]
     if Path(exe).suffix.lower() == ".pyw":   # source install: the launcher swaps in the update, then starts it
         pythonw = Path(sys.executable).with_name("pythonw.exe")
         cmd = [str(pythonw if pythonw.exists() else sys.executable), str(exe)]
-    subprocess.Popen([*cmd, "--wait-pid", str(os.getpid()), "--updated"], creationflags=flags,
+    extra = ["--minimized"] if minimized else []
+    subprocess.Popen([*cmd, "--wait-pid", str(os.getpid()), "--updated", *extra], creationflags=flags,
                      close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

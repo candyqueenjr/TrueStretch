@@ -2,6 +2,25 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] — 2026-11-28
+
+Flows day: updates install by themselves, a game installed later is noticed by itself, a clear "not installed" page.
+
+### Added
+- **Quiet updates** (`ui/update.py` `QuietUpdater`, setting `quiet_update`, Settings → Updates → *Install updates by itself*): a newer release found by the background check is downloaded, verified (SHA-256, same `updater.install` as *Update now*) and installed while the window is hidden in the tray or minimized, no dialog is open, no game is running or starting, the desktop isn't stretched, Game Color is off and no background step runs; otherwise it looks again every minute (and 2 s after the window is closed to the tray). A game that starts during the download delays the restart to the next safe moment. The new version starts in the tray (`updater.restart_into(exe, minimized=True)` adds `--minimized`). A failed quiet install is logged and left to *Update now* (not retried for that version). Each version is installed quietly at most once (`quiet_update_tried` in settings), so a mislabelled download can never cause an update loop on every start. The tray balloon is skipped when the update will install quietly.
+- **Install watcher** (`Engine._watch_installs`, `Game.quick_installed`, `Valorant.quick_installed`): while a game is missing, a cheap check (Windows uninstall entry, Riot product settings, Riot Client installs list, usual folders on fixed drives; no log reading; ~1 ms) runs every 15 s from the poll; when it answers yes, a full detection runs and the player is told. A game process that starts while marked missing triggers the check on the same poll.
+- Tests: `tests/test_ui.py` not-installed page (badge, card, hidden buttons, folded checks, top bar, tooltip), install watcher (interval, cheap check first, full detection after, notification, page/top bar recover, running → immediate check), quiet updates (window open / game running / stretched block it, install + restart in the tray + quit, delayed restart after a game started, failure remembered, setting off, developer checkout, toggle greyed out without update checks). `tests/test_updater.py`: `restart_into` arguments with and without `--minimized`.
+
+### Changed
+- **VALORANT page when the game isn't installed**: one card (*Install VALORANT to play* / *VALORANT isn't on this PC yet* / stretch size saved, noticed by itself) with a primary *Get VALORANT* button; Test stretch and Restore normal hidden (unless the desktop is stretched); the "installed" check is left out of the list, the rest folds into *Everything else is ready (N checks passed)* or *Also: …*; header badge *Not installed* (warning) and subtitle *not installed yet*. Before, "not found" appeared five times and two dead buttons were shown.
+- Top bar *VALORANT NOT INSTALLED* (warning instead of danger); Play tooltip, welcome results, welcome last step and My PC's game row say TrueStretch notices the install by itself instead of asking for Rescan.
+- Update bar: shorter text that wraps, says the update also installs by itself from the tray.
+- Welcome scan, results and stretch-size steps run inside one `readcache.reads()` block each.
+- README *Updates itself* row and the website card describe quiet updates; the website's FAQ schema text now matches the visible FAQ (Riot status feed).
+
+### Fixed
+- The welcome tour showed "VALORANT 13.10" above "Not installed": `Valorant.detect` took the version from a log left behind by an uninstall. The version is now only reported for an installed game.
+
 ## [2.4.0] — 2026-11-27
 
 Optimize Max day: results explained, every change listed and undoable without the scan, restart reminders, one new check.

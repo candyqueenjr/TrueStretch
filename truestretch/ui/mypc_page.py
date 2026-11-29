@@ -49,7 +49,7 @@ class HealthRow(QWidget):
         row = hbox(ic, spacing=14, margins=(20, 14, 20, 14))
         row.addLayout(text, 1)
         if item.fix:
-            kind = "Primary" if item.status in (health.WARN, health.BAD) else None
+            kind = "Primary" if item.status == health.BAD else None
             row.addWidget(button(item.fix_label, None, kind, lambda: on_fix(item)), 0, Qt.AlignVCenter)
         self.setLayout(row)
 
@@ -58,8 +58,8 @@ class MyPcPage(Page):
     def __init__(self, engine, window, game_id):
         super().__init__(engine, window)
         self.gid = game_id
-        self.add_header("My PC", "Everything TrueStretch found on this PC, explained. Anything that isn't green "
-                        "comes with a fix.",
+        self.add_header("My PC", "What needs your attention first, then everything TrueStretch found on this "
+                        "PC.",
                         hbox(button("Scan again", "refresh", None, lambda: self.engine.refresh()),
                              button("Copy report", "copy", None, self._copy), spacing=8))
 
@@ -73,6 +73,12 @@ class MyPcPage(Page):
         row.addLayout(text, 1)
         self.summary.add(row)
         self.content.addWidget(self.summary)
+
+        # What needs the player comes right after the verdict; it used to be three screens down, under the
+        # hardware and every passed check.
+        self._show_passed = False
+        self.health_box = vbox(spacing=18)
+        self.content.addLayout(self.health_box)
 
         from .responsive import ResponsiveGrid
         grid = ResponsiveGrid(min_width=230, max_cols=4, spacing=12)
@@ -88,9 +94,6 @@ class MyPcPage(Page):
 
         self.screens = Card(padding=0, spacing=0)
         self.content.addWidget(self.screens)
-        self.health_box = vbox(spacing=18)
-        self.content.addLayout(self.health_box)
-
         self.tech = Card()
         self.content.addWidget(self.tech)
         activity = Card()
@@ -108,26 +111,19 @@ class MyPcPage(Page):
     def refresh(self):
         engine, pc = self.engine, self.engine.pc
         p = palette()
-        items = health.checks(engine, self.gid)
+        items = health.checks(engine, self.gid, self._optimizer())
         counts = health.summary(items)
 
         # summary
         clear_layout(self.summary_badges)
-        if counts[health.BAD]:
-            icon, color = "x-circle", "danger"
-            title = f"{counts[health.BAD]} thing{'s' if counts[health.BAD] > 1 else ''} to fix before stretched res works"
-        elif counts[health.WARN]:
-            icon, color = "alert", "warning"
-            title = f"Ready to play — {counts[health.WARN]} thing{'s' if counts[health.WARN] > 1 else ''} could be better"
-        else:
-            icon, color = "check-circle", "success"
-            title = "Everything looks great"
+        level, title = health.verdict(items)
+        icon, color = STATUS_ICON[level]
         self.summary_icon.setPixmap(icons.pixmap(icon, p[color], 40))
         self.summary_title.setText(title)
         when = pc.scanned_at.strftime("%H:%M") if pc.scanned_at else "just now"
         self.summary_detail.setText(f"TrueStretch checked your game, screens, graphics and Windows settings "
-                                    f"(last scan {when}). Use the buttons next to anything yellow or red.")
-        for status, text, kind in ((health.GOOD, "good", "success"), (health.WARN, "to improve", "warning"),
+                                    f"(last scan {when}). FPS settings are on the Optimize page.")
+        for status, text, kind in ((health.GOOD, "good", "success"), (health.WARN, "to look at", "warning"),
                                    (health.BAD, "to fix", "danger"), (health.INFO, "tips", "info")):
             if counts[status]:
                 self.summary_badges.addWidget(Badge(f"{counts[status]} {text}", kind))
@@ -167,17 +163,26 @@ class MyPcPage(Page):
 
         # health
         clear_layout(self.health_box)
-        groups = []
-        for item in items:
-            if item.group not in groups:
-                groups.append(item.group)
-        for group in groups:
-            card = Card(padding=0, spacing=0)
-            card.body.addLayout(vbox(label(group, "H2"), margins=(20, 16, 20, 12)))
-            for item in (i for i in items if i.group == group):
+        todo = [i for i in items if i.status in (health.BAD, health.WARN)]
+        tips = [i for i in items if i.status == health.INFO]
+        passed = [i for i in items if i.status == health.GOOD]
+        todo.sort(key=lambda i: i.status != health.BAD)
+        if todo:
+            self._add_health_card("Needs your attention", todo)
+        if tips:
+            self._add_health_card("Good to know", tips)
+        card = Card(padding=0, spacing=0)
+        ic = QLabel()
+        ic.setPixmap(icons.pixmap("check-circle", p["success"], 20))
+        self.passed_toggle = button("Hide" if self._show_passed else "Show", None, "Subtle", self._toggle_passed)
+        n = len(passed)
+        card.body.addLayout(hbox(ic, label(f"{n} check{'s' if n != 1 else ''} passed", "H3"), None,
+                                 self.passed_toggle, spacing=14, margins=(20, 14, 20, 14)))
+        if self._show_passed:
+            for item in passed:
                 card.body.addWidget(divider())
                 card.body.addWidget(HealthRow(item, self.window.run_fix))
-            self.health_box.addWidget(card)
+        self.health_box.addWidget(card)
 
         # technical details + activity
         clear_layout(self.tech.body)
@@ -197,6 +202,23 @@ class MyPcPage(Page):
             item = QListWidgetItem(f"{when:%H:%M:%S}   {text}")
             item.setForeground(QColor(colors.get(level, p["muted"])))
             self.activity.addItem(item)
+
+    def _optimizer(self):
+        page = getattr(self.window, "pages", {}).get("optimize")
+        return page.opt if page is not None and not page.busy else None
+
+    def _add_health_card(self, title, items):
+        card = Card(padding=0, spacing=0)
+        card.body.addLayout(vbox(label(title, "H2"), margins=(20, 16, 20, 12)))
+        for item in items:
+            card.body.addWidget(divider())
+            card.body.addWidget(HealthRow(item, self.window.run_fix))
+        self.health_box.addWidget(card)
+
+    def _toggle_passed(self):
+        self._show_passed = not self._show_passed
+        self.refresh()
+        self.settle()
 
     def _add_screen_rows(self, p):
         """One row per screen, added to the screens card as it's read."""

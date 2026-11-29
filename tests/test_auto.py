@@ -33,38 +33,62 @@ for mod, cls in (("amd", "AmdApi"), ("intel", "IntelApi")):
 
 e = Engine(Settings({g.id: g.default_settings() for g in GAMES})); e.timer.stop()
 gs = e.gs("valorant")
-intel = next(d for d in display.list_displays() if d.vendor == "intel")
+intel = next((d for d in display.list_displays() if d.vendor == "intel"), None)   # none in a laptop's NVIDIA-only mode
 nvidia = next((d for d in display.list_displays() if d.vendor == "nvidia"), None)   # external screen: may be unplugged
+assert intel or nvidia, "no Intel or NVIDIA screen: nothing to test the real switch on"
 
-# 1) Intel screen: driver refuses every x1080 custom size -> closest built-in mode, automatically
-gs["display"] = intel.device
-expect = {1568: None, 1440: (1400, 1050), 1360: (1280, 1024), 1280: (1280, 1024)}
-for w in (1568, 1440, 1360, 1280):
-    gs["width"], gs["height"] = w, 1080
+if intel is not None:
+    # 1) Intel screen: driver refuses every x1080 custom size -> closest built-in mode, automatically
+    gs["display"] = intel.device
+    expect = {1568: None, 1440: (1400, 1050), 1360: (1280, 1024), 1280: (1280, 1024)}
+    for w in (1568, 1440, 1360, 1280):
+        gs["width"], gs["height"] = w, 1080
+        e._resolved.clear()
+        mode = e.ensure_stretch_mode("valorant")
+        f = (1920 / 1080) / (mode.width / mode.height)
+        print(f"     intel {w}x1080 -> {mode} (models {f:.2f}x wider)")
+        check(mode.width < 1920 and f > 1.08, f"Intel {w}x1080 resolves to a real stretched mode")
+        if expect[w]:
+            check(mode.size == expect[w], f"Intel {w}x1080 -> {expect[w]}")
+    check(not any(lvl == "error" for _, lvl, _ in e.history), "no error messages on the Intel screen")
+
+    # 2) REAL switch on the Intel screen with the fallback, then back
+    gs["width"], gs["height"] = 1440, 1080
     e._resolved.clear()
-    mode = e.ensure_stretch_mode("valorant")
-    f = (1920 / 1080) / (mode.width / mode.height)
-    print(f"     intel {w}x1080 -> {mode} (models {f:.2f}x wider)")
-    check(mode.width < 1920 and f > 1.08, f"Intel {w}x1080 resolves to a real stretched mode")
-    if expect[w]:
-        check(mode.size == expect[w], f"Intel {w}x1080 -> {expect[w]}")
-check(not any(lvl == "error" for _, lvl, _ in e.history), "no error messages on the Intel screen")
+    before = display.current_mode(intel.device)
+    scaling_before = displayconfig.monitor_for(intel.device).scaling
+    r = e.stretch_now("valorant", "test")
+    time.sleep(1.5)
+    now = display.current_mode(intel.device)
+    mon = displayconfig.monitor_for(intel.device)
+    print(f"     intel stretched: {now}  windows scaling={mon.scaling} (stretches={mon.stretches})")
+    check(now.size == (1400, 1050), "Intel screen really switched to 1400x1050")
+    e.revert_display("test done")
+    time.sleep(1.0)
+    check(display.current_mode(intel.device) == before, f"Intel screen back to {before}")
+    check(displayconfig.monitor_for(intel.device).scaling == scaling_before, "Intel scaling restored")
 
-# 2) REAL switch on the Intel screen with the fallback, then back
-gs["width"], gs["height"] = 1440, 1080
-e._resolved.clear()
-before = display.current_mode(intel.device)
-scaling_before = displayconfig.monitor_for(intel.device).scaling
-r = e.stretch_now("valorant", "test")
-time.sleep(1.5)
-now = display.current_mode(intel.device)
-mon = displayconfig.monitor_for(intel.device)
-print(f"     intel stretched: {now}  windows scaling={mon.scaling} (stretches={mon.stretches})")
-check(now.size == (1400, 1050), "Intel screen really switched to 1400x1050")
-e.revert_display("test done")
-time.sleep(1.0)
-check(display.current_mode(intel.device) == before, f"Intel screen back to {before}")
-check(displayconfig.monitor_for(intel.device).scaling == scaling_before, "Intel scaling restored")
+else:
+    # 2b) both screens on the NVIDIA card: the same REAL switch and restore there. Only when the size is accepted and
+    # the driver already scales to full screen, so nothing is created or changed in the driver.
+    from truestretch.health import _nvidia_scaling
+    print("INFO no screen on the Intel chip right now - Intel fallback part skipped, real switch on the NVIDIA screen")
+    gs["display"], gs["width"], gs["height"] = nvidia.device, 1440, 1080
+    before = display.current_mode(nvidia.device)
+    scaling_before = displayconfig.monitor_for(nvidia.device).scaling
+    nv = _nvidia_scaling(nvidia)
+    ready = display.mode_accepted(display.Mode(1440, 1080, before.hz), nvidia.device) and nv is not None and nv.stretches
+    check(ready, "the NVIDIA screen is ready for a real switch without driver changes")
+    if ready:
+        try:
+            e.stretch_now("valorant", "test")
+            time.sleep(1.5)
+            check(display.current_mode(nvidia.device).size == (1440, 1080), "NVIDIA screen really switched to 1440x1080")
+        finally:
+            e.revert_display("test done")
+            time.sleep(1.0)
+        check(display.current_mode(nvidia.device) == before, f"NVIDIA screen back to {before}")
+        check(displayconfig.monitor_for(nvidia.device).scaling == scaling_before, "NVIDIA scaling restored")
 
 # 3) NVIDIA screen: exact sizes still used (only when a screen on the NVIDIA card is connected right now)
 if nvidia is None:

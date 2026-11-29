@@ -1,139 +1,16 @@
-"""Home, Backups, Settings and About pages."""
+"""Backups, Settings and About pages."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QGridLayout, QHeaderView, QLabel, QMessageBox,
-                               QTableWidget, QTableWidgetItem)
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHeaderView, QLabel, QMessageBox, QTableWidget,
+                               QTableWidgetItem)
 
-from .. import APP_NAME, TAGLINE, VERSION, display
-from ..games import COMING_SOON
+from .. import APP_NAME, TAGLINE, VERSION
 from ..paths import BACKUP_DIR, DATA_DIR
 from ..system import open_path, reveal_file, set_startup, startup_enabled
 from . import icons
 from .base_page import Page, fill_combo, quiet
 from .theme import palette
-from .widgets import (Badge, Card, CheckRow, Segmented, SettingsGroup, ToggleSwitch, button, clear_layout, divider,
-                      game_pixmap, hbox, label, vbox)
-
-
-# ---------------------------------------------------------------------------
-# Home
-# ---------------------------------------------------------------------------
-
-class HomePage(Page):
-    def __init__(self, engine, window):
-        super().__init__(engine, window)
-        self.add_header("Home", TAGLINE)
-
-        self.banner = Card(padding=16, accent=True)
-        self.banner_icon = QLabel()
-        self.banner_title = label("Stretched mode is on", "H3")
-        self.banner_detail = label("", "Muted")
-        self.banner.add(hbox(self.banner_icon, vbox(self.banner_title, self.banner_detail, spacing=2), None,
-                             button("Back to normal now", "undo", None, self._revert), spacing=14))
-        self.content.addWidget(self.banner)
-
-        self.game_cards = {}
-        for gid, game in engine.games.items():
-            card = Card(padding=22, spacing=16)
-            icon = QLabel()
-            icon.setFixedSize(76, 76)
-            name = label(game.name, "H1")
-            where = label("", "Muted")
-            badges = hbox(spacing=6)
-            play = button("Play stretched", "play", "Primary", lambda _=False, g=gid: self.window.play(g))
-            play.setMinimumWidth(170)
-            configure = button("Settings", "sliders", None, lambda _=False, g=gid: self.window.show_game(g))
-            card.add(hbox(icon, vbox(name, where, badges, spacing=4), None,
-                          vbox(play, configure, spacing=8), spacing=18))
-            card.add(divider())
-            card.add(label("Ready to play", "H3"))
-            grid = QGridLayout()
-            grid.setHorizontalSpacing(24)
-            grid.setVerticalSpacing(12)
-            rows = []
-            for i in range(6):
-                row = CheckRow()
-                grid.addWidget(row, i // 2, i % 2)
-                rows.append(row)
-            card.body.addLayout(grid)
-            self.content.addWidget(card)
-            self.game_cards[gid] = dict(icon=icon, where=where, badges=badges, play=play, rows=rows)
-
-        self.pc_card = Card(padding=18)
-        self.pc_icon = QLabel()
-        self.pc_title = label("", "H3")
-        self.pc_detail = label("", "Muted", wrap=True)
-        row = hbox(self.pc_icon, spacing=14)
-        row.addLayout(vbox(self.pc_title, self.pc_detail, spacing=2), 1)
-        row.addWidget(button("Open My PC", "pulse", None, lambda: self.window.navigate("mypc")))
-        self.pc_card.add(row)
-        self.content.addWidget(self.pc_card)
-
-        self.content.addSpacing(6)
-        self.content.addWidget(label("More games are on the way", "H2"))
-        soon = hbox(spacing=12)
-        for game in COMING_SOON:
-            card = Card(padding=16, spacing=8)
-            ic = QLabel()
-            ic.setPixmap(game_pixmap(game, None, 40))
-            card.add(hbox(ic, vbox(label(game.name, "H3"), label(game.publisher, "Faint"), spacing=1), None,
-                          Badge("Soon", "info"), spacing=12))
-            soon.addWidget(card)
-        self.content.addLayout(soon)
-        self.finish()
-        self.refresh()
-
-    def _revert(self):
-        self.engine.revert_display("you asked")
-
-    def refresh(self):
-        engine = self.engine
-        p = palette()
-        st = engine.state
-        self.banner.setVisible(st.stretched)
-        if st.stretched:
-            mode = display.Mode.from_list(st.data.get("mode"))
-            game = engine.games.get(st.data.get("game"))
-            self.banner_icon.setPixmap(icons.pixmap("stretch", p["accent"], 26))
-            tail = f" when {game.name} closes" if game and engine.gs(game.id).get("revert_on_exit") else ""
-            self.banner_detail.setText(f"Desktop is at {mode} — your normal resolution comes back{tail}."
-                                       if mode else "Your desktop is stretched.")
-        for gid, parts in self.game_cards.items():
-            game, info = engine.games[gid], engine.info[gid]
-            parts["icon"].setPixmap(game_pixmap(game, info, 76))
-            parts["where"].setText(f"{game.publisher}  ·  " + (str(info.install_dir) if info.installed
-                                                                    else "not found on this PC"))
-            badges = parts["badges"]
-            clear_layout(badges)
-            if engine.running.get(gid):
-                badges.addWidget(Badge("Running", "success"))
-            if engine.is_stretched(gid):
-                badges.addWidget(Badge("Stretched", "accent"))
-            if info.region:
-                badges.addWidget(Badge(info.region, "info"))
-            gs = engine.gs(gid)
-            badges.addWidget(Badge(f"{gs['width']} × {gs['height']}", "info"))
-            badges.addStretch(1)
-            checks = engine.checks(gid)
-            for row, check in zip(parts["rows"], checks):
-                row.set(check.title, check.ok, check.detail)
-            parts["play"].setEnabled(not engine.running.get(gid))
-
-        from .. import health
-        gid = next(iter(engine.games))
-        items = health.checks(engine, gid)
-        todo = [i for i in items if i.status in (health.WARN, health.BAD)]
-        pc = engine.pc
-        hw = " · ".join(x for x in [pc.gpus[0].name if pc.gpus else "", f"{round(pc.ram_gb)} GB RAM"
-                                         if pc.ram_gb else "", pc.windows] if x)
-        if todo:
-            self.pc_icon.setPixmap(icons.pixmap("alert", p["warning"], 26))
-            self.pc_title.setText(f"PC check: {len(todo)} thing{'s' if len(todo) > 1 else ''} to improve")
-            self.pc_detail.setText(", ".join(i.title for i in todo[:2]) + ("…" if len(todo) > 2 else ""))
-        else:
-            self.pc_icon.setPixmap(icons.pixmap("check-circle", p["success"], 26))
-            self.pc_title.setText("PC check: everything looks great")
-            self.pc_detail.setText(hw)
+from .widgets import Card, Segmented, SettingsGroup, ToggleSwitch, button, hbox, label, vbox
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +22,14 @@ class BackupsPage(Page):
         super().__init__(engine, window)
         self.add_header("Backups", "Every settings file is copied before TrueStretch changes it. The original "
                         "(from before TrueStretch ever touched it) is always kept.")
+        undo = Card(padding=18)
+        undo.add(hbox(vbox(label("Undo everything", "H2"),
+                           label("Puts back everything TrueStretch changed on this PC — settings files, Optimize Max, "
+                                 "monitor drivers and more. You see the list first and choose.", "Muted", wrap=True),
+                           spacing=3),
+                      button("Undo everything", "undo", None, lambda: self.window.undo_everything()), spacing=16))
+        undo.body.itemAt(0).layout().setStretch(0, 1)
+        self.content.addWidget(undo)
         card = Card()
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(["Settings file", "Kind", "Saved", "Game"])
@@ -153,7 +38,7 @@ class BackupsPage(Page):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setMinimumHeight(360)
+        self.table.setMinimumHeight(280)
         h = self.table.horizontalHeader()
         h.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         h.setSectionResizeMode(0, QHeaderView.Stretch)
@@ -192,6 +77,8 @@ class BackupsPage(Page):
                 self.table.setItem(row, col, item)
         self.table.setVisible(bool(self.backups))
         self.empty.setVisible(not self.backups)
+        for b in (self.btn_restore, self.btn_show, self.btn_delete, self.size_label):
+            b.setVisible(bool(self.backups))            # nothing to restore, show or delete: no dead buttons
         self.empty.setMinimumHeight(0 if self.backups else 160)
         size = self.engine.backups.size_bytes()
         self.size_label.setText(f"{len(self.backups)} backups · {size / 1024:.0f} KB")
@@ -314,6 +201,9 @@ class SettingsPage(Page):
         data = SettingsGroup("Data")
         data.add_row("TrueStretch folder", str(DATA_DIR),
                      button("Open", "folder", None, lambda: open_path(DATA_DIR)), "folder")
+        data.add_row("Undo everything", "Put back everything TrueStretch changed on this PC: desktop, VALORANT files, "
+                     "Optimize Max, monitor drivers. You see the list first.",
+                     button("Undo everything", "undo", None, lambda: self.window.undo_everything()), "undo")
         data.add_row("Reset all settings", "Back to defaults. Backups and your game files aren't touched.",
                      button("Reset", "undo", "Danger", self._reset), "undo")
         self.content.addWidget(data)

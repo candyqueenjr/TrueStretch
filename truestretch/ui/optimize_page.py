@@ -358,6 +358,16 @@ class OptimizePage(Page):
         if self.result_card is not None:
             self.ensureWidgetVisible(self.result_card, 0, 40)
 
+    def show_item(self, iid):
+        """Scroll to one row, whatever filter is on."""
+        self.filter = "all"
+        self.filter_seg.set_value("all")
+        self.render()
+        row = next((r for r in self.rows if r.item.id == iid), None)
+        if row is not None:
+            QTimer.singleShot(50, lambda: self.ensureWidgetVisible(row, 0, 80))
+        return row
+
     def dismiss_result(self):
         self.last_run = None
         self.render()
@@ -525,9 +535,14 @@ class ResultCard(QFrame):
             body.addWidget(label("Some changes finish after a restart — see the reminder above.", "Muted",
                                  wrap=True))
         if done:
-            body.addWidget(label("Play a match to see the difference: the \"Your last match\" row on this page "
-                                 "compares your FPS before and after Optimize Max. Changed your mind? Press Your "
-                                 "changes and undo any of them.", "Faint", wrap=True))
+            body.addWidget(label("Play a match to see the difference — TrueStretch compares your FPS before and "
+                                 "after Optimize Max. Changed your mind? Undo any of them.", "Faint", wrap=True))
+            actions = hbox(spacing=8)
+            if page.opt.get("match_perf"):
+                actions.addWidget(button("Show my last match", "chart", None, lambda: page.show_item("match_perf")))
+            actions.addWidget(button("Your changes", "undo", "Ghost", page.show_changes))
+            actions.addStretch(1)
+            body.addLayout(actions)
         self.setLayout(body)
 
 

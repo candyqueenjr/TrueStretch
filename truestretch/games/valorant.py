@@ -206,6 +206,16 @@ class Valorant(Game):
         return any((Path(drive) / rel / GAME_EXE_REL).is_file() for drive in fixed_drives()
                    for rel in COMMON_INSTALL_DIRS)
 
+    def quick_launcher(self):
+        try:
+            installs = json.loads(RIOT_INSTALLS.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            installs = {}
+        paths = [installs.get(k) for k in ("rc_live", "rc_default")]
+        paths += (installs.get("associated_client") or {}).values()
+        return any(p and Path(_clean(p)).is_file() for p in paths) or any(
+            (Path(drive) / rel).is_file() for drive in fixed_drives() for rel in COMMON_CLIENT_PATHS)
+
     def _read_log(self):
         """The account Valorant last logged into and the game version, from Valorant's own log."""
         if not LOG_DIR.is_dir():

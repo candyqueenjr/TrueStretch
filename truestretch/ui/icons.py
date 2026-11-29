@@ -76,10 +76,24 @@ def pixmap(name, color, size=18, dpr=2.0):
     return pm
 
 
-def icon(name, color, size=18, active_color=None):
+def padded(pm, gap):
+    """The picture with `gap` empty pixels on its right: buttons draw icon and text with no room between them."""
+    if not gap:
+        return pm
+    dpr = pm.devicePixelRatio()
+    out = QPixmap(pm.width() + int(gap * dpr), pm.height())
+    out.setDevicePixelRatio(dpr)
+    out.fill(Qt.transparent)
+    painter = QPainter(out)
+    painter.drawPixmap(0, 0, pm)
+    painter.end()
+    return out
+
+
+def icon(name, color, size=18, active_color=None, gap=0):
     ic = QIcon()
-    ic.addPixmap(pixmap(name, color, size), QIcon.Normal, QIcon.Off)
+    ic.addPixmap(padded(pixmap(name, color, size), gap), QIcon.Normal, QIcon.Off)
     if active_color:
-        ic.addPixmap(pixmap(name, active_color, size), QIcon.Normal, QIcon.On)
-        ic.addPixmap(pixmap(name, active_color, size), QIcon.Active, QIcon.Off)
+        ic.addPixmap(padded(pixmap(name, active_color, size), gap), QIcon.Normal, QIcon.On)
+        ic.addPixmap(padded(pixmap(name, active_color, size), gap), QIcon.Active, QIcon.Off)
     return ic

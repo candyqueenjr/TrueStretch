@@ -160,7 +160,8 @@ the closest stretched resolution your screen already offers (for example 1400×1
 <details>
 <summary><b>How do I undo everything?</b></summary>
 <br>
-VALORANT page → <b>Restore normal</b> puts back your original settings files. <b>Optimize Max → Your changes → Undo all</b>
+<b>Settings → Undo everything</b> lists what TrueStretch changed (settings files, Optimize Max, monitor drivers, Game Color,
+desktop, start with Windows) and puts it back with one button. Or one part at a time: VALORANT page → <b>Restore normal</b> puts back your original settings files. <b>Optimize Max → Your changes → Undo all</b>
 reverts every optimization (or undo them one by one there). <b>My PC → Monitor drivers → Turn back on</b> re-enables the monitor drivers.
 </details>
 

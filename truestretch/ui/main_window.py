@@ -23,7 +23,7 @@ from .mypc_page import MyPcPage
 from .optimize_page import OptimizePage
 from .pages import AboutPage, BackupsPage, SettingsPage
 from .welcome import WelcomeDialog
-from .widgets import Badge, FocusRing, TacticalButton, Toast, button, game_pixmap, hbox, label, vbox
+from .widgets import Badge, FocusRing, TacticalButton, Toast, button, game_has_icon, game_pixmap, hbox, label, vbox
 
 LOGO = resource_path("assets/logo.svg")
 
@@ -44,6 +44,7 @@ class _WindowRef:
         return self._hwnd
 WM_HOTKEY = 0x0312
 HOTKEY_ID = 0x5453
+NAV_GAP = 5             # room between a tab's icon and its label
 MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x1, 0x2, 0x4000
 
 
@@ -268,7 +269,7 @@ class MainWindow(QMainWindow):
         b.setFont(theme.button_font(12, spacing=2.0))
         b.setCheckable(True)
         b.setCursor(Qt.PointingHandCursor)
-        b.setIconSize(QSize(16, 16))
+        b.setIconSize(QSize(16 + NAV_GAP, 16))
         b.setProperty("icon_name", icon_name)
         b.setProperty("full_text", text)
         b.clicked.connect(lambda: self.navigate(key))
@@ -281,10 +282,14 @@ class MainWindow(QMainWindow):
         for key, b in self.nav_buttons.items():
             name = b.property("icon_name")
             if name:
-                b.setIcon(icons.icon(name, p["muted"], 16, active_color=p["text"]))
+                b.setIcon(icons.icon(name, p["muted"], 16, active_color=p["text"], gap=NAV_GAP))
             elif key.startswith("game:"):
                 gid = key.split(":", 1)[1]
-                b.setIcon(QIcon(game_pixmap(self.engine.games[gid], self.engine.info.get(gid), 16)))
+                info = self.engine.info.get(gid)
+                if game_has_icon(info):
+                    b.setIcon(QIcon(icons.padded(game_pixmap(self.engine.games[gid], info, 16), NAV_GAP)))
+                else:       # no game, no game icon: a line icon like the other tabs (it was a grey smudge)
+                    b.setIcon(icons.icon("gamepad", p["muted"], 16, active_color=p["text"], gap=NAV_GAP))
 
     def _build_footer(self):
         bar = QFrame()
@@ -416,8 +421,9 @@ class MainWindow(QMainWindow):
         dot = lambda color: f'<span style="color:{color}">■</span>'
         self.footer_desktop.setText(f"{dot(p['info'])}&nbsp; DESKTOP {current}" if current else "")
         st = self.engine.state
-        self.footer_state.setText(f"{dot(p['accent'])}&nbsp; STRETCHED" if st.stretched
-                                  else f"{dot(p['faint'])}&nbsp; NATIVE")
+        color = f"{dot(p['success'])}&nbsp; GAME COLOR ON &nbsp;&nbsp;&nbsp; " if self.engine.color_active() else ""
+        self.footer_state.setText(color + (f"{dot(p['accent'])}&nbsp; STRETCHED" if st.stretched
+                                           else f"{dot(p['faint'])}&nbsp; NATIVE"))
         self._refresh_top()
 
     def apply_theme(self):
@@ -595,6 +601,25 @@ class MainWindow(QMainWindow):
             self.engine.restore(gid)
         except StretchError as exc:
             self._error(str(exc))
+
+    def is_busy(self):
+        return bool(self._busy) or bool(self.pages["optimize"].busy)
+
+    def undo_everything(self):
+        """One list of everything TrueStretch changed, undone with one button (Settings, Backups)."""
+        if self.is_busy():
+            self.engine.notify("info", "TrueStretch is still working on something — try again in a moment.")
+            return
+        from .undo_dialog import UndoEverythingDialog
+        UndoEverythingDialog(self.engine, self, self.pages["optimize"].opt).exec()
+
+    def after_undo_everything(self):
+        page = self.pages["optimize"]
+        page.last_run, page.results = None, {}
+        if page._scanned:
+            page._sync_selection()
+            page.render()
+        self.engine.changed.emit()
 
     def run_fix(self, item):
         """Runs a My PC fix after the click finishes (the page is rebuilt afterwards)."""

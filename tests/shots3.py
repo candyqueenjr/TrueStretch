@@ -123,6 +123,12 @@ def demo_optimize(page):
                                  "restart": it.restart} for n, it in enumerate(items)})
 
 
+def _raise(text):
+    def run(_hwnd):
+        raise OSError(text)
+    return run
+
+
 def make_dialog(key):
     kind, _, arg = key.partition(":")
     if kind == "changes":
@@ -148,6 +154,24 @@ def make_dialog(key):
         return TroubleshootDialog(win, lambda: None)
     if kind == "confirm":
         return ConfirmResolutionDialog(win, display.Mode(1440, 1080, 144), 15, test=True)
+    if kind == "undoall":                     # example steps: nothing is read from or changed on the PC
+        from truestretch import undoall
+        from truestretch.ui.undo_dialog import UndoEverythingDialog
+        S = lambda k, t, d, adm=False, bad="": undoall.Step(k, t, d, (lambda h: None) if not bad else _raise(bad),
+                                                            lambda: False, adm)
+        real, undoall.plan = undoall.plan, lambda *_: [
+            S("optimizer", "Optimize Max", "8 settings back to the exact value from before", True),
+            S("files:valorant", "VALORANT settings files", "4 files back to how they were before TrueStretch (today's "
+              "version is kept in Backups)"),
+            S("monitors", "Monitor drivers", "2 turned-off monitor drivers back on", True,
+              "Administrator permission was declined. Monitor drivers weren't changed." if arg == "partial" else ""),
+            S("startup", "Start with Windows", "TrueStretch no longer starts by itself")]
+        d = UndoEverythingDialog(e, win, None)
+        undoall.plan = real
+        if arg:
+            win.after_undo_everything = lambda: None
+            d._done([undoall.run_step(s) for s in d.steps], None)
+        return d
     if kind == "report":
         page = win.pages["optimize"]
         if not page._scanned:
@@ -227,7 +251,7 @@ def shoot_dialog(page, prefix):
     pump(0.1)
 
 
-DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes")
+DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall")
 for theme_name in THEMES:
     prefix = f"{theme_name}-" if len(THEMES) > 1 else ""
     if theme.palette() is not theme.resolve(theme_name):

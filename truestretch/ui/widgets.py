@@ -80,8 +80,9 @@ def button(text, icon_name=None, kind=None, on_click=None, tooltip=None):
     if icon_name:
         p = palette()
         color = p["accent_text"] if kind == "Primary" else (p["danger"] if kind == "Danger" else p["muted"])
-        btn.setIcon(icons.icon(icon_name, color, 16))
-        btn.setIconSize(QSize(16, 16))
+        gap = 0 if kind == "Primary" or not text else 5     # Primary draws its own gap
+        btn.setIcon(icons.icon(icon_name, color, 16, gap=gap))
+        btn.setIconSize(QSize(16 + gap, 16))
     if on_click:
         btn.clicked.connect(on_click)
     if tooltip:
@@ -443,9 +444,9 @@ class CheckRow(QWidget):
         self.detail = label("", "Faint", wrap=True)
         self.setLayout(hbox(self.icon, vbox(self.title, self.detail, spacing=1), spacing=12))
 
-    def set(self, title, ok, detail):
+    def set(self, title, ok, detail, auto=False):
         p = palette()
-        name, color = ("check-circle", p["success"]) if ok is True else (
+        name, color = ("check-circle", p["success"]) if ok is True else ("info", p["info"]) if auto else (
             ("x-circle", p["danger"]) if ok is False else ("alert", p["warning"]))
         self.icon.setPixmap(icons.pixmap(name, color, 20))
         self.title.setText(title)
@@ -518,6 +519,10 @@ def rounded(pixmap, radius):
     painter.drawPixmap(0, 0, pixmap)
     painter.end()
     return out
+
+
+def game_has_icon(info):
+    return info is not None and bool(info.icon or info.extra.get("exe_for_icon"))
 
 
 def game_pixmap(game, info, size):

@@ -27,7 +27,7 @@ def _months(days):
     return max(1, round(days / 30))
 
 
-def checks(engine, gid):
+def checks(engine, gid, optimizer=None):
     game, info, gs, pc = engine.games[gid], engine.info[gid], engine.gs(gid), engine.pc
     out = []
     add = out.append
@@ -86,7 +86,7 @@ def checks(engine, gid):
     native = engine.native_mode(gid, modes)
     if native and w >= native.width:
         add(Health("aspect", g, f"{w} × {h} isn't narrower than your screen", BAD,
-                   "Nothing gets stretched. Pick a stretch level on the Resolution tab (1440 × 1080 is classic).",
+                   "Nothing gets stretched. Pick a stretch level on the Stretch tab (1440 × 1080 is classic).",
                    "Choose level", lambda win: win.show_game(gid, tab="resolution")))
     elif native and h != native.height:
         add(Health("aspect", g, f"Height {h} differs from your screen ({native.height})", WARN,
@@ -129,8 +129,9 @@ def checks(engine, gid):
                    background="Turning monitor drivers back on"))
     elif on:
         add(Health("monitor_driver", g, f"Monitor driver{'s' if len(on) > 1 else ''} still on", WARN,
-                   f"{', '.join(dv.description for dv in on)}: VALORANT reads the real 16:9 shape and squeezes the "
-                   "stretch back. Every 2026 method turns them off before launching (one administrator prompt).",
+                   f"{', '.join(dv.description for dv in on)}: nothing to do — Play stretched turns "
+                   "it off before VALORANT starts (Windows asks for permission once), so the game can't squeeze the "
+                   "stretched picture back.",
                    "Turn off (admin)", lambda win: engine.set_monitor_drivers(False, int(win.winId())),
                    background="Turning monitor drivers off"))
 
@@ -159,25 +160,6 @@ def checks(engine, gid):
         r = display.refresh_rates(dm, *size)
         best[dd.device] = (r[0] if r else 0, dm)
     if d:
-        cur = display.current_mode(device)
-        top = display.refresh_rates(modes, *cur.size)[0] if cur and display.refresh_rates(modes, *cur.size) else None
-        # never offered while stretched: that switch is saved in Windows and would save the stretched size with it
-        if cur and top and cur.hz + 1 < top and not engine.is_stretched():
-            target = Mode(cur.width, cur.height, top)
-
-            def raise_refresh(win, dev=device, new=target, old=cur):
-                display.set_mode(new, dev)
-                engine.notify("success", f"{where} now runs at {new.hz} Hz.")
-                engine.changed.emit()
-                return lambda: display.set_mode(old, dev)
-
-            add(Health("refresh", g, f"{where} is running at {cur.hz} Hz — it can do {top} Hz", WARN,
-                       f"Your screen can show {top} pictures per second but Windows only sends {cur.hz}. "
-                       "A higher refresh rate makes movement smoother and aiming easier.",
-                       f"Switch to {top} Hz", raise_refresh))
-        elif cur and not (top and cur.hz + 1 < top):
-            add(Health("refresh", g, f"{where} runs at its best refresh rate ({cur.hz} Hz)", GOOD,
-                       "Windows is already using the highest refresh rate this screen supports."))
         mine = best.get(device, (0, None))[0]
         for other in displays:
             if other.device == device:
@@ -192,29 +174,14 @@ def checks(engine, gid):
 
     # ---- performance ------------------------------------------------------
     g = "Performance"
+    if optimizer is not None:
+        add(optimizer_row(optimizer, g))
     if pc.laptop and pc.on_battery:
         add(Health("battery", g, f"Running on battery ({pc.battery_percent}%)", WARN,
                    "Plug in your charger before playing: on battery, Windows and your graphics card slow down "
                    "to save power, which costs a lot of FPS."))
     elif pc.laptop:
         add(Health("battery", g, "Charger plugged in", GOOD, "Your laptop can run at full speed."))
-    if pc.power_mode and pc.power_mode != "Best performance":
-        add(Health("power", g, f"Windows power mode: {pc.power_mode}", WARN,
-                   "“Best performance” lets your processor run at full speed while you play.",
-                   "Open power settings", lambda win: open_uri("ms-settings:powersleep")))
-    elif pc.power_plan == "Power saver":
-        add(Health("power", g, "Power plan: Power saver", WARN,
-                   "Power saver limits your processor. Pick Balanced or High performance.",
-                   "Open power settings", lambda win: open_uri("ms-settings:powersleep")))
-    else:
-        add(Health("power", g, f"Windows power mode: {pc.power_mode or pc.power_plan or 'default'}", GOOD,
-                   "Your PC is allowed to run at full speed."))
-    add(Health("gamemode", g, f"Game Mode {'on' if pc.game_mode else 'off'}", GOOD if pc.game_mode else WARN,
-               "Windows gives games priority and holds back updates while you play." if pc.game_mode else
-               "Turning Game Mode on gives games priority and stops Windows Update interrupting you.",
-               None if pc.game_mode else "Open Game Mode",
-               None if pc.game_mode else (lambda win: open_uri("ms-settings:gaming-gamemode"))))
-
     for gpu in pc.gpus[:2]:
         age = gpu.driver_age_days
         when = gpu.driver_date.strftime("%B %Y") if gpu.driver_date else "an unknown date"
@@ -227,26 +194,6 @@ def checks(engine, gid):
             add(Health(f"driver_{gpu.vendor}", g, f"{gpu.name}: driver {gpu.friendly_driver}", GOOD,
                        f"Released {when} — recent enough."))
 
-    tweaks = {t.id: t for t in game.tweaks(info)}
-    gpu_tweak = tweaks.get("gpu")
-    if pc.hybrid_graphics and gpu_tweak and not gpu_tweak.unavailable_reason:
-        on = _safe(gpu_tweak.is_on)
-        fast = next((x.name for x in pc.gpus if x.vendor in ("nvidia", "amd")), "the fast graphics card")
-        add(Health("hybrid", g, f"VALORANT {'uses' if on else 'may not use'} {fast}", GOOD if on else WARN,
-                   "This PC has two graphics chips. " + (
-                       "VALORANT is set to always use the fast one." if on else
-                       "Windows sometimes runs games on the slower built-in chip. TrueStretch can make VALORANT "
-                       "always use the fast one."),
-                   None if on else "Use fast GPU", None if on else (lambda win: _set_tweak(engine, gpu_tweak))))
-    fso = tweaks.get("fso")
-    if fso and not fso.unavailable_reason:
-        on = _safe(fso.is_on)
-        add(Health("fso", g, f"Fullscreen optimizations {'disabled' if on else 'enabled'} for VALORANT",
-                   GOOD if on else INFO,
-                   "VALORANT runs in true exclusive fullscreen, which stretched res likes best." if on else
-                   "Optional: disabling them makes VALORANT use true exclusive fullscreen, which helps stretched "
-                   "res on some PCs.", None if on else "Disable them",
-                   None if on else (lambda win: _set_tweak(engine, fso))))
     if pc.ram_gb:
         add(Health("ram", g, f"{round(pc.ram_gb)} GB memory",GOOD if pc.ram_gb >= 8 else WARN,
                    "Plenty for VALORANT." if pc.ram_gb >= 8 else
@@ -257,7 +204,63 @@ def checks(engine, gid):
         if free is not None and free < 15:
             add(Health("disk", g, f"Only {free:g} GB free on drive {info.install_dir.drive}", WARN,
                        "VALORANT updates need free space. Free up at least 15 GB so patches don't fail."))
-    return out
+    return _same_verdict(engine, gid, out)
+
+
+# My PC row -> check of the VALORANT page that answers the same question
+SHARED = {"installed": "installed", "configs": "configs", "launcher": "launcher", "vanguard": "vanguard",
+          "resolution": "resolution", "monitor_driver": "monitors", "scaling": "scaling"}
+
+
+def _same_verdict(engine, gid, items):
+    """The VALORANT page and My PC must never disagree: rows about the same thing take their status from
+    Engine.checks(), and what Play stretched does by itself is a note, not something to fix."""
+    by_key = {c.key: c for c in engine.checks(gid)}
+    shown = set()
+    for item in items:
+        c = by_key.get(SHARED.get(item.key))
+        if c is None:
+            continue
+        shown.add(c.key)
+        if c.ok is True:
+            if item.status in (WARN, BAD):      # e.g. NVIDIA scaling not set yet, but Play sets it
+                item.status = INFO
+        else:
+            item.status = INFO if c.auto else (BAD if c.ok is False else WARN)
+            if item.title and item.key in ("configs", "resolution", "scaling") and not c.auto:
+                item.title, item.detail = c.problem or c.title, c.detail + "."
+    for c in by_key.values():                   # never a problem on one page that the other doesn't mention
+        if c.needs_player and c.key not in shown:
+            items.insert(0, Health(c.key, "VALORANT", c.headline, BAD if c.ok is False else WARN, c.detail + "."))
+    return items
+
+
+def optimizer_row(opt, group):
+    """FPS settings are counted in one place only - Optimize Max. My PC shows its result and links to it."""
+    go = ("Open Optimize", lambda w: w.navigate("optimize"))
+    if not opt.scanned_at:
+        return Health("optimize", group, "FPS settings: not checked yet", INFO,
+                      "Optimize Max looks at every Windows, driver and game setting that affects FPS and input "
+                      "delay. Open it once to see your score.", *go)
+    todo = sum(1 for i in opt.items if i.state == "improve")
+    if todo:
+        return Health("optimize", group, f"Optimize Max: {todo} setting{'s' if todo != 1 else ''} to do", INFO,
+                      f"Your score is {opt.score()} of 100. These only affect FPS and input delay — stretched res "
+                      "works either way.", *go)
+    return Health("optimize", group, f"Optimize Max: nothing left to do ({opt.score()} of 100)", GOOD,
+                  "Every FPS and input delay setting TrueStretch can change is at its best value.")
+
+
+def verdict(items):
+    """(level, sentence) used by My PC for what the checks add up to."""
+    counts = summary(items)
+    if counts[BAD]:
+        n = counts[BAD]
+        return BAD, f"{n} thing{'s' if n != 1 else ''} to fix before stretched res works"
+    if counts[WARN]:
+        n = counts[WARN]
+        return WARN, f"{n} thing{'s' if n != 1 else ''} to look at"
+    return GOOD, "Everything is ready"
 
 
 def _open(opener, engine):
@@ -277,19 +280,6 @@ def _nvidia_scaling(d):
         return next((t for t in nvidia.NvApi().targets() if pos and (t.x, t.y) == pos), None)
     except OSError:
         return None
-
-
-def _safe(fn):
-    try:
-        return bool(fn())
-    except OSError:
-        return False
-
-
-def _set_tweak(engine, tweak):
-    tweak.set_on(True)
-    engine.notify("success", f"{tweak.title}: done.")
-    engine.changed.emit()
 
 
 def summary(items):

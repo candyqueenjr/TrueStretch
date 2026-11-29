@@ -484,7 +484,8 @@ check("by itself" in game.summary_detail.text(), "the card says TrueStretch noti
 check(not game.btn_apply.isVisible() and not game.btn_restore.isVisible(),
       "Test stretch / Restore normal are hidden without the game (no dead buttons)")
 check(game.btn_get.isVisible(), "Get VALORANT is offered")
-check("not found" not in game.checks_line.text().lower() and "ready" in game.checks_line.text().lower(),
+check("not found" not in game.checks_line.text().lower()
+      and any(w in game.checks_line.text().lower() for w in ("ready", "nothing else to fix")),
       "the check line sums up what else is ready instead of repeating 'not found'")
 check(not game.checks_grid.isVisible(), "the check list starts folded when only the game is missing")
 check(win.top_status.text() == "VALORANT NOT INSTALLED", "top bar says VALORANT NOT INSTALLED")
@@ -521,6 +522,114 @@ val.is_running = real_running
 engine.running["valorant"] = False
 engine._launch_started.clear()
 val.detect, val.quick_installed = real_detect, real_quick
+engine.refresh(quiet=True)
+
+# ---- 2.6.0: one verdict, attention first, Undo everything ----------------------------------------------------
+import threading as _t                                          # noqa: E402
+from truestretch import health as _h, undoall as _ua            # noqa: E402
+from truestretch.engine import Check as _C                      # noqa: E402
+from truestretch.ui.undo_dialog import UndoEverythingDialog     # noqa: E402
+
+real_checks = engine.checks
+warned = [_C("launcher", "Riot Client found", None, "d", problem="Riot Client not found"),
+          _C("monitors", "Monitor drivers off", None, "d", problem="Monitor drivers still on", auto=True),
+          _C("configs", "Settings", False, "0 of 2 selected", problem="No account ticked"),
+          _C("scaling", "Scaling", None, "Automatic scaling is off", problem="Stretch scaling isn't automatic")]
+engine.checks = lambda gid: warned
+rows = {i.key: i for i in _h.checks(engine, "valorant")}
+check(rows["launcher"].status == _h.WARN and rows["configs"].status == _h.BAD and rows["scaling"].status == _h.WARN,
+      "My PC takes its verdict from the VALORANT page's checks")
+check(rows["configs"].title == "No account ticked", "a problem on the VALORANT page is named the same on My PC")
+check("monitor_driver" not in rows or rows["monitor_driver"].status not in (_h.BAD, _h.WARN),
+      "what Play does by itself is never counted as a problem")
+warned.append(_C("new", "Something", False, "d", problem="New problem"))
+check(any(i.title == "New problem" and i.status == _h.BAD for i in _h.checks(engine, "valorant")),
+      "a problem My PC has no row for still appears there")
+engine.checks = real_checks
+keys = {i.key for i in _h.checks(engine, "valorant")}
+check(not keys & {"power", "gamemode", "hybrid", "refresh", "fso"}, "FPS settings are counted on Optimize only")
+oo = win.pages["optimize"].opt
+opt_row = next(i for i in _h.checks(engine, "valorant", oo) if i.key == "optimize")
+todo = sum(1 for i in oo.items if i.state == "improve")
+check((str(todo) in opt_row.title) if todo else opt_row.status == _h.GOOD, "My PC shows Optimize's own count")
+win.resize(1280, 800)
+win.navigate("mypc")
+pump(0.3)
+pc = win.pages["mypc"]
+check(pc.health_box.itemAt(0).widget().y() < pc.screens.y(), "what needs attention comes before hardware and screens")
+last = pc.health_box.count() - 1
+before = pc.health_box.itemAt(last).widget().height()
+pc.passed_toggle.click()
+pump(0.3)
+check(pc.health_box.itemAt(last).widget().height() > before + 100, "passed checks unfold")
+pc.passed_toggle.click()
+pump(0.3)
+bp = win.pages["settings"].backups
+bp.refresh()
+check(bp.btn_restore.isHidden() == (not bp.backups), "no dead buttons on an empty Backups page")
+
+ran, place = [], {"a": True, "b": True, "color": True}
+
+
+def _mk(key, fail=False):
+    def go(_hwnd):
+        ran.append((key, _t.current_thread() is _t.main_thread()))
+        if fail:
+            raise OSError("no thanks")
+        place[key] = False
+    return _ua.Step(key, key.upper(), "detail", go, lambda: place[key])
+
+
+real_plan = _ua.plan
+_ua.plan = lambda *_: [_mk("color"), _mk("a"), _mk("b", fail=True)]
+dlg = UndoEverythingDialog(engine, win, oo)
+dlg.show()
+pump(0.1)
+check(dlg.btn_go.text() == "Undo everything" and dlg.btn_go.isEnabled(), "Undo everything starts with all ticked")
+dlg.rows["b"][0].setChecked(False)
+check(dlg.btn_go.text() == "Undo 2 of 3", "unticking changes the button")
+dlg.rows["b"][0].setChecked(True)
+engine.running["valorant"] = True
+dlg._go()
+check(not ran and "Close VALORANT" in dlg.intro.text(), "nothing is undone while VALORANT runs")
+engine.running["valorant"] = False
+dlg._go()
+dlg.reject()
+check(dlg.isVisible(), "the window can't be closed halfway")
+for _ in range(100):
+    pump(0.02)
+    if not dlg.working:
+        break
+check(ran == [("color", True), ("a", False), ("b", False)],
+      "screen steps run on the UI thread, slow ones in the background")
+check(dlg.title.text() == "2 of 3 undone" and "no thanks" in dlg.rows["b"][2].text(),
+      "a failure is named on its row")
+dlg.reject()
+pump(0.05)
+check(not dlg.isVisible(), "afterwards it closes")
+_ua.plan = lambda *_: []
+dlg = UndoEverythingDialog(engine, win, oo)
+check(dlg.btn_go.isHidden(), "nothing to undo: no button")
+_ua.plan = real_plan
+op = win.pages["optimize"]
+win.navigate("optimize")
+pump(0.1)
+check(op.opt.items and op.show_item(op.opt.items[-1].id) is not None and op.filter == "all",
+      "a row can be shown whatever the filter")
+
+# a Riot Client that comes back is noticed too
+there = [False]
+val.detect = lambda: InstallInfo(installed=True, install_dir=fake_dir, extra={},
+                                 launcher=fake_dir / "R.exe" if there[0] else None)
+real_ql, val.quick_launcher = val.quick_launcher, lambda: there[0]
+engine.refresh(quiet=True)
+seen.clear()
+engine._watch_installs(force=True)
+check(not any("Riot Client" in t for _, t in seen), "a missing Riot Client is looked for quietly")
+there[0] = True
+engine._watch_installs(force=True)
+check(any("Riot Client is back" in t for _, t in seen), "and the player is told when it's back")
+val.detect, val.quick_launcher = real_detect, real_ql
 engine.refresh(quiet=True)
 
 # the real cheap check is cheap

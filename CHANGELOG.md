@@ -2,6 +2,27 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.6.0] — 2026-11-29
+
+Polish & bundle day: undo everything, one source of truth for what needs attention.
+
+### Added
+- **Undo everything** (`undoall.py`, `ui/undo_dialog.py`; Settings → General and Backups): `plan()` lists what is in place (desktop, Game Color, Optimize Max, VALORANT files that differ from their original, disabled monitor drivers, autostart); every chosen step runs, is checked by looking again, and fails on its own. Screen/colour steps on the UI thread, the rest through `run_background`. Files without an original are left alone; the current file is backed up first. `finish()` clears `prepared` and sets `undone`, so neither `_after_close` nor match stretching re-applies anything before the next Play.
+- Riot Client watcher (`Valorant.quick_launcher`), *Show my last match* on the Optimize result card (`OptimizePage.show_item`), *GAME COLOR ON* in the footer.
+- `tests/test_undoall.py` (run_all and CI); `tests/test_ui.py`: shared verdict, My PC order and folding, Undo everything dialog, Riot Client watcher. `tests/shots3.py`: `undoall`, `undoall:partial`.
+
+### Changed
+- **One verdict**: `Check.auto` / `needs_player`; My PC rows take their status from `Engine.checks()` (`health._same_verdict`). Vanguard is checked on the VALORANT page too; a missing Riot Client is a warning on both. Power mode, Game Mode, GPU preference and refresh rate are counted only by Optimize Max (`health.optimizer_row`); the fullscreen-optimizations tip is gone.
+- **My PC**: problems first, tips next, passed checks folded into one line.
+- Icons have room before button and tab text (`icons.padded`); line icon on the VALORANT tab without the game; no dead buttons on an empty Backups page.
+
+### Fixed
+- `Optimizer.undo` ignored the exit code of the elevated commands and dropped the originals after a failure. They are now kept and the failure is reported (0 and 3010 count as done).
+- `Engine.monitor` returns None instead of raising when the display can't be read.
+
+### Removed
+- `HomePage` (never shown) and the My PC fixes that duplicated Optimize Max.
+
 ## [2.5.0] — 2026-11-28
 
 Flows day: updates install by themselves, a game installed later is noticed by itself, a clear "not installed" page.

@@ -74,6 +74,8 @@ class TroubleshootDialog(QDialog):
                             spacing=12, margins=(24, 20, 24, 18)))
 
 
+# What Play stretched does for a check that isn't done yet (Check.auto).
+PLAY_DOES = {"monitors": "turns the monitor drivers off", "configs": "sets up the settings files"}
 GET_GAME = {"valorant": "https://playvalorant.com/download/"}
 
 
@@ -173,6 +175,8 @@ class GamePage(Page):
         self.checks_bar.setObjectName("Transparent")
         self.checks_bar.setLayout(hbox(self.checks_icon, self.checks_line, self.checks_toggle, None, self.btn_get,
                                        spacing=8))
+        self.checks_line.setWordWrap(True)
+        self.checks_bar.layout().setStretch(1, 1)
         self.checks_grid = ResponsiveGrid(min_width=290, max_cols=3, spacing=14)
         self.check_rows = []
         card.add(top, divider(), self.checks_bar, self.checks_grid)
@@ -575,11 +579,17 @@ class GamePage(Page):
                 f"Your stretch size ({target_text} on {d.title if d else 'your screen'}) is saved. Install "
                 f"{self.game.name} with the Riot Client — TrueStretch notices it by itself within a few seconds "
                 "and gets everything ready. No need to press anything here.")
-        bad = [c for c in checks if c.ok is not True]
+        bad = [c for c in checks if c.needs_player]
+        auto = [c for c in checks if c.ok is not True and c.auto]     # Play stretched does these by itself
         if info.installed:
             self.summary_caption.setText("Ready to play" if not bad else
                                          f"{len(bad)} thing{'s' if len(bad) > 1 else ''} to fix before you play")
-        if not info.installed and not bad:
+        if not bad and auto:
+            self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
+            self.checks_line.setText(("Nothing to fix" if info.installed else "Nothing else to fix")
+                                     + " — Play stretched "
+                                     + " and ".join(PLAY_DOES.get(c.key, c.headline) for c in auto) + " by itself")
+        elif not info.installed and not bad:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(f"Everything else is ready ({len(checks)} checks passed)")
         elif bad:
@@ -600,8 +610,8 @@ class GamePage(Page):
             if len(self.check_rows) != len(checks):
                 self.checks_grid.clear()
                 self.check_rows = [self.checks_grid.add(CheckRow()) for _ in checks]
-            for row, c in zip(self.check_rows, sorted(checks, key=lambda c: c.ok is True)):
-                row.set(c.headline, c.ok, c.detail)
+            for row, c in zip(self.check_rows, sorted(checks, key=lambda c: (not c.needs_player, c.ok is True))):
+                row.set(c.headline, c.ok, c.detail, c.auto)
 
         # stretch tab
         sizes = set(display.sizes(modes))

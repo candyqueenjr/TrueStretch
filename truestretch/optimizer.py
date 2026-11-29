@@ -1053,12 +1053,14 @@ class Optimizer:
         self.last_undo_failed = tuple(failed)
         if admin_cmds:
             try:
-                run_elevated(admin_cmds, hwnd)
+                code = run_elevated(admin_cmds, hwnd)
+                if code not in (0, 3010):           # 3010 = done, restart needed
+                    raise OSError(f"Windows reported error {code}")
                 for iid in ids:
-                    if data.get(iid, {}).get("admin"):
+                    if iid in done and data.get(iid, {}).get("admin"):
                         self._record(f"↩ {data[iid].get('title', iid)} put back (restart to finish)")
             except (PermissionError, OSError) as exc:
-                self._record(f"✖ Undo needs administrator permission: {exc}")
+                self._record(f"✖ Undoing the administrator changes failed: {exc}")
                 self.last_undo_failed += tuple(data[d].get("title", d) for d in done if data.get(d, {}).get("admin"))
                 done = [d for d in done if not data.get(d, {}).get("admin")]
         for iid in done:

@@ -34,6 +34,11 @@ class Check:
     ok: object          # True, False (blocking), or None (warning / needs the user)
     detail: str
     problem: str = ""   # how the line reads when the check fails ("VALORANT not found", not "VALORANT installed")
+    auto: bool = False  # not done yet, but Play stretched does it by itself: nothing for the player to fix
+
+    @property
+    def needs_player(self):
+        return self.ok is not True and not self.auto
 
     @property
     def headline(self):
@@ -240,8 +245,9 @@ class Engine(QObject):
                                                                                          else False),
                   f"{len(selected)} of {len(targets)} selected" if targets
                   else f"Set up automatically after your first {game.name} session",
-                  problem="No account ticked" if targets else "No settings files yet"),
-            Check("launcher", "Riot Client found", bool(info.launcher),
+                  problem="No account ticked" if targets else "Settings files come with your first session",
+                  auto=not targets),
+            Check("launcher", "Riot Client found", True if info.launcher else None,
                   str(info.launcher) if info.launcher else "Needed only for the Play button.",
                   problem="Riot Client not found"),
             Check("resolution", f"{size} works on your display", True if mode or self.closest_mode(gid) else False,
@@ -251,9 +257,20 @@ class Engine(QObject):
                   problem=f"{size} isn't available on your display"),
             Check("monitors", "Monitor drivers off", None if self.monitor_drivers_on(gid) else True,
                   "Play stretched turns them off (admin prompt)" if self.monitor_drivers_on(gid)
-                  else "VALORANT can't read the 16:9 shape", problem="Monitor drivers still on"),
+                  else "VALORANT can't read the 16:9 shape", problem="Monitor drivers still on", auto=True),
             self._scaling_check(gid),
-        ]
+        ] + self._vanguard_check(info)
+
+    def _vanguard_check(self, info):
+        pc = self.pc
+        if not pc or not info.installed:
+            return []
+        if not pc.vanguard_installed:
+            return [Check("vanguard", "Vanguard ready", False, "Start VALORANT from the Riot Client to reinstall it, "
+                          "then restart your PC", problem="Vanguard anti-cheat missing")]
+        return [Check("vanguard", "Vanguard ready", True if pc.vanguard_running else None,
+                      "Running" if pc.vanguard_running else "Restart your PC, then VALORANT can start",
+                      problem="Vanguard isn't running")]
 
     def _scaling_check(self, gid):
         gs = self.gs(gid)
@@ -304,6 +321,7 @@ class Engine(QObject):
             self.revert_display("starting fresh")
         self.paused = False
         gs["prepared"] = True
+        gs.pop("undone", None)              # playing stretched again after Undo everything
         self.settings.save()
         if first_run:
             self._first_run.add(gid)
@@ -541,7 +559,11 @@ class Engine(QObject):
 
     def monitor(self, gid):
         d = self.display_for(gid)
-        return displayconfig.monitor_for(d.device) if d else None
+        try:
+            return displayconfig.monitor_for(d.device) if d else None
+        except OSError:                     # screen reconnecting, driver reset: unknown, not an error page
+            log.warning("Reading the screen's scaling failed", exc_info=True)
+            return None
 
     def monitor_drivers_on(self, gid=None):
         """True when any monitor driver is still enabled in Device Manager (the game could read the 16:9 shape)."""
@@ -786,20 +808,28 @@ class Engine(QObject):
         self._install_check = now
         missing = [gid for gid, game in self.games.items()
                    if not game.coming_soon and not (self.info.get(gid) and self.info[gid].installed)]
-        found = []
-        for gid in missing:
+        # the game is there but its launcher wasn't (Riot Client reinstalled or repaired): Play needs it
+        waiting = [gid for gid, game in self.games.items() if not game.coming_soon and gid not in missing
+                   and not self.info[gid].launcher]
+        found, launchers = [], []
+        for gid in missing + waiting:
             try:
-                if self.games[gid].quick_installed():
+                if gid in missing and self.games[gid].quick_installed():
                     found.append(gid)
+                elif gid in waiting and self.games[gid].quick_launcher():
+                    launchers.append(gid)
             except Exception:
                 log.exception("Install check failed for %s", gid)
-        if not found:
+        if not found and not launchers:
             return []
         self.refresh(quiet=True)
         found = [gid for gid in found if self.info[gid].installed]
         for gid in found:
             self.notify("success", f"{self.games[gid].name} is installed now — TrueStretch found it by itself and "
                                    "is ready. Press Play stretched.")
+        for gid in launchers:
+            if self.info[gid].launcher:
+                self.notify("success", "The Riot Client is back — Play stretched can start VALORANT again.")
         return found
 
     # ---- Game Color -------------------------------------------------------
@@ -926,7 +956,7 @@ class Engine(QObject):
         if watcher.in_match:
             if gid in self._first_run:
                 return                      # this session still runs on VALORANT's own first-time settings
-            if gs.get("auto_match", True) and not self.paused and not self.is_stretched(gid):
+            if gs.get("auto_match", True) and not gs.get("undone") and not self.paused and not self.is_stretched(gid):
                 try:
                     self.stretch_now(gid, f"{watcher.map} loaded")
                 except StretchError as exc:

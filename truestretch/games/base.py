@@ -88,6 +88,10 @@ class Game:
     def restore_target(self, target, backups, normal_size):
         raise NotImplementedError
 
+    def quick_launcher(self):
+        """Cheap look for the launcher only (used while the game is there but its launcher is missing)."""
+        return False
+
     def tweaks(self, info) -> list:
         return []
 

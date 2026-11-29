@@ -43,6 +43,9 @@ def main():
         fail(f"truestretch/__init__.py doesn't say VERSION = \"{version}\"")
     if not (ROOT / "release-notes" / f"{version}.md").is_file():
         fail(f"release-notes/{version}.md is missing")
+    title = (ROOT / "release-notes" / f"{version}.md").read_text(encoding="utf-8").splitlines()[0]
+    if any(c in title for c in '"`$'):        # the workflow passes it on a command line: 2.6.0 failed to publish
+        fail(f"the release title can't contain quotes, backticks or $: {title}")
     if f"## [{version}]" not in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"):
         fail(f"CHANGELOG.md has no '## [{version}]' entry")
     if git("status", "--porcelain").stdout.strip():

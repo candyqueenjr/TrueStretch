@@ -1,7 +1,7 @@
 """The per-game page: what you'll play at (stretch size) first, everything else in tabs below."""
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHeaderView, QLabel,
                                QMessageBox, QScrollArea, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
 
@@ -16,7 +16,7 @@ from .responsive import Reflow, ResponsiveGrid
 from .color_tab import ColorTab
 from .servers_tab import ServersTab
 from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
-                      divider, game_pixmap, hbox, label, vbox)
+                      divider, game_pixmap, hbox, label, stretch_factor, vbox)
 
 # What players actually run into, with the fix in plain words. Shown in the Troubleshooting window, which opens
 # from the Stretch tab and by itself after a Test stretch that didn't fill the screen.
@@ -95,7 +95,6 @@ class GamePage(Page):
         self._checks_open = False
         self._tree_key = None
         self._build_header()
-        self._build_action_card()
         self.tabs = QTabWidget()
         from .theme import button_font
         self.tabs.tabBar().setFont(button_font(10.5, spacing=1.6))
@@ -146,6 +145,8 @@ class GamePage(Page):
         self.content.addLayout(row)
 
     def _build_action_card(self):
+        """What will happen on Play, and what needs fixing. It lives on the Stretch tab: above the tabs it took half
+        of a small window away from every other tab, where it says nothing useful."""
         card = Card(padding=18, spacing=10, accent=True)
         self.summary_caption = label("Ready to play", "Caption")
         self.summary_title = label("", "H2")
@@ -173,14 +174,14 @@ class GamePage(Page):
         self.btn_get.hide()
         self.checks_bar = QWidget()
         self.checks_bar.setObjectName("Transparent")
-        self.checks_bar.setLayout(hbox(self.checks_icon, self.checks_line, self.checks_toggle, None, self.btn_get,
+        self.checks_bar.setLayout(hbox(self.checks_icon, self.checks_line, self.checks_toggle, self.btn_get,
                                        spacing=8))
         self.checks_line.setWordWrap(True)
         self.checks_bar.layout().setStretch(1, 1)
         self.checks_grid = ResponsiveGrid(min_width=290, max_cols=3, spacing=14)
         self.check_rows = []
         card.add(top, divider(), self.checks_bar, self.checks_grid)
-        self.content.addWidget(card)
+        return card
 
     def _toggle_checks(self):
         self._checks_open = not self._checks_open
@@ -203,6 +204,7 @@ class GamePage(Page):
 
     def _build_resolution_tab(self):
         page, layout = tab_page()
+        layout.addWidget(self._build_action_card())
         card = Card()
         card.add(label("Stretched resolution", "H2"),
                  label("What your desktop switches to once a match has loaded — narrower means wider player models. "
@@ -319,7 +321,7 @@ class GamePage(Page):
         header.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         header.setStretchLastSection(False)
         header.setSectionResizeMode(0, QHeaderView.Stretch)
-        for col, width in ((1, 190), (2, 200), (3, 80)):
+        for col, width in ((1, 250), (2, 200), (3, 80)):
             header.setSectionResizeMode(col, QHeaderView.Fixed)
             header.resizeSection(col, width)
         self.tree.itemChanged.connect(self._tree_changed)
@@ -469,7 +471,7 @@ class GamePage(Page):
         self.patch_combo = QComboBox()
         self.patch_combo.setMinimumWidth(200)
         self.patch_combo.currentIndexChanged.connect(lambda _: self._set("patchline", self.patch_combo.currentData()))
-        launch.add_row("Server", "Which VALORANT the Riot Client starts (Live unless you test on the PBE).",
+        launch.add_row("Game version", "Which VALORANT the Riot Client starts (Live unless you test on the PBE).",
                        self.patch_combo, "gamepad")
         self.timeout_combo = QComboBox()
         self.timeout_combo.setMinimumWidth(200)
@@ -576,9 +578,8 @@ class GamePage(Page):
             self.summary_caption.setText(f"Install {self.game.name} to play")
             self.summary_title.setText(f"{self.game.name} isn't on this PC yet")
             self.summary_detail.setText(
-                f"Your stretch size ({target_text} on {d.title if d else 'your screen'}) is saved. Install "
-                f"{self.game.name} with the Riot Client — TrueStretch notices it by itself within a few seconds "
-                "and gets everything ready. No need to press anything here.")
+                f"Your stretch size ({target_text}) is saved. Once {self.game.name} is installed, TrueStretch "
+                "notices by itself within seconds.")
         bad = [c for c in checks if c.needs_player]
         auto = [c for c in checks if c.ok is not True and c.auto]     # Play stretched does these by itself
         if info.installed:
@@ -601,6 +602,9 @@ class GamePage(Page):
         else:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(f"All {len(checks)} checks passed")
+        alert = bool(bad) or not info.installed            # the card is on the Stretch tab: flag it from the others
+        self.tabs.setTabIcon(0, icons.icon("alert", p["warning"], 16, gap=4) if alert else QIcon())
+        self.tabs.setTabToolTip(0, "Something here needs you before you can play" if alert else "")
         show_grid = (bool(bad) and info.installed) or self._checks_open
         self.checks_toggle.setText("Hide" if show_grid else "Show")
         self.checks_toggle.setVisible(not bad or not info.installed)
@@ -623,11 +627,13 @@ class GamePage(Page):
         matched = False
         for tile, preset in self.tiles:
             tile.set_available(works(preset.width, preset.height))
+            tile.set_factor(stretch_factor(native, preset.width, preset.height))
             with quiet(tile):
                 is_it = (preset.width, preset.height) == (w, h)
                 tile.setChecked(is_it)
                 matched = matched or is_it
         self.custom_tile.set_available(works(w, h) if not matched else None)
+        self.custom_tile.set_factor(stretch_factor(native, w, h) if not matched else None)
         if not matched:
             self.custom_tile.subtitle = f"{w} × {h}"
             with quiet(self.custom_tile):
@@ -642,7 +648,7 @@ class GamePage(Page):
         if native and w >= native.width:
             self.avail.set(f"{w} × {h} isn't narrower than your screen", False, "Nothing would stretch.")
         elif mode:
-            factor = native.width / w if native else 1
+            factor = stretch_factor(native, w, h) or 1
             self.avail.set(f"{w} × {h} works on {d.title if d else 'your screen'}", True,
                            f"{mode.hz} Hz · players {factor:.2f}× wider")
         else:

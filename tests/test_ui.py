@@ -474,7 +474,7 @@ val.detect = fake_detect
 calls = []
 val.quick_installed = lambda: (calls.append(1), installed_now[0])[1]
 engine.refresh(quiet=True)
-win.navigate("game:valorant")
+win.navigate("game:valorant"); game.show_tab("resolution")
 win.resize(1280, 800)
 pump(0.3)
 game.refresh(); win._refresh_top(); pump(0.1)
@@ -707,6 +707,92 @@ sp = win.pages["settings"].general
 sp.refresh(); pump(0.05)
 check(not sp.t_quiet.isEnabled(), "the quiet-update toggle is greyed out when update checks are off")
 check(not quits and not restarts, "no stray restarts")
+
+# ---- 2.7.0: the card lives on the Stretch tab, stretch figures, toggles, update notes, welcome ----------------
+from PySide6.QtCore import QPoint                                # noqa: E402
+from PySide6.QtGui import QColor, QImage, QPainter               # noqa: E402
+from truestretch.display import Mode as _Mode                    # noqa: E402
+from truestretch.ui import update as _upd_ui, widgets as _w      # noqa: E402
+from truestretch.ui.main_window import ConfirmResolutionDialog   # noqa: E402
+
+val.detect, val.quick_installed = fake_detect, lambda: installed_now[0]
+installed_now[0] = False
+engine.refresh(quiet=True)
+win.show(); win.navigate("game:valorant"); win.resize(900, 620); pump(0.3)
+for name in game.TAB_KEYS:
+    game.show_tab(name); pump(0.1)
+    y = game.tabs.tabBar().mapTo(win, QPoint(0, 0)).y()
+    check(y < 190, f"the tabs stay right under the header on {name} ({y} px at 900x620)")
+    check(game.btn_get.isVisible() == (name == "resolution"), f"the card shows only on the Stretch tab ({name})")
+check(not game.tabs.tabIcon(0).isNull(), "the Stretch tab carries a warning while the game is missing")
+real_checks, engine.checks = engine.checks, lambda gid: [Check("a", "A", True, "")]
+installed_now[0] = True
+engine.refresh(quiet=True); game.refresh(); pump(0.05)
+check(game.tabs.tabIcon(0).isNull(), "the warning goes away when nothing needs the player")
+engine.checks = lambda gid: [Check("a", "A", False, "", problem="A is broken")]
+game.refresh()
+check(not game.tabs.tabIcon(0).isNull(), "a failing check flags the Stretch tab")
+engine.checks = real_checks
+engine.refresh(quiet=True)
+
+native = _Mode(1920, 1080, 144)
+check(abs(_w.stretch_factor(native, 1440, 1080) - 4 / 3) < 1e-6, "1440x1080 on 16:9 is 1.33x wider")
+check(abs(_w.stretch_factor(native, 1280, 720) - 1) < 1e-6, "the same shape in a smaller size isn't stretched")
+check(_w.stretch_factor(None, 1440, 1080) is None and _w.stretch_factor(native, 0, 1080) is None,
+      "an unknown screen or size draws no figure instead of a wrong one")
+
+
+def ink_width(factor):
+    img = QImage(120, 80, QImage.Format_ARGB32)
+    img.fill(0)
+    painter = QPainter(img)
+    _w.draw_figure(painter, 60, 8, 62, factor, QColor("#ffffff"))
+    painter.end()
+    cols = [x for x in range(120) if any(img.pixelColor(x, y).alpha() > 128 for y in range(80))]
+    return cols[-1] - cols[0] + 1
+
+
+widths = [ink_width(f) for f in (1.0, 1.225, 1.333, 1.5, 1.778)]
+check(widths == sorted(set(widths)), f"the figures get wider with every stretch level {widths}")
+check(abs(widths[-1] / widths[0] - 1.778) < 0.12, "the widest figure is drawn to scale")
+
+t = _w.ToggleSwitch(True)
+img = QImage(t.size(), QImage.Format_ARGB32)
+img.fill(0)
+t.render(img)
+check(img.pixelColor(38, 11) != img.pixelColor(30, 11), "a switched-on toggle has track on both sides of its knob")
+
+title, body = _upd_ui.player_notes("## TrueStretch 3.0.0 — Big one\n\n### What's new\n- A thing\n\n### Verify your "
+                                   "download\n```\nSHA-256  AB\n```\n\nAlready using TrueStretch? It updates itself.")
+check(title == "Big one" and "A thing" in body and "SHA" not in body and "Already" not in body and "```" not in body,
+      "the update window shows what changed, without the hash block")
+check(_upd_ui.player_notes("### Verify your download\nx\n### What's fixed\n- y") == ("", "### What's fixed\n- y"),
+      "notes after the hash block are kept")
+check(_upd_ui.player_notes(None) == ("", "") and _upd_ui.player_notes("plain") == ("", "plain"),
+      "empty and plain notes work")
+
+dlg = ConfirmResolutionDialog(win, native, 15, test=True)
+dlg.timer.stop(); dlg.show(); pump(0.1)
+left = min(lb.mapTo(dlg, QPoint(0, 0)).x() for lb in dlg.findChildren(QLabel) if "stretched?" in lb.text())
+check(left < 90, f"the Test stretch question sits next to its icon (x = {left})")
+dlg.hide()
+
+from truestretch.ui.welcome import WelcomeDialog                  # noqa: E402
+installed_now[0] = False
+engine.refresh(quiet=True)
+wd = WelcomeDialog(engine, win)
+wd.show()
+wd._go(2); pump(0.1)
+texts = lambda: " ".join(lb.text() for lb in wd.findChildren(QLabel) if lb.isVisible())
+check("isn't installed" in texts(), "the tour says the game is missing")
+installed_now[0] = True
+engine.refresh(quiet=True); pump(0.1)
+check("isn't installed" not in texts() and str(fake_dir) in texts(), "the tour notices the install by itself")
+wd._go(4); pump(0.1)
+check("You're all set" in texts(), "the last step follows")
+wd.hide()
+val.detect, val.quick_installed = real_detect, real_quick
+engine.refresh(quiet=True)
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

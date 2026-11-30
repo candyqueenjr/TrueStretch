@@ -202,6 +202,23 @@ class QuietUpdater(QObject):
         QTimer.singleShot(300, self.window.quit)
 
 
+def player_notes(notes):
+    """Release notes as a player needs them: (short title, body). The heading is shown by the dialog itself, and the
+    'Verify your download' block (a hash to compare by hand - TrueStretch does that) and the line after it go."""
+    title, body, skip = "", [], False
+    for line in (notes or "").replace("\r\n", "\n").split("\n"):
+        text = line.strip()
+        if text.startswith("## ") and not title and not any(b.strip() for b in body):
+            title = text[3:].partition("—")[2].strip()
+            continue
+        if text.startswith("#"):
+            skip = text.lstrip("#").strip().lower() == "verify your download"
+        if skip or text.startswith("Already using TrueStretch?"):
+            continue
+        body.append(line)
+    return title, "\n".join(body).strip()
+
+
 class UpdateDialog(QDialog):
     """What's new + download progress. On success the app restarts into the new version."""
     _progress = Signal(int, int)
@@ -214,7 +231,9 @@ class UpdateDialog(QDialog):
         self.setMinimumSize(520, 420)
         notes = QTextBrowser()
         notes.setOpenExternalLinks(True)
-        notes.setMarkdown(release.notes or "Fixes and improvements.")
+        title, body = player_notes(release.notes)
+        notes.document().setIndentWidth(18)
+        notes.setMarkdown(body or "Fixes and improvements.")
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.bar.setValue(0)
@@ -225,7 +244,10 @@ class UpdateDialog(QDialog):
         self.cancel = button("Not now", None, None, self.reject)
         page = button("Release page", "external", "Link",
                       lambda: QDesktopServices.openUrl(QUrl(release.url)))
-        layout = vbox(label(f"What's new in {release.version}", "H2"), notes, self.bar, self.status,
+        head = vbox(label(f"{APP_NAME} {release.version}", "H2"), spacing=3)
+        if title:
+            head.addWidget(label(title, "Muted", wrap=True))
+        layout = vbox(head, notes, self.bar, self.status,
                       hbox(page, None, self.cancel, self.go), spacing=12, margins=(22, 20, 22, 18))
         self.setLayout(layout)
         self._progress.connect(self._on_progress)

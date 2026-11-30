@@ -453,7 +453,8 @@ class Valorant(Game):
 
         return [
             Tweak("fso", "Disable fullscreen optimizations",
-                  "Makes Windows run VALORANT in true exclusive fullscreen, which stretched res needs on some PCs.",
+                  "Only matters if you play in Fullscreen instead of Windowed fullscreen (the mode TrueStretch uses). "
+                  "Leave it off otherwise.",
                   fso_on, fso_set, reason),
             Tweak("gpu", "Always use the high-performance graphics card",
                   "For laptops and PCs with two graphics cards: forces VALORANT onto the faster one.",

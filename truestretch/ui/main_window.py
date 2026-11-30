@@ -93,9 +93,13 @@ class ConfirmResolutionDialog(QDialog):
         revert = button(no, "undo", None, self.reject)
         keep = button(yes, "check", "Primary", self.accept)
         self.timed_out = False
+        ic.setFixedWidth(30)
+        head = hbox(spacing=16)                         # the text takes the room, not the gap beside the icon
+        head.addWidget(ic, 0, Qt.AlignTop)
+        head.addLayout(vbox(label(title, "H2"), label(text, "Muted", wrap=True), spacing=4), 1)
         (keep if test else revert).setDefault(True)     # a test: Enter means "it fills"; a real change: switch back
         self.setLayout(vbox(
-            hbox(ic, vbox(label(title, "H2"), label(text, "Muted", wrap=True), spacing=4), spacing=16),
+            head,
             self.countdown,
             hbox(None, revert, keep, spacing=8),
             spacing=18, margins=(24, 22, 24, 20)))

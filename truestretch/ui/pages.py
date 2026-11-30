@@ -343,7 +343,7 @@ class AboutPage(Page):
         self.content.addWidget(Card().add(
             hbox(_icon_label("star", "accent"), label("Open source", "H2"), None),
             label(OPEN_SOURCE, "Muted", wrap=True),
-            hbox(button("Star on GitHub", "star", "Primary", open_github), None)))
+            hbox(button("Star on GitHub", "star", None, open_github), None)))
         self.content.addWidget(Card().add(label("Legal", "H2"), label(RIOT_LEGAL, "Faint", wrap=True)))
         self.finish()
 

@@ -119,8 +119,8 @@ class TacticalButton(QPushButton):
         fill = QColor(p["accent_hover"] if hover else p["accent"])
         if down:
             fill = fill.darker(112)
-        if not enabled:
-            fill.setAlpha(80)
+        if not enabled:                                    # grey, not pale red: red means "you can press this"
+            fill = QColor(p["surface3"])
         inner = r.adjusted(self.GAP, self.GAP, -self.GAP, -self.GAP)
         painter.fillRect(inner, fill)
         # small notch in the bottom-right corner - a tactical UI detail
@@ -279,7 +279,7 @@ class ToggleSwitch(QAbstractButton):
         if not self.isEnabled():
             knob.setAlpha(150)
         painter.setBrush(knob)
-        x = 3 + t * (self.width() - 19)
+        x = 3 + t * (self.width() - 22)       # 3 px of track on both sides of the knob
         painter.drawRect(QRectF(x, 3, 16, 16))
         paint_focus(self, painter)
 
@@ -346,7 +346,7 @@ class SettingsGroup(Card):
             ic = QLabel()
             ic.setPixmap(icons.pixmap(icon_name, palette()["muted"], 18))
             ic.setFixedWidth(22)
-            ic.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+            ic.setAlignment((Qt.AlignTop if description else Qt.AlignVCenter) | Qt.AlignHCenter)
             layout.addWidget(ic)
         text = vbox(label(title, "H3"), spacing=2)
         if description:
@@ -366,17 +366,49 @@ class SettingsGroup(Card):
         return row
 
 
+def stretch_factor(native, width, height):
+    """How many times wider players look at width × height on this screen, or None when it can't be known."""
+    if not native or not width or not height or not native.height:
+        return None
+    return (native.width / native.height) / (width / height)
+
+
+def draw_figure(painter, cx, top, height, factor, color):
+    """A plain standing figure (our own shapes), `factor` times wider than normal around the centre line `cx`."""
+    u = height / 60.0                                      # designed on a 60 px tall grid, about 26 px wide
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.translate(cx, top)
+    painter.scale(u * factor, u)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(color)
+    path = QPainterPath()
+    path.setFillRule(Qt.WindingFill)
+    path.addEllipse(QRectF(-5, 0, 10, 11))                 # head
+    path.addRoundedRect(QRectF(-9, 13, 18, 22), 3, 3)      # torso
+    path.addRoundedRect(QRectF(-13, 14, 5, 22), 2, 2)      # arms
+    path.addRoundedRect(QRectF(8, 14, 5, 22), 2, 2)
+    path.addRoundedRect(QRectF(-8, 33, 7, 27), 2, 2)       # legs
+    path.addRoundedRect(QRectF(1, 33, 7, 27), 2, 2)
+    painter.drawPath(path)
+    painter.restore()
+
+
 class ResolutionTile(QAbstractButton):
-    """A clickable card showing one stretched resolution and whether the display offers it."""
+    """A clickable card showing one stretched resolution, how wide players look at it and whether the display
+    offers it. `factor` (how many times wider than normal) draws the figure; None draws no figure."""
+
+    HEIGHT = 122
 
     def __init__(self, title, subtitle, note="", parent=None):
         super().__init__(parent)
         self.title, self.subtitle, self.note = title, subtitle, note
         self.available = None
+        self.factor = None
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setAttribute(Qt.WA_Hover)
-        self.setMinimumSize(150, 96)
+        self.setMinimumSize(170, self.HEIGHT)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setAccessibleName(f"{title}, {subtitle}")
 
@@ -384,8 +416,13 @@ class ResolutionTile(QAbstractButton):
         self.available = available
         self.update()
 
+    def set_factor(self, factor):
+        if factor != self.factor:
+            self.factor = factor
+            self.update()
+
     def sizeHint(self):
-        return QSize(170, 96)
+        return QSize(180, self.HEIGHT)
 
     def paintEvent(self, _event):
         p = palette()
@@ -413,7 +450,11 @@ class ResolutionTile(QAbstractButton):
         f.setPointSizeF(9.5)
         painter.setFont(f)
         painter.setPen(sub)
-        painter.drawText(QRectF(14, 37, rect.width() - 28, 18), Qt.AlignLeft | Qt.AlignVCenter, self.subtitle)
+        for i, line in enumerate(self.subtitle.split(" · ")[:2]):       # "1.33× wider" / "Classic 4:3"
+            painter.drawText(QRectF(14, 37 + i * 19, rect.width() - 28, 18), Qt.AlignLeft | Qt.AlignVCenter, line)
+        if self.factor:
+            fig_h, cx = 62, self.width() - 38
+            draw_figure(painter, cx, 18, fig_h, min(self.factor, 2.0), QColor(p["accent"]) if checked else ink)
 
         if self.available is not None:
             if checked:
@@ -423,12 +464,10 @@ class ResolutionTile(QAbstractButton):
                 color = QColor(p["success"] if self.available else p["faint"])
             painter.setPen(Qt.NoPen)
             painter.setBrush(color)
-            painter.drawRect(QRectF(14, 69, 6, 6))
+            painter.drawRect(QRectF(14, self.height() - 23, 6, 6))
             painter.setPen(color)
-            painter.drawText(QRectF(27, 63, rect.width() - 40, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                             "Ready" if self.available else "Created when you press Play")
-        if checked:
-            painter.drawPixmap(int(rect.width() - 26), 14, icons.pixmap("check", p["accent"], 16))
+            painter.drawText(QRectF(27, self.height() - 29, rect.width() - 40, 18), Qt.AlignLeft | Qt.AlignVCenter,
+                             "Ready" if self.available else "Set up when you Play")
         paint_focus(self, painter)
 
 

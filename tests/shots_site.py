@@ -19,11 +19,22 @@ from truestretch.ui import theme
 from truestretch.ui.main_window import MainWindow
 from truestretch.ui.widgets import Card
 
+# Public pictures: a neutral monitor name and an example install, whatever this PC has (nothing is changed on it).
+from truestretch import display, engine as engine_mod            # noqa: E402
+from truestretch.games.base import InstallInfo                   # noqa: E402
+from truestretch.games.valorant import Valorant                  # noqa: E402
+display.Display.title = property(lambda self: "Main monitor")
+_dir = Path("C:/Riot Games/VALORANT/live")
+Valorant.detect = lambda self: InstallInfo(installed=True, install_dir=_dir, launcher=_dir / "x.exe")
+Valorant.quick_installed = lambda self: True
+engine_mod.Engine.checks = lambda self, gid: [engine_mod.Check(str(i), "Ready", True, "") for i in range(6)]
+
 OUT = Path(__file__).resolve().parents[1] / "docs" / "assets" / "screens"
 OUT.mkdir(parents=True, exist_ok=True)
 settings = Settings({g.id: g.default_settings() for g in GAMES})
 settings.app["onboarded"] = True
 settings.app["auto_update"] = False
+settings.app["theme"] = "dark"          # never this PC's own light/dark setting
 theme.load_fonts(); theme.set_theme("dark")
 app.setStyleSheet(theme.stylesheet())
 e = Engine(settings); e.timer.stop()
@@ -140,7 +151,18 @@ game.color.screen = None
 game.refresh(); game.settle()
 pump(0.6)
 save(card_of(game.color.preview), "color.png")
+# My PC with an example computer.
+from truestretch import health                                   # noqa: E402
+from truestretch.pcinfo import Gpu, PcInfo                       # noqa: E402
+from truestretch.ui import mypc_page                             # noqa: E402
+e.pc = PcInfo(windows="Windows 11", cpu="Example 8-core processor", cores=16, ram_gb=16, power_mode="Best performance",
+              gpus=[Gpu("Example graphics card", "other", "1.0", vram_gb=8)], scanned_at=datetime(2026, 11, 22, 20, 0))
+health.checks = lambda *_: [health.Health(str(i), "Game", "Ready", health.GOOD, "") for i in range(12)]
+from dataclasses import replace                                  # noqa: E402
+_screen = replace(display.list_displays()[0], gpu="Example graphics card", number=1)
+mypc_page.display.list_displays = lambda: [_screen]
 win.navigate("mypc")
+win._refresh_page(win.pages["mypc"])
 pump(0.8)
 save(win, "mypc.png")
 win.quit()

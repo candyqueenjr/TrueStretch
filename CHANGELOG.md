@@ -2,6 +2,25 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.7.0] — 2026-11-30
+
+UI/UX day: stretch figures, the tabs first, shorter lists.
+
+### Added
+- **Stretch figures** on the resolution tiles (`widgets.draw_figure`, `stretch_factor`; VALORANT page and welcome tour), scaled to the player's own screen shape; no figure when the screen can't be read.
+- `tests/test_ui.py`: tab position at 900×620, warning icon, figure widths to scale, toggle knob, update notes, Test stretch dialog, welcome tour install watcher.
+
+### Changed
+- The ready-to-play card lives on the Stretch tab (`GamePage._build_action_card`); the tab shows a warning icon while something needs the player. Tabs sit right under the header.
+- Optimize rows: impact beside the title, technical details beside the values, no badge that repeats the filter.
+- `update.player_notes`: the update window leaves out the heading it already shows and the hash block.
+- Welcome tour refreshes itself when the game is installed (*Look again* removed).
+- Disabled primary buttons are neutral; *Star on GitHub* on About is no longer red; My PC header matches the other pages; *Server* (Launch & tweaks) is now *Game version*; corrected the fullscreen-optimizations description.
+- `tests/shots_site.py` uses a neutral monitor, install and PC, always in the dark theme; app, stretch, optimize, My PC and banner images regenerated.
+
+### Fixed
+- Toggle knob drawn over the right edge when on; gap in the Test stretch dialog; *last signed in* cut off; NOW/TARGET captions misaligned when a value wraps.
+
 ## [2.6.0] — 2026-11-29
 
 Polish & bundle day: undo everything, one source of truth for what needs attention.

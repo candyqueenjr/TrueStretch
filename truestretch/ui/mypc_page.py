@@ -60,8 +60,8 @@ class MyPcPage(Page):
         self.gid = game_id
         self.add_header("My PC", "What needs your attention first, then everything TrueStretch found on this "
                         "PC.",
-                        hbox(button("Scan again", "refresh", None, lambda: self.engine.refresh()),
-                             button("Copy report", "copy", None, self._copy), spacing=8))
+                        hbox(button("Scan again", "refresh", "Ghost", lambda: self.engine.refresh()),
+                             button("Copy report", "copy", "Ghost", self._copy), spacing=8), eyebrow="// This PC")
 
         self.summary = Card(padding=20)
         self.summary_icon = QLabel()

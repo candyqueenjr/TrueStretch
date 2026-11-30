@@ -218,15 +218,15 @@ def shoot_page(page, w, h, prefix):
         wait_for(lambda: mp._loaded and not mp.busy, 200)
         mp.records = [] if tab == "empty" else demo_matches()
         mp.render()
-    elif key.startswith("game:") and tab:
-        win.pages[key].show_tab(tab)
+    elif key.startswith("game:"):
+        win.pages[key].show_tab(tab or "resolution")
         if tab == "servers":
             win.pages[key].servers.set_demo(demo_pings(), demo_status(), now=datetime(2026, 11, 22, 20, 0))
         if tab == "color":                      # shown switched on (settings only - the screen isn't touched)
             win.engine.gs("valorant").update(game_color=True, game_color_level="medium")
         win.pages[key].refresh()
-    elif key == "settings" and tab:
-        win.pages["settings"].show_tab(tab)
+    elif key == "settings":
+        win.pages["settings"].show_tab(tab or "general")
         win.pages["settings"].refresh()
     win.resize(w, h)
     pump(0.4)

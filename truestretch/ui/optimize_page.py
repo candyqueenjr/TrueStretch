@@ -52,13 +52,14 @@ class ItemRow(QFrame):
 
         badge_text, kind = STATE_BADGE[item.state]
         top = hbox(label(item.title, "H3"), spacing=8)
-        top.addWidget(Badge(badge_text.upper(), kind))
+        if page.filter != item.state and not (page.filter == "todo" and item.state == opt.IMPROVE):
+            top.addWidget(Badge(badge_text.upper(), kind))       # the chosen filter already says it otherwise
         if item.id in changed:
             top.addWidget(Badge("CHANGED BY TRUESTRETCH", "info"))
-        top.addStretch(1)
         text = vbox(top, spacing=4)
         if item.impact and item.state not in (opt.UNAVAILABLE, opt.DONE):
-            text.addWidget(label(f"{item.impact} · {LEVEL[item.level].lower()} impact", "Faint"))
+            top.addWidget(label(f"{item.impact} · {LEVEL[item.level].lower()} impact", "Faint"))
+        top.addStretch(1)
         if item.why:
             text.addWidget(label(item.why, "Muted", wrap=True))
         extra = [x for x in (item.note, item.blocked) if x]
@@ -71,15 +72,16 @@ class ItemRow(QFrame):
             r.setStyleSheet(f"color:{p['success'] if ok else p['danger']};")
             r.setWordWrap(True)
             text.addWidget(r)
+        toggle = None
         if item.debug:
             details = label("\n".join(item.debug), "Mono", selectable=True)
             details.setWordWrap(True)
             details.hide()
             toggle = button("Technical details", None, "Subtle", lambda: details.setVisible(not details.isVisible()))
             toggle.setFont(button_font(9, spacing=1.4))
-            text.addWidget(toggle, 0, Qt.AlignLeft)
             text.addWidget(details)
 
+        text.addStretch(1)
         values = hbox(spacing=18)
         for caption, value, color in (("NOW", item.current, p["text"]),
                                       ("TARGET", item.target, p["success"] if item.state == opt.DONE else p["text"])):
@@ -90,6 +92,7 @@ class ItemRow(QFrame):
             v.setMaximumWidth(210)
             v.setStyleSheet(f"color:{color};")
             col.addWidget(v)
+            col.addStretch(1)          # NOW and TARGET stay on one line when one value wraps
             values.addLayout(col)
         actions = hbox(spacing=6)
         if item.id in changed:
@@ -99,6 +102,8 @@ class ItemRow(QFrame):
                                      lambda: QDesktopServices.openUrl(QUrl(item.link))))
         actions.addStretch(1)
         side = vbox(values, actions, spacing=10)
+        if toggle is not None:                             # under the values, not on a line of its own per row
+            side.addWidget(toggle, 0, Qt.AlignLeft)
         side.addStretch(1)
 
         body = Reflow(breakpoint=700, spacing=18)
@@ -150,7 +155,7 @@ class OptimizePage(Page):
                              ("done", "Already optimal")):
             v = label("–", "Stat")
             self.stat_labels[key] = v
-            stats.addLayout(vbox(v, label(caption, "Caption"), spacing=0))
+            stats.addLayout(vbox(None, v, label(caption, "Caption"), None, spacing=0))
         self.btn_scan = button("Scan again", "refresh", "Ghost", self.scan)
         self.btn_changes = button("Your changes", "undo", "Ghost", self.show_changes,
                                   "Everything TrueStretch changed on this PC — undo one change or all of them")

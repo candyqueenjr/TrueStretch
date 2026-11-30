@@ -12,7 +12,7 @@ from ..readcache import reads
 from . import icons
 from .theme import palette
 from .responsive import ResponsiveGrid
-from .widgets import ResolutionTile, button, clear_layout, game_pixmap, hbox, label, vbox
+from .widgets import ResolutionTile, button, clear_layout, game_pixmap, hbox, label, stretch_factor, vbox
 
 GET_VALORANT = "https://playvalorant.com/download/"
 
@@ -60,6 +60,8 @@ class WelcomeDialog(QDialog):
         self._build_pick()
         self._build_done()
         self._go(0)
+        self._shown_installed = None
+        engine.changed.connect(self._install_noticed)
 
     # ---- pages ------------------------------------------------------------
 
@@ -163,6 +165,13 @@ class WelcomeDialog(QDialog):
         layout.addStretch(1)
         self.stack.addWidget(page)
 
+    def _install_noticed(self):
+        """VALORANT was installed (or removed) while the tour is open: the page on screen changes by itself."""
+        now, page = self.engine.info[self.gid].installed, self.stack.currentIndex()
+        if not self.isVisible() or page not in (2, 4) or now == self._shown_installed:
+            return
+        self._fill_results() if page == 2 else self._fill_done()
+
     # ---- behaviour --------------------------------------------------------
 
     def _go(self, index):
@@ -247,6 +256,7 @@ class WelcomeDialog(QDialog):
     @_one_read
     def _fill_results(self):
         clear_layout(self.results)
+        self._shown_installed = self.engine.info[self.gid].installed
         engine, gid = self.engine, self.gid
         p = palette()
         info, pc = engine.info[gid], engine.pc
@@ -298,9 +308,7 @@ class WelcomeDialog(QDialog):
             self.results.addLayout(warn)
             self.results.addLayout(hbox(
                 button(f"Get {game.name}", "external", "Primary",
-                       lambda: QDesktopServices.openUrl(QUrl(GET_VALORANT))),
-                button("Look again", "refresh", None, lambda: (self.engine.refresh(quiet=True), self._fill_results())),
-                None, spacing=8))
+                       lambda: QDesktopServices.openUrl(QUrl(GET_VALORANT))), None, spacing=8))
 
         problems = [i for i in items if i.status in (health.WARN, health.BAD)
                     and not (i.key == "installed" and not info.installed)]      # already explained just above
@@ -334,6 +342,7 @@ class WelcomeDialog(QDialog):
         for tile, preset in self.tiles:          # same rule as the VALORANT page: listed, or accepted by the driver
             tile.set_available((preset.width, preset.height) in sizes or bool(native and display.mode_accepted(
                 display.Mode(preset.width, preset.height, native.hz), d.device if d else None)))
+            tile.set_factor(stretch_factor(native, preset.width, preset.height))
             tile.setChecked((preset.width, preset.height) == (int(gs["width"]), int(gs["height"])))
         self._update_pick_note()
 
@@ -359,12 +368,15 @@ class WelcomeDialog(QDialog):
         mode = self.engine.stretch_mode(self.gid)
         gs = self.engine.gs(self.gid)
         game = self.engine.games[self.gid]
-        if not self.engine.info[self.gid].installed:
-            p = palette()
+        self._shown_installed = self.engine.info[self.gid].installed
+        p = palette()
+        if not self._shown_installed:
             self.done_icon.setPixmap(icons.pixmap("alert", p["warning"], 56))
             self.done_title.setText("Almost there")
             self.done_text.setText(f"Install {game.name} with the Riot Client — TrueStretch notices it by itself "
                                    f"and gets ready. Your stretch size ({gs['width']} × {gs['height']}) is saved.")
             return
+        self.done_icon.setPixmap(icons.pixmap("check-circle", p["success"], 56))
+        self.done_title.setText("You're all set")
         self.done_text.setText(f"All set. Close this and press Play stretched — TrueStretch does the rest "
                                f"({gs['width']} × {gs['height']}{'' if mode else ', added automatically'}).")

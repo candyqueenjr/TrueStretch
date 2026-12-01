@@ -103,6 +103,7 @@ class Valorant(Game):
             "excluded": [], "nicknames": {}, "gpu_scaling_confirmed": False,
             "auto_scaling": True,
             "game_color": False, "game_color_level": "medium",
+            "mouse_dpi": 800,
         }
 
     # ---- detection --------------------------------------------------------

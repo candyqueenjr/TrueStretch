@@ -151,6 +151,20 @@ game.color.screen = None
 game.refresh(); game.settle()
 pump(0.6)
 save(card_of(game.color.preview), "color.png")
+# Aim with example accounts (nobody's real settings).
+from truestretch.aim import Aim, Crosshair, Lines              # noqa: E402
+_cross = Crosshair(name="Small cross", color=(0, 255, 0), outline=False,
+                   inner=Lines(show=True, thickness=2, length=4, length_vertical=4, offset=2, opacity=1),
+                   outer=Lines(show=False))
+_dot = Crosshair(name="Dot", color=(0, 255, 255), outline=True, outline_opacity=1, dot=True, dot_size=3,
+                 inner=Lines(show=False), outer=Lines(show=False))
+game.show_tab("aim")
+game.aim.set_demo([Aim("a", "Main account", 0.35, 1.0, 1.0, True, _cross, 4, last_signed_in=True),
+                   Aim("b", "Second account", 0.5, 1.0, 1.0, False, _dot, 2),
+                   Aim("c", "Ranked with friends", 0.35, 1.0, 1.0, True, _cross, 1)])
+game.refresh(); game.settle()
+pump(0.6)
+save(card_of(game.aim.dpi), "aim.png")
 # My PC with an example computer.
 from truestretch import health                                   # noqa: E402
 from truestretch.pcinfo import Gpu, PcInfo                       # noqa: E402

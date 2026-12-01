@@ -794,5 +794,117 @@ wd.hide()
 val.detect, val.quick_installed = real_detect, real_quick
 engine.refresh(quiet=True)
 
+# ---- Aim tab (2.8.0): accounts side by side -----------------------------------------
+# Example accounts and invented files only; nothing is read from this PC's VALORANT folder.
+from datetime import datetime as _dt                              # noqa: E402
+from truestretch import aim as _aim                               # noqa: E402
+from truestretch.games.base import ConfigTarget as _Target         # noqa: E402
+
+_cross = _aim.Crosshair(name="Small cross", color=(0, 255, 0), outline=False,
+                        inner=_aim.Lines(show=True, thickness=2, length=4, length_vertical=4, offset=2, opacity=1),
+                        outer=_aim.Lines(show=False))
+_dot = _aim.Crosshair(name="Dot", color=(0, 255, 255), dot=True, dot_size=3, inner=_aim.Lines(show=False),
+                      outer=_aim.Lines(show=False))
+_mixed = [_aim.Aim("a", "Main account", 0.35, 1.0, 1.0, True, _cross, 4, last_signed_in=True),
+          _aim.Aim("b", "Second account", 0.5, 1.0, 1.0, False, _dot, 2),
+          _aim.Aim("c", "Third account", 0.35, 1.0, 1.0, True, _cross, 1)]
+
+
+def _words(widget):
+    return " ".join(lbl.text() for lbl in widget.findChildren(QLabel))
+
+
+at = game.aim
+for w, h in ((1280, 800), (900, 620)):
+    win.resize(w, h); win.navigate("game:valorant"); game.show_tab("aim"); at.set_demo(_mixed); pump(0.3)
+    check(game.tabs.tabText(game.tabs.currentIndex()) == "Aim" and at.isVisible(),
+          f"the VALORANT page has an Aim tab ({w} px)")
+    bar = game.tabs.tabBar()
+    check(bar.count() == 7 and bar.tabRect(6).right() <= game.tabs.width(), f"all seven tabs fit at {w} px")
+    check(at.width() <= game.tabs.width() and all(r.isVisible() and r.width() <= at.width() for r in at.rows),
+          f"the three account rows fit at {w} px")
+    check(all(r.sound.geometry().right() <= r.width() and r.sens.geometry().left() > r.preview.geometry().right()
+              and r.title.width() >= r.title.sizeHint().width() for r in at.rows),
+          f"crosshair, full name and the three numbers sit side by side at {w} px")
+check(at.state.text() == "2 differences" and at.state.property("badge") == "warning", "the badge counts what differs")
+shown = _words(at)
+check("Second account turns 1.43× faster than Main account" in shown and "Sensitivity: Aim to 0.35" in shown,
+      "the odd account is named with what to type in the game")
+check("3D sound isn't the same everywhere" in shown and "different crosshairs" in shown,
+      "sound and crosshair differences are listed")
+rows = {r.aim.name: r for r in at.rows}
+check(rows["Main account"].sens.value.text() == "0.35" and "46.7 cm" in _words(rows["Main account"].sens),
+      "each row shows the sensitivity and the turn distance")
+check(rows["Second account"].differs == [rows["Second account"].sens, rows["Second account"].sound]
+      and not rows["Main account"].differs and not rows["Third account"].differs,
+      "only the values that differ from the last account are highlighted")
+check(len({r.preview.zoom for r in at.rows}) == 1 and at.rows[0].preview.zoom >= 1,
+      "every crosshair is drawn at the same enlargement, so they can be compared")
+img = QImage(at.rows[0].preview.size(), QImage.Format_ARGB32)
+at.rows[0].preview.render(img)
+mid = img.width() // 2
+check(img.pixelColor(mid + int(3 * at.rows[0].preview.zoom), mid).green() > 200
+      and img.pixelColor(mid, mid).green() < 100 and img.pixelColor(3, 3).green() < 100,
+      "the crosshair is painted in its colour, with the gap in the middle")
+
+check(at.value.text() == "0.35" and at.source.currentData() == "valorant",
+      "the converter starts with the last account's sensitivity")
+conv = dict((k, t) for k, _n, t in at.conversions())
+check(conv == {"cs2": "1.114", "apex": "1.114", "overwatch": "3.712"}, f"0.35 converts to the other games ({conv})")
+check("46.7 cm" in at.turn_line.text() and "eDPI 280" in at.turn_line.text(),
+      "turn distance and eDPI under the converter")
+at.copy_buttons["cs2"].click(); pump(0.05)
+check(app.clipboard().text() == "1.114", "Copy puts the number on the clipboard")
+at.source.setCurrentIndex(1); at.value.setText("2"); at._convert(touched=True)
+conv = dict((k, t) for k, _n, t in at.conversions())
+check(conv == {"valorant": "0.629", "apex": "2", "overwatch": "6.667"} and "eDPI" not in at.turn_line.text(),
+      f"it converts from another game too ({conv})")
+at.value.setText(""); at._convert(touched=True)
+check(all(t == "–" for _k, _n, t in at.conversions()) and not at.copy_buttons["apex"].isEnabled(),
+      "nothing typed: no numbers and nothing to copy")
+at.set_demo([_aim.Aim("a", "Main account", 0.4, 1.0, 1.0, True, _cross, 1, last_signed_in=True)]); pump(0.1)
+check(at.value.text() == "" and at.state.text() == "One account",
+      "what the player typed is kept when the accounts change")
+
+at.dpi.setValue(1600); pump(0.1)
+check(engine.gs("valorant")["mouse_dpi"] == 1600, "the mouse DPI is saved")
+at.set_demo(_mixed); pump(0.1)
+check("23.3 cm" in _words(at.rows[0]), "the turn distance follows the DPI")
+at.dpi.setValue(800)
+at.set_demo([_aim.Aim(a.key, a.name, 0.35, 1.0, 1.0, True, _cross, 1, a.last_signed_in) for a in _mixed]); pump(0.1)
+check(at.state.text() == "All the same" and at.state.property("badge") == "success"
+      and "All 3 accounts aim the same" in _words(at), "matching accounts get a green verdict")
+at.set_demo([]); pump(0.1)
+check(at.state.text() == "No accounts yet" and at.accounts_card.isHidden()
+      and "appear here by themselves" in _words(at), "no accounts: a plain explanation, no empty list")
+
+# reading through the engine: one invented account folder, plus the default file that must be skipped
+_root = Path(tempfile.mkdtemp(prefix="ts-aimui-"))
+_ini = _root / "acc-eu" / "WindowsClient" / "GameUserSettings.ini"
+_ini.parent.mkdir(parents=True)
+_ini.write_text("[x]\n")
+(_root / "acc-eu" / "Windows").mkdir()
+(_root / "acc-eu" / "Windows" / "RiotUserSettings.ini").write_text(
+    "[Settings]\nEAresFloatSettingName::MouseSensitivity=0.42\nEAresBoolSettingName::EnableHRTF=False\n")
+
+
+def _target(key, path, **kw):
+    return _Target(key=key, label=f"Account {key}", path=path, last_used=_dt(2026, 1, 1), current="",
+                   stretched=False, read_only=False, **kw)
+
+
+real_targets, engine.targets = engine.targets, lambda gid: [
+    _target("acc-eu", _ini, last_signed_in=True),
+    _target("_default", _root / "WindowsClient" / "GameUserSettings.ini", is_default=True)]
+at._demo, at._key = False, None
+at.refresh(); pump(0.1)
+check(len(at.aims) == 1 and abs(at.aims[0].sens - 0.42) < 1e-9 and at.aims[0].hrtf is False
+      and at.aims[0].name == "Account acc-eu" and at.aims[0].found,
+      "the tab reads each account's own file and skips the default-for-new-accounts file")
+check(at.rows[0].sound.value.text() == "Off" and "standard crosshair" in at.rows[0].crosshair_line.text(),
+      "an account without a saved crosshair says so")
+engine.targets = real_targets
+game.show_tab("resolution"); pump(0.05)
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

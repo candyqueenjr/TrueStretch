@@ -13,6 +13,7 @@ from . import icons
 from .base_page import Page, fill_combo, quiet
 from .theme import palette
 from .responsive import Reflow, ResponsiveGrid
+from .aim_tab import AimTab
 from .color_tab import ColorTab
 from .servers_tab import ServersTab
 from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
@@ -103,6 +104,7 @@ class GamePage(Page):
         self._build_resolution_tab()
         self._build_servers_tab()
         self._build_color_tab()
+        self._build_aim_tab()
         self._build_accounts_tab()
         self._build_display_tab()
         self._build_launch_tab()
@@ -189,7 +191,7 @@ class GamePage(Page):
 
     # ---- tab: stretch -----------------------------------------------------
 
-    TAB_KEYS = ["resolution", "servers", "color", "accounts", "display", "launch"]   # in the order they're built
+    TAB_KEYS = ["resolution", "servers", "color", "aim", "accounts", "display", "launch"]   # in the order they're built
 
     def show_tab(self, name):
         keys = self.TAB_KEYS
@@ -302,6 +304,15 @@ class GamePage(Page):
         layout.addWidget(self.color)
         layout.addStretch(1)
         self.tabs.addTab(page, "Color")
+
+    def _build_aim_tab(self):
+        """Aim: sensitivity, scoped multiplier, crosshair and 3D sound of every account, side by side
+        (ui/aim_tab.py)."""
+        page, layout = tab_page()
+        self.aim = AimTab(self.engine, self.gid, self.window)
+        layout.addWidget(self.aim)
+        layout.addStretch(1)
+        self.tabs.addTab(page, "Aim")
 
     def _build_accounts_tab(self):
         page, layout = tab_page()
@@ -670,6 +681,8 @@ class GamePage(Page):
             self.servers.refresh()
         elif tab == "color":
             self.color.refresh()
+        elif tab == "aim":
+            self.aim.refresh()
         elif tab == "accounts":
             self._fill_tree(targets)
         elif tab == "display":

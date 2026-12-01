@@ -5,7 +5,7 @@
     SHOT_PAGES   see ALL_PAGES                       pages, tabs and dialogs to capture
     SHOT_OUT     tests/out                           where the PNGs go
 
-Pages: game:valorant (+ :accounts / :display / :launch), optimize, optimize:result (example result card and
+Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list).
 Never run while VALORANT is running (it constructs an Engine)."""
@@ -33,7 +33,7 @@ OUT = Path(os.environ.get("SHOT_OUT", str(Path(__file__).resolve().parent / "out
 OUT.mkdir(parents=True, exist_ok=True)
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SHOT_SIZES", "1440x900,1100x760,900x620").split(",")]
 THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
-ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
+ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:result,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:2,welcome:3,welcome:4,"
              "update,troubleshoot,confirm,report")
@@ -93,6 +93,20 @@ def demo_pings():
         demo.append({"when": (t0 + timedelta(hours=27 * i)).isoformat(timespec="seconds"), "pods": pods,
                      "preferred": ["aws-euc1-prod.eu-gp-frankfurt-1"]})
     return demo
+
+
+def demo_aims(same=False):
+    """Example accounts (nobody's real settings): the second one turns faster unless `same`."""
+    from truestretch.aim import Aim, Crosshair, Lines
+    dot = Crosshair(name="Dot", color=(0, 255, 255), outline=True, outline_opacity=1, dot=True, dot_size=3,
+                    inner=Lines(show=False), outer=Lines(show=False))
+    cross = Crosshair(name="Small cross", color=(0, 255, 0), outline=False, dot=False,
+                      inner=Lines(show=True, thickness=2, length=4, length_vertical=4, offset=2, opacity=1),
+                      outer=Lines(show=False))
+    return [Aim("a", "Main account", 0.35, 1.0, 1.0, True, cross, 4, last_signed_in=True),
+            Aim("b", "Second account", 0.35 if same else 0.5, 1.0, 1.0, True if same else False,
+                cross if same else dot, 2),
+            Aim("c", "Ranked with friends", 0.35, 1.0, 1.0, True, cross, 1)]
 
 
 def demo_status():
@@ -219,7 +233,9 @@ def shoot_page(page, w, h, prefix):
         mp.records = [] if tab == "empty" else demo_matches()
         mp.render()
     elif key.startswith("game:"):
-        win.pages[key].show_tab(tab or "resolution")
+        win.pages[key].show_tab("aim" if tab == "aim-same" else tab or "resolution")
+        if tab in ("aim", "aim-same"):
+            win.pages[key].aim.set_demo(demo_aims(same=tab == "aim-same"))
         if tab == "servers":
             win.pages[key].servers.set_demo(demo_pings(), demo_status(), now=datetime(2026, 11, 22, 20, 0))
         if tab == "color":                      # shown switched on (settings only - the screen isn't touched)

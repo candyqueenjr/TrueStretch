@@ -2,6 +2,22 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.8.0] — 2026-12-01
+
+Feature day: Aim - every account's sensitivity, crosshair and 3D sound side by side (ROADMAP C4).
+
+### Added
+- **Aim tab** on the VALORANT page (`truestretch/aim.py`, `ui/aim_tab.py`), read-only:
+  - Per account, from `…\Saved\Config\<account>\Windows\RiotUserSettings.ini`: `MouseSensitivity`, `MouseSensitivityADS`, `MouseSensitivityZoomed`, `EnableHRTF` and the crosshair in use (`SavedCrosshairProfileData`: `currentProfile` → `profiles[].primary` colour, outline, centre dot, inner and outer lines). A missing key is shown as *Game default*, never as a guessed number; an unreadable crosshair document only drops the crosshair.
+  - **What differs** (`aim.findings`), compared with the account that signed in last: a different sensitivity (how many times faster or slower, both turn distances, the number to type and where), a different scoped multiplier, 3D sound on for some and off for others, different crosshairs (a note, not a warning). Sensitivities within half a percent count as the same. The differing values are highlighted in the list.
+  - **Crosshair preview** (`CrosshairPreview`): the standing-still crosshair painted from the profile, all accounts at the same enlargement.
+  - **Turn distance** at the player's mouse DPI (setting `mouse_dpi`, default 800): 360 / (0.07 × sensitivity) counts.
+  - **Same aim in other games**: converts both ways between VALORANT (0.07° per count), Counter-Strike 2 and Apex Legends (0.022) and Overwatch 2 (0.0066), with Copy buttons.
+- `tests/test_aim.py` (run_all and CI; invented files in a temporary folder): reading, crosshair document incl. damaged ones, formatting, turn distance, conversions there and back, every kind of finding. `tests/test_ui.py`: Aim tab at 1280 and 900 px (seven tabs fit, rows side by side), badge and texts, highlighted values, painted crosshair, converter, clipboard, DPI saved, empty and one-account states, reading through the engine without the default file. `tests/shots3.py`: `game:valorant:aim`, `game:valorant:aim-same`; `tests/shots_site.py`: `aim.png`.
+
+### Changed
+- README: *Aim check* row and picture. Website: *Aim check* card; match history and servers share one card so the grid stays 3 × 3.
+
 ## [2.7.0] — 2026-11-30
 
 UI/UX day: stretch figures, the tabs first, shorter lists.

@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHeaderView, QLabel, QMessageBox, QTableWidget,
                                QTableWidgetItem)
 
-from .. import APP_NAME, TAGLINE, VERSION
+from .. import APP_NAME, TAGLINE, VERSION, hotkeys
 from ..paths import BACKUP_DIR, DATA_DIR
 from ..system import open_path, reveal_file, set_startup, startup_enabled
 from . import icons
@@ -157,6 +157,14 @@ class SettingsPage(Page):
                                       lambda on: self._set("match_reports", on))
         self.content.addWidget(behaviour)
 
+        keys = SettingsGroup("Hotkeys")
+        self.hotkey_combo = QComboBox()
+        self.hotkey_combo.setMinimumWidth(190)
+        self.hotkey_combo.currentIndexChanged.connect(self._hotkeys_changed)
+        hk_row = keys.add_row("Keys that work in game", "…", self.hotkey_combo, "keyboard")
+        self.hotkey_hint = next((w for w in hk_row.findChildren(QLabel) if w.text() == "…"), None)
+        self.content.addWidget(keys)
+
         safety = SettingsGroup("Safety")
         self.t_confirm = self._toggle(safety, "Ask before keeping a new resolution",
                                       "Like Windows does: if you can't see the screen, it switches back by itself.",
@@ -257,6 +265,20 @@ class SettingsPage(Page):
         self.engine.notify("success", f"Support file saved: {path.name} (on your Desktop).")
         reveal_file(path)
 
+    def _hotkeys_changed(self, _):
+        choice = self.hotkey_combo.currentData()
+        if choice and choice != self.engine.settings.app.get("hotkeys", "auto"):
+            self.window.change_hotkeys(choice)
+
+    def _hotkey_text(self):
+        state = hotkeys.current()
+        text = state.summary()
+        if state.choice == "auto" and state.ok and not state.fell_back:
+            text += " Automatic skips keys another program already uses."
+        if state.active == "ctrl+shift":
+            text += " Note: Ctrl+Shift+↑/↓ also select text in other programs while TrueStretch runs."
+        return text, (None if state.ok else "warning")
+
     def _keep_changed(self, _):
         self._set("keep_backups", self.keep.currentData())
         self.engine.backups.keep = self.keep.currentData()
@@ -295,6 +317,14 @@ class SettingsPage(Page):
         fill_combo(self.confirm_secs, [(f"{s} seconds", s) for s in (10, 15, 20, 30)], app["confirm_seconds"])
         fill_combo(self.keep, [(str(n), n) for n in (5, 10, 15, 30, 50)], app["keep_backups"])
         self.confirm_secs.setEnabled(app["confirm_display_change"])
+        active = hotkeys.current()
+        fill_combo(self.hotkey_combo, [(f"{name} ({hotkeys.set_name(active.active)})" if key == "auto"
+                                        and active.choice == "auto" else name, key)
+                                       for key, name in hotkeys.CHOICES], app.get("hotkeys", "auto"))
+        if self.hotkey_hint is not None:
+            text, kind = self._hotkey_text()
+            self.hotkey_hint.setText(text)
+            self.hotkey_hint.setStyleSheet(f"color:{palette()['warning']};" if kind else "")
 
 
 # ---------------------------------------------------------------------------

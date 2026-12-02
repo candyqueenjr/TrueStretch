@@ -11,7 +11,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QFrame, QLabel, QMainWindow, QMenu,
                                QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon, QTabBar, QWidget)
 
-from .. import APP_NAME, VERSION, display
+from .. import APP_NAME, VERSION, display, hotkeys
 from ..engine import MonitorDriversOn, StretchError
 from ..paths import log, resource_path
 from ..readcache import reads
@@ -43,9 +43,7 @@ class _WindowRef:
     def winId(self):
         return self._hwnd
 WM_HOTKEY = 0x0312
-HOTKEY_ID = 0x5453
 NAV_GAP = 5             # room between a tab's icon and its label
-MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x1, 0x2, 0x4000
 
 
 def render_logo(size, dpr=2.0):
@@ -196,6 +194,7 @@ class MainWindow(QMainWindow):
         self._tray_hint_shown = False
         self._current = None
         self._busy = None               # caption of the background step running right now (see run_background)
+        self._hotkeys = None            # hotkeys.Hotkeys, made on first registration
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(app_icon())
         self.setMinimumSize(900, 600)
@@ -572,7 +571,8 @@ class MainWindow(QMainWindow):
     def test_stretch(self, gid):
         """Stretch the desktop for a few seconds so the player can SEE whether the screen fills edge to edge."""
         if self.engine.running.get(gid):
-            self._error("Close VALORANT first — during a match TrueStretch switches by itself (or press Ctrl+Alt+S).")
+            self._error("Close VALORANT first — during a match TrueStretch switches by itself (or press "
+                        f"{hotkeys.label('toggle')}).")
             return
         try:
             result = self.engine.stretch_now(gid, "test")
@@ -663,10 +663,14 @@ class MainWindow(QMainWindow):
         if not self.engine.settings.app.get("onboarded"):
             self.show_welcome()
         self.check_recovery()
-        if not self.hotkey_ok:
-            self.engine.notify("warning", "Another program already uses TrueStretch's hotkeys (Ctrl+Alt+S, "
-                                          "Ctrl+Alt+↑/↓). Stretching in matches still works automatically — close "
-                                          "that program and restart TrueStretch to get the hotkeys back.")
+        state = hotkeys.current()
+        if not state.ok:
+            self.engine.notify("warning", state.summary() + " (Settings → Hotkeys)")
+        elif state.fell_back and self.engine.settings.app.get("hotkeys_seen") != state.active:
+            self.engine.notify("info", state.summary())      # once per change of keys, not at every start
+        if state.ok and self.engine.settings.app.get("hotkeys_seen") != state.active:
+            self.engine.settings.app["hotkeys_seen"] = state.active
+            self.engine.save()
 
     # ---- updates ----------------------------------------------------------
 
@@ -751,29 +755,44 @@ class MainWindow(QMainWindow):
     # ---- global hotkey (works while the game has focus) --------------------
 
     def _register_hotkey(self):
-        mods = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT
-        hwnd = int(self.winId())
-        self.hotkey_ok = True
-        for offset, key, name in ((0, ord("S"), "Ctrl+Alt+S"), (1, 0x26, "Ctrl+Alt+Up"), (2, 0x28, "Ctrl+Alt+Down")):
-            if not ctypes.windll.user32.RegisterHotKey(hwnd, HOTKEY_ID + offset, mods, key):
-                self.hotkey_ok = False
-                log.warning("%s is used by another program; that hotkey isn't available", name)
+        """Registers the hotkeys the player chose (Settings → Hotkeys); on Automatic, a set another program already
+        holds is skipped by itself. Called again when the choice changes. Returns the hotkeys.State."""
+        if self._hotkeys is None:
+            user32 = ctypes.windll.user32
+            self._hotkeys = hotkeys.Hotkeys(lambda h, i, m, k: bool(user32.RegisterHotKey(h, i, m, k)),
+                                            lambda h, i: user32.UnregisterHotKey(h, i))
+        state = self._hotkeys.apply(int(self.winId()), self.engine.settings.app.get("hotkeys", "auto"))
+        self.hotkey_ok = state.ok
+        if state.taken or state.missing:
+            log.warning("Hotkeys: skipped %s (taken), using %s, missing %s", ",".join(state.taken) or "-",
+                        state.active, ",".join(state.missing) or "-")
+        return state
+
+    def change_hotkeys(self, choice):
+        """Settings → Hotkeys: register the new keys at once and say which ones work."""
+        self.engine.settings.app["hotkeys"] = choice
+        self.engine.save()
+        state = self._register_hotkey()
+        self.engine.notify("success" if state.ok else "warning",
+                           ("Hotkeys: " + state.summary()) if state.ok else state.summary())
+        self.engine.changed.emit()                  # every hint in the window names the new keys
 
     def nativeEvent(self, event_type, message):
         if bytes(event_type) == b"windows_generic_MSG":
             msg = wintypes.MSG.from_address(int(message))
-            if msg.message == WM_HOTKEY and HOTKEY_ID <= msg.wParam <= HOTKEY_ID + 2:
-                QTimer.singleShot(0, lambda which=msg.wParam - HOTKEY_ID: self._on_hotkey(which))
+            action = hotkeys.which(msg.wParam) if msg.message == WM_HOTKEY else None
+            if action:
+                QTimer.singleShot(0, lambda a=action: self._on_hotkey(a))
                 return True, 0
         return super().nativeEvent(event_type, message)
 
-    def _on_hotkey(self, which=0):
+    def _on_hotkey(self, action="toggle"):
         gid = next(iter(self.engine.games))
         try:
-            if which == 0:
+            if action == "toggle":
                 self.engine.toggle_stretch(gid)
             else:
-                self.engine.step_stretch(gid, +1 if which == 1 else -1)
+                self.engine.step_stretch(gid, +1 if action == "more" else -1)
         except StretchError as exc:
             self.engine.notify("error", str(exc))
 

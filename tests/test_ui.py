@@ -906,5 +906,55 @@ check(at.rows[0].sound.value.text() == "Off" and "standard crosshair" in at.rows
 engine.targets = real_targets
 game.show_tab("resolution"); pump(0.05)
 
+# ---- 2.9.0: hotkeys skip keys another program holds; every hint names the working keys -----------------------
+from truestretch import hotkeys as _hk                                  # noqa: E402
+from truestretch.ui.game_page import TroubleshootDialog                 # noqa: E402
+from PySide6.QtWidgets import QLabel as _QLabel                         # noqa: E402
+
+_held = {}
+_taken = {(_hk.MOD_CONTROL | _hk.MOD_ALT, ord("S"))}                    # a recording app holds Ctrl+Alt+S
+
+
+def _fake_reg(h, i, m, k):
+    key = (m & ~_hk.MOD_NOREPEAT, k)
+    if key in _taken:
+        return False
+    _held[i] = key
+    return True
+
+
+if win._hotkeys is not None:
+    win._hotkeys.release()                     # give this PC's real keys back; fakes from here on
+win._hotkeys = _hk.Hotkeys(_fake_reg, lambda h, i: _held.pop(i, None))
+settings.app["hotkeys"] = "auto"
+hs = win._register_hotkey()
+check(hs.ok and hs.active == "ctrl+alt+shift" and len(_held) == 3, "Ctrl+Alt+S taken: the window falls back by itself")
+win.refresh_all(); pump(0.05)
+check("Ctrl+Alt+Shift+↑" in game.size_hint.text() and "Ctrl+Alt+Shift+S" in game.auto_hint.text(),
+      "the Stretch tab names the keys that work")
+check("Ctrl+Alt+S " not in game.size_hint.text() + game.auto_hint.text(), "no hint promises the taken keys")
+sp = win.pages["settings"].general
+sp.refresh(); pump(0.05)
+check(sp.hotkey_combo.currentData() == "auto" and sp.hotkey_combo.count() == 4, "Settings: Automatic selected, 4 choices")
+check("already used by another program" in sp.hotkey_hint.text(), "Settings says why the keys moved")
+dlg = TroubleshootDialog(win)
+texts = " ".join(lb.text() for lb in dlg.findChildren(_QLabel))
+check("Ctrl+Alt+Shift+S twice" in texts and "{toggle}" not in texts, "Troubleshooting names the working keys")
+dlg.deleteLater()
+sp.hotkey_combo.setCurrentIndex(sp.hotkey_combo.findData("ctrl+shift")); pump(0.05)
+check(settings.app["hotkeys"] == "ctrl+shift" and _hk.label("toggle") == "Ctrl+Shift+S",
+      "picking keys in Settings saves them and registers them at once")
+check(sorted(_held.values()) == sorted([(_hk.MOD_CONTROL | _hk.MOD_SHIFT, k) for k in (ord("S"), 0x26, 0x28)]),
+      "only the chosen keys are held afterwards")
+sp.refresh(); pump(0.05)
+check("select text" in sp.hotkey_hint.text(), "Ctrl+Shift carries its warning")
+check("Ctrl+Shift+S" in game.auto_hint.text(), "the Stretch tab follows the change")
+_taken.add((_hk.MOD_CONTROL | _hk.MOD_SHIFT, 0x28))
+win.change_hotkeys("ctrl+shift"); sp.refresh(); pump(0.05)
+check(not win.hotkey_ok and "won't work" in sp.hotkey_hint.text(), "a missing key is shown in Settings")
+check(sp.hotkey_hint.styleSheet() != "", "…in the warning colour")
+win._hotkeys.release()
+settings.app["hotkeys"] = "auto"
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

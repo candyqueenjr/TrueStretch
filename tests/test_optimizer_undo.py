@@ -138,6 +138,26 @@ ran.clear()
 o.undo()
 check(ran == [["cmd-undo-8"]], f"admin undo uses the stored commands when the item is gone ({ran})")
 
+# A failed admin change that left the value alone is not listed as a change (2.9.0).
+opt.run_elevated = lambda cmds, hwnd=None, *a, **k: 1
+fail_item = Item("t_admin_fail", "Network", "Admin fail", "", "A", "B", IMPROVE, "Stable ping", 2, admin=True,
+                 restart=True, _admin_cmds=["cmd-apply"], _snapshot=lambda: 3, _admin_undo=lambda d: ["cmd-undo"])
+o._save_undo({})
+o.items = [fail_item]
+o.scan = lambda progress=None: o.items           # the re-scan still reports "A"
+res = o.apply(["t_admin_fail"])
+check(res and not res[0][1], "a failed admin change is reported as failed")
+check("t_admin_fail" not in o._undo_data() and o.restart_pending() == [],
+      "a failed admin change that changed nothing leaves no entry (no phantom in Your changes / restart note)")
+half = Item("t_admin_fail", "Network", "Admin fail", "", "half", "B", IMPROVE, "Stable ping", 2, admin=True,
+            _admin_cmds=["cmd-apply"], _snapshot=lambda: 3, _admin_undo=lambda d: ["cmd-undo"])
+o.items = [fail_item]
+o.scan = lambda progress=None: [half]            # the value moved although the command reported an error
+o.apply(["t_admin_fail"])
+check("t_admin_fail" in o._undo_data(), "a failed admin change that DID move the value keeps its undo entry")
+o._save_undo({})
+opt.run_elevated = lambda cmds, hwnd=None, *a, **k: ran.append(list(cmds)) or 0
+
 # Power-plan and power-mode fallbacks.
 writes = []
 orig_write = powerplan.write_ac

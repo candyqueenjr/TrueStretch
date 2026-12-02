@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from . import display, displayconfig, gamecolor, monitors, pcinfo
+from . import display, displayconfig, gamecolor, hotkeys, monitors, pcinfo
 from .backups import BackupManager
 from .display import DisplayError, Mode
 from .games import GAMES
@@ -518,7 +518,7 @@ class Engine(QObject):
         return [(p.width, p.height, nw / p.width, p.note) for p in game.presets_for(nw, nh)]
 
     def step_stretch(self, gid, direction):
-        """Hotkey Ctrl+Alt+Up (direction=+1, more) / Down (-1, less). Applies at once if stretched now."""
+        """Hotkey "more" (direction=+1, Ctrl+Alt+Up by default) / "less" (-1). Applies at once if stretched now."""
         gs = self.gs(gid)
         levels = self.stretch_levels(gid)
         if not levels:
@@ -537,7 +537,7 @@ class Engine(QObject):
         if self.is_stretched(gid):
             self.stretch_now(gid, label)
         else:
-            self.notify("info", f"Stretch level: {label}. Used from the next match (or press Ctrl+Alt+S).")
+            self.notify("info", f"Stretch level: {label}. Used from the next match (or press {hotkeys.label('toggle')}).")
         self.changed.emit()
 
     def toggle_stretch(self, gid):

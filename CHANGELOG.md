@@ -2,6 +2,22 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.9.0] — 2026-12-02
+
+Code-health day: one hotkey module instead of keys hard-wired in eight places, and a fix for phantom Optimize Max undo entries.
+
+### Added
+- `truestretch/hotkeys.py`: registers the three global hotkeys as a matching set. On *Automatic* (default) a set with any key held by another program is given back whole and the next is tried (Ctrl+Alt, then Ctrl+Alt+Shift); Ctrl+Shift is never chosen automatically because Ctrl+Shift+Up/Down select text in other programs. When no set is completely free, the first set keeps the keys it got and the missing ones are reported. `label()` gives every text in the window the keys that work.
+- Settings → **Hotkeys**: Automatic / Ctrl+Alt / Ctrl+Alt+Shift / Ctrl+Shift, registered at once (`MainWindow.change_hotkeys`), with a status line (warning colour when a key is missing). Setting `hotkeys`; `hotkeys_seen` so the "keys moved" note shows once per change, not at every start.
+- `tests/test_hotkeys.py` (run_all and CI, fake RegisterHotKey): fallback, no half sets, never Ctrl+Shift by itself, partial sets, own choice, release. `tests/test_ui.py`: fallback in the real window, Stretch tab / Settings / Troubleshooting texts follow the active keys, picking keys in Settings, missing key shown. `tests/test_optimizer_undo.py`: failed admin change.
+
+### Changed
+- Stretch tab, *Stretch automatically in matches*, in-match status, summary line, Troubleshooting, stretch-level and Test stretch messages name the active hotkeys instead of a fixed *Ctrl+Alt*. The start-up warning names the key that is missing and points to Settings → Hotkeys.
+- README and website: hotkeys can move or be chosen.
+
+### Fixed
+- `Optimizer.apply`: an administrator change that failed and left the value unchanged kept its new undo entry, so *Your changes* listed it, the restart reminder could name it and Undo ran its commands. The entry is now dropped when the re-scan shows the old value; it is kept when the value moved (half done).
+
 ## [2.8.0] — 2026-12-01
 
 Feature day: Aim - every account's sensitivity, crosshair and 3D sound side by side (ROADMAP C4).

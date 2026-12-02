@@ -5,7 +5,7 @@ from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHeaderView, QLabel,
                                QMessageBox, QScrollArea, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
 
-from .. import APP_NAME, display
+from .. import APP_NAME, display, hotkeys
 from ..engine import StretchError
 from ..guides import open_display_settings
 from ..system import open_path
@@ -20,20 +20,21 @@ from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, Settings
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
 
 # What players actually run into, with the fix in plain words. Shown in the Troubleshooting window, which opens
-# from the Stretch tab and by itself after a Test stretch that didn't fill the screen.
+# from the Stretch tab and by itself after a Test stretch that didn't fill the screen. {toggle}/{more}/{less} are
+# replaced by the hotkeys that work on this PC (hotkeys.label).
 PROBLEMS = [
     ("Black bars at the left and right",
      "The graphics driver is keeping the 16:9 shape. TrueStretch sets Full-screen scaling by itself when you press "
      "Play or Test stretch — press Test stretch again. If the bars stay, restart the PC once (some drivers only "
      "pick up the scaling change after a restart).", "test"),
     ("Black bars at the top and bottom in a match",
-     "VALORANT is letterboxing: the desktop switched too early. Press Ctrl+Alt+S twice (native, then stretched "
+     "VALORANT is letterboxing: the desktop switched too early. Press {toggle} twice (native, then stretched "
      "again) once the round has started.", None),
     ("Picture fills the screen but players look normal",
-     "The stretch was applied before the match loaded, so VALORANT squeezed it back. Press Ctrl+Alt+S twice in the "
+     "The stretch was applied before the match loaded, so VALORANT squeezed it back. Press {toggle} twice in the "
      "round, or leave “Stretch automatically in matches” on so it switches at the right moment.", None),
     ("I want more (or less) stretch",
-     "In a match press Ctrl+Alt+↑ for more and Ctrl+Alt+↓ for less — it switches instantly and remembers your "
+     "In a match press {more} for more and {less} for less — it switches instantly and remembers your "
      "choice.", None),
     ("Black bars only on the loading screen",
      "Normal — the stretch starts when the map has loaded.", None),
@@ -42,8 +43,9 @@ PROBLEMS = [
     ("My screen went black after switching",
      "Wait — it switches back by itself after the countdown. You can also press Restore normal.", None),
     ("The hotkeys don't do anything",
-     "Another program (often a recording or overlay app) already uses Ctrl+Alt+S / Ctrl+Alt+↑ / ↓. Close it and "
-     "restart TrueStretch. Automatic stretching in matches keeps working without the hotkeys.", None),
+     "Another program (often a recording or overlay app) may hold them. TrueStretch already skips keys that are "
+     "taken when it starts; to pick others, open Settings → Hotkeys. Automatic stretching in matches keeps working "
+     "without the hotkeys.", None),
 ]
 
 
@@ -58,6 +60,8 @@ class TroubleshootDialog(QDialog):
         rows = vbox(spacing=0)
         for title, text, action in PROBLEMS:
             row = hbox(spacing=14, margins=(0, 12, 0, 12))
+            text = text.format(toggle=hotkeys.label("toggle"), more=hotkeys.label("more"),
+                               less=hotkeys.label("less"))
             row.addLayout(vbox(label(title, "H3"), label(text, "Muted", wrap=True), spacing=3), 1)
             if action == "test" and on_test:
                 row.addWidget(button("Test stretch", "monitor", None, lambda: (self.accept(), on_test())), 0,
@@ -204,14 +208,22 @@ class GamePage(Page):
     def troubleshoot(self, intro=None):
         TroubleshootDialog(self, lambda: self.window.test_stretch(self.gid), intro).exec()
 
+    @staticmethod
+    def _auto_text():
+        return ("Native resolution in menus, agent select and loading; stretched as soon as the map has loaded; back "
+                f"to native when you return to the menu. {hotkeys.label('toggle')} switches by hand any time.")
+
+    @staticmethod
+    def _size_text():
+        return ("What your desktop switches to once a match has loaded — narrower means wider player models. Change "
+                f"it live in a match with {hotkeys.label('more')} (more) and {hotkeys.label('less')} (less).")
+
     def _build_resolution_tab(self):
         page, layout = tab_page()
         layout.addWidget(self._build_action_card())
         card = Card()
-        card.add(label("Stretched resolution", "H2"),
-                 label("What your desktop switches to once a match has loaded — narrower means wider player models. "
-                       "Change it live in a match with Ctrl+Alt+↑ (more) and Ctrl+Alt+↓ (less).", "Muted",
-                       wrap=True))
+        self.size_hint = label("", "Muted", wrap=True)          # names the live hotkeys: set in refresh
+        card.add(label("Stretched resolution", "H2"), self.size_hint)
         grid = ResponsiveGrid(min_width=180, max_cols=5, spacing=10)
         self.tile_group = QButtonGroup(self)
         self.tiles = []
@@ -256,10 +268,8 @@ class GamePage(Page):
                      "— that's what true stretched needs.", self.mode_seg, "stretch")
         self.auto_toggle = ToggleSwitch()
         self.auto_toggle.toggled.connect(lambda on: self._set("auto_match", on))
-        opts.add_row("Stretch automatically in matches",
-                     "Native resolution in menus, agent select and loading; stretched as soon as the map has "
-                     "loaded; back to native when you return to the menu. Ctrl+Alt+S switches by hand any time.",
-                     self.auto_toggle, "wand")
+        auto_row = opts.add_row("Stretch automatically in matches", self._auto_text(), self.auto_toggle, "wand")
+        self.auto_hint = next((w for w in auto_row.findChildren(QLabel) if w.text() == self._auto_text()), None)
         layout.addWidget(opts)
         layout.addStretch(1)
         self.tabs.addTab(page, "Stretch")
@@ -542,11 +552,14 @@ class GamePage(Page):
         version = info.extra.get("version") if info.installed else None     # no "version 13.10 · not found"
         self.subtitle.setText(f"{self.game.publisher}  ·  " + (f"version {version}  ·  " if version else "")
                               + where)
+        self.size_hint.setText(self._size_text())          # the hotkeys can change in Settings
+        if self.auto_hint is not None:
+            self.auto_hint.setText(self._auto_text())
         state = engine.match_state(self.gid)
         if engine.running.get(self.gid) and engine.is_stretched(self.gid):
             self.status.set("In match · stretched", "accent")
         elif state == "in match":
-            self.status.set("In match · native (Ctrl+Alt+S)", "warning")
+            self.status.set(f"In match · native ({hotkeys.label('toggle')})", "warning")
         elif engine.running.get(self.gid):
             self.status.set("Menu · native", "success")
         elif engine.is_launching(self.gid):
@@ -572,7 +585,7 @@ class GamePage(Page):
         self.summary_title.setText(f"{target_text}  on  {d.title if d else 'your screen'}")
         parts = [f"{len(selected)} of {len(targets)} accounts" if targets else "accounts are set up on first Play",
                  mode_name + " + Fill",
-                 "stretches when a match loads" if gs.get("auto_match", True) else "stretch with Ctrl+Alt+S"]
+                 "stretches when a match loads" if gs.get("auto_match", True) else f"stretch with {hotkeys.label('toggle')}"]
         if current:
             parts.append(f"in game now: FPS limit {current['fps_limit']}, VSync {'on' if current['vsync'] else 'off'}")
         self.summary_detail.setText("  ·  ".join(parts))

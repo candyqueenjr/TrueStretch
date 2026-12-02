@@ -941,9 +941,11 @@ class Optimizer:
             except Exception as exc:
                 log.exception("Applying %s failed", item.id)
                 results.append((item, False, str(exc)))
+        fresh_admin = {}                    # admin items with no undo entry before this run: id -> value before
         if admin:
             for item in admin:
                 if item.id not in undo:
+                    fresh_admin[item.id] = item.current
                     undo[item.id] = self._entry(item, item._snapshot() if item._snapshot else None, admin=True)
             try:
                 code = run_elevated([c for i in admin for c in i._admin_cmds], hwnd)
@@ -957,7 +959,18 @@ class Optimizer:
             except (PermissionError, OSError) as exc:
                 for item in admin:
                     results.append((item, False, str(exc)))
-        return self._verify(results)
+        verified = self._verify(results)
+        # An administrator change that failed (UAC declined later, a command's error) and left the value as it was
+        # is not a change: before 2.9.0 its entry stayed in the undo file, so "Your changes" listed it, the restart
+        # reminder named it and Undo ran its commands. Keep the entry only when the value did move (half done).
+        phantom = [after.id for after, ok, _ in verified
+                   if not ok and after.id in fresh_admin and after.current == fresh_admin[after.id]]
+        if phantom:
+            current = self._undo_data()
+            for iid in phantom:
+                current.pop(iid, None)
+            self._save_undo(current)
+        return verified
 
     @staticmethod
     def _entry(item, data, admin=False):

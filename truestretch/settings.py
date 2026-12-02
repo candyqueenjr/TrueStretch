@@ -21,6 +21,7 @@ APP_DEFAULTS = {
     "auto_update": True,              # ask GitHub for a newer version at start and every few hours
     "quiet_update": True,             # install it by itself while TrueStretch is in the tray and no game runs
     "match_reports": True,            # a short "how the match ran" note after every match
+    "hotkeys": "auto",                # auto | ctrl+alt | ctrl+alt+shift | ctrl+shift (see hotkeys.py)
 }
 
 

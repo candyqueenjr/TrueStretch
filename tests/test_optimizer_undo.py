@@ -156,6 +156,17 @@ o.scan = lambda progress=None: [half]            # the value moved although the 
 o.apply(["t_admin_fail"])
 check("t_admin_fail" in o._undo_data(), "a failed admin change that DID move the value keeps its undo entry")
 o._save_undo({})
+# Exit code 3010 means "done, restart needed" - a success for apply exactly as it is for undo (2.10.0).
+opt.run_elevated = lambda cmds, hwnd=None, *a, **k: 3010
+later = Item("t_admin_3010", "Network", "Admin restart", "", "A", "B", IMPROVE, "Stable ping", 2, admin=True,
+             _admin_cmds=["cmd-apply"], _snapshot=lambda: 3, _admin_undo=lambda d: ["cmd-undo"])
+done_now = Item("t_admin_3010", "Network", "Admin restart", "", "B", "B", DONE, "Stable ping", 2, admin=True)
+o.items = [later]
+o.scan = lambda progress=None: [done_now]
+res = o.apply(["t_admin_3010"])
+check(res and res[0][1], "an admin change that ends with 'restart needed' (3010) counts as done")
+check(o._undo_data().get("t_admin_3010", {}).get("restart") is True, "…and is remembered as waiting for a restart")
+o._save_undo({})
 opt.run_elevated = lambda cmds, hwnd=None, *a, **k: ran.append(list(cmds)) or 0
 
 # Power-plan and power-mode fallbacks.

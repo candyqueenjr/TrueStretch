@@ -2,6 +2,25 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.10.0] — 2026-12-03
+
+Feature day: Laptop Play Mode - full power only while VALORANT runs, battery warnings, screen wiring (ROADMAP C5).
+
+### Added
+- **Power tab** on the VALORANT page (`truestretch/playmode.py`, `ui/power_tab.py`):
+  - **Full power while VALORANT runs** (`PlayMode`, setting `play_mode`, on by default): Windows' power mode overlay goes to Best performance when the game starts and back to the previous mode when it closes. Only the plugged-in value is changed; on battery nothing is raised. The previous mode is written to `playmode.json` before the change; the next start and the guard process (`playmode.restore_saved`) put it back after a crash. A mode the player picks during the game is left alone. If the charger is out when the game closes, the plugged-in mode is put back as soon as the charger returns. Nothing is done on the High / Ultimate performance plans or when the mode is already Best performance. Footer note *FULL POWER ON*.
+  - **Battery warnings** (`BatteryWatch`, setting `battery_warnings`): game started on battery, charger pulled mid-game, charger back, battery at 20% or less with Windows' time estimate, battery saver on. Each once.
+  - **Your screens** (`playmode.screens`): which graphics chip drives every screen on a PC with an integrated and a dedicated chip. An external screen on the integrated chip is a warning (laptop: try the other video port; desktop: the cable is in the motherboard port); a screen wired to the dedicated card while the game plays elsewhere gets *Play on this screen*.
+  - **VALORANT's own battery limit**, read-only (`EAresBoolSettingName::LimitFramerateOnBattery` of the account that signed in last).
+- `Engine._tick_power` (every 2 s): follows the charger, keeps `pc.on_battery` current and refreshes the pages when it changes. `Engine.checks` gains a *Running on battery* line while on battery (shared with My PC's battery row).
+- `tests/test_playmode.py` (run_all and CI; fake power calls, temporary files, plus a real power-mode round trip on PCs with the slider, skipped on CI). `tests/test_ui.py`: Power tab at 1280 and 900 px (eight tabs fit), every badge state, screen rows, Play on this screen, battery line on the VALORANT page, engine raise / restore / wait for the charger, warnings on and off, footer, quitting while the game runs. `tests/shots3.py`: `game:valorant:power`, `power-battery`, `power-desktop`; `tests/shots_site.py`: `power.png`.
+
+### Changed
+- README: *Laptop Play Mode* row and picture. Website: Play Mode in the *Knows your PC* card.
+
+### Fixed
+- `Optimizer.apply` treated exit code 3010 (done, restart needed) of the administrator commands as a failure, while `undo` accepted it. Both accept it now; the change is marked as waiting for a restart.
+
 ## [2.9.0] — 2026-12-02
 
 Code-health day: one hotkey module instead of keys hard-wired in eight places, and a fix for phantom Optimize Max undo entries.

@@ -37,6 +37,7 @@ undone.
 | **Servers** | Your ping to every VALORANT server of your region, measured by the game itself at each start: which server VALORANT prefers for you, your lowest-ping server, how steady your ping is between game starts and the Network Buffering setting that fits — plus Riot's current server status for your region. |
 | **Game Color** | Vivid colours in VALORANT only: NVIDIA digital vibrance or AMD saturation turns up while VALORANT is the window in front and goes back the moment you alt-tab, close the game or quit TrueStretch — even after a crash. Four strengths and a 4-second preview on your desktop. |
 | **Aim check** | Every account's sensitivity, scoped multiplier, crosshair and 3D sound side by side, read from the copy VALORANT keeps on your PC. TrueStretch tells you which account is the odd one out, how many centimetres a full turn takes at your mouse DPI, and what to type in the game to match — plus the same aim in Counter-Strike 2, Apex Legends and Overwatch 2. Read-only. |
+| **Laptop Play Mode** | *Power* tab: Windows' power mode goes to Best performance when VALORANT starts and back to your own mode when it closes — full FPS in the game, a quiet and cool laptop for everything else (plugged in only; battery settings are never changed, and a crash can't leave it raised). Warns you when VALORANT starts on battery, the charger comes out mid-game or the battery runs low. Shows which graphics chip every screen is wired to — a monitor plugged into the motherboard or into a port that runs through the built-in chip costs FPS — and switches VALORANT to the faster screen in one click. |
 | **Diagnostics** | A full technical report of every value read and every change made — copy it into a bug report in one click. |
 | **Knows your PC** | *My PC* explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. |
 | **Safe by design** | Backups before every change. The stretched resolution is never saved into Windows, so a crash or power cut can't leave your PC stretched, and a guard process puts your normal resolution back even if TrueStretch is killed. Crash-safe writes for every file it changes. Never touches the game while it runs. |
@@ -75,6 +76,9 @@ undone.
 </tr>
 <tr>
 <td colspan="2"><img src="docs/assets/screens/aim.png" alt="Aim check"><br><sub><b>AIM</b> — sensitivity and crosshair of every account, side by side</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/assets/screens/power.png" alt="Laptop Play Mode"><br><sub><b>POWER</b> — full power only while VALORANT runs, and which graphics chip each screen is wired to</sub></td>
 </tr>
 </table>
 

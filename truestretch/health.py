@@ -209,7 +209,8 @@ def checks(engine, gid, optimizer=None):
 
 # My PC row -> check of the VALORANT page that answers the same question
 SHARED = {"installed": "installed", "configs": "configs", "launcher": "launcher", "vanguard": "vanguard",
-          "resolution": "resolution", "monitor_driver": "monitors", "scaling": "scaling"}
+          "resolution": "resolution", "monitor_driver": "monitors", "scaling": "scaling",
+          "battery": "battery"}
 
 
 def _same_verdict(engine, gid, items):

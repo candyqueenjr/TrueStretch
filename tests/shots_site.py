@@ -23,7 +23,7 @@ from truestretch.ui.widgets import Card
 from truestretch import display, engine as engine_mod            # noqa: E402
 from truestretch.games.base import InstallInfo                   # noqa: E402
 from truestretch.games.valorant import Valorant                  # noqa: E402
-display.Display.title = property(lambda self: "Main monitor")
+display.Display.title = property(lambda self: {"DISPLAY1": "Laptop screen", "DISPLAY2": "Example 27 (HDMI)"}.get(self.device, "Main monitor"))
 _dir = Path("C:/Riot Games/VALORANT/live")
 Valorant.detect = lambda self: InstallInfo(installed=True, install_dir=_dir, launcher=_dir / "x.exe")
 Valorant.quick_installed = lambda self: True
@@ -165,6 +165,20 @@ game.aim.set_demo([Aim("a", "Main account", 0.35, 1.0, 1.0, True, _cross, 4, las
 game.refresh(); game.settle()
 pump(0.6)
 save(card_of(game.aim.dpi), "aim.png")
+# Power tab with an example laptop (nobody's real hardware).
+from truestretch import playmode                                 # noqa: E402
+from truestretch.display import Display                          # noqa: E402
+from truestretch.pcinfo import Gpu as _Gpu                       # noqa: E402
+_gpus = [_Gpu("NVIDIA GeForce RTX 4060 Laptop GPU", "nvidia", "1"), _Gpu("Intel Iris Xe Graphics", "intel", "1")]
+_panel = Display("DISPLAY1", "Intel Iris Xe Graphics", True, 1, "Built-in screen", "Built-in screen", True)
+_ext = Display("DISPLAY2", "NVIDIA GeForce RTX 4060 Laptop GPU", False, 2, "Example 27", "HDMI")
+e.power = playmode.Power(True, False, 87)
+game.show_tab("power")
+game.power.set_demo(e.power, playmode.screens([_panel, _ext], _gpus, _panel.device),
+                    "00000000-0000-0000-0000-000000000000", False)
+game.refresh(); game.settle()
+pump(0.6)
+save(card_of(game.power.screens_summary), "power.png")
 # My PC with an example computer.
 from truestretch import health                                   # noqa: E402
 from truestretch.pcinfo import Gpu, PcInfo                       # noqa: E402

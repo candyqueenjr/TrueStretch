@@ -5,7 +5,7 @@
     SHOT_PAGES   see ALL_PAGES                       pages, tabs and dialogs to capture
     SHOT_OUT     tests/out                           where the PNGs go
 
-Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :accounts / :display / :launch), optimize, optimize:result (example result card and
+Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list).
 Never run while VALORANT is running (it constructs an Engine)."""
@@ -33,7 +33,7 @@ OUT = Path(os.environ.get("SHOT_OUT", str(Path(__file__).resolve().parent / "out
 OUT.mkdir(parents=True, exist_ok=True)
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SHOT_SIZES", "1440x900,1100x760,900x620").split(",")]
 THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
-ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
+ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:result,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:2,welcome:3,welcome:4,"
              "update,troubleshoot,confirm,report")
@@ -93,6 +93,27 @@ def demo_pings():
         demo.append({"when": (t0 + timedelta(hours=27 * i)).isoformat(timespec="seconds"), "pods": pods,
                      "preferred": ["aws-euc1-prod.eu-gp-frankfurt-1"]})
     return demo
+
+
+def demo_power(kind="power"):
+    """Example laptop / PC for the Power tab (nobody's real hardware): (Power, notes, power mode, battery limit)."""
+    from truestretch import playmode
+    from truestretch.display import Display
+    from truestretch.pcinfo import Gpu
+    gpus = [Gpu("NVIDIA GeForce RTX 4060 Laptop GPU", "nvidia", "1"), Gpu("Intel Iris Xe Graphics", "intel", "1")]
+    panel = Display(r"\\.\DISPLAY1", "Intel Iris Xe Graphics", True, 1, "Built-in screen", "Built-in screen", True)
+    balanced = "00000000-0000-0000-0000-000000000000"
+    if kind == "power-battery":
+        ext = Display(r"\\.\DISPLAY2", "Intel Iris Xe Graphics", False, 2, "Example 27", "HDMI")
+        return (playmode.Power(True, True, 54, 80, False), playmode.screens([panel, ext], gpus, ext.device),
+                balanced, True)
+    if kind == "power-desktop":
+        gpus = [Gpu("NVIDIA GeForce RTX 4060", "nvidia", "1"), Gpu("Intel UHD Graphics 770", "intel", "1")]
+        ext = Display(r"\\.\DISPLAY1", "Intel UHD Graphics 770", True, 1, "Example 27", "HDMI")
+        return (playmode.Power(False), playmode.screens([ext], gpus, ext.device, laptop=False), balanced, None)
+    ext = Display(r"\\.\DISPLAY2", "NVIDIA GeForce RTX 4060 Laptop GPU", False, 2, "Example 27", "HDMI")
+    return (playmode.Power(True, False, 87, None, False), playmode.screens([panel, ext], gpus, panel.device),
+            balanced, False)
 
 
 def demo_aims(same=False):
@@ -233,7 +254,15 @@ def shoot_page(page, w, h, prefix):
         mp.records = [] if tab == "empty" else demo_matches()
         mp.render()
     elif key.startswith("game:"):
-        win.pages[key].show_tab("aim" if tab == "aim-same" else tab or "resolution")
+        win.pages[key].show_tab("aim" if tab == "aim-same" else "power" if tab.startswith("power") else
+                                tab or "resolution")
+        if tab.startswith("power"):
+            demo = demo_power(tab)
+            win.engine.power = demo[0]          # the tab's warning icon follows the example charger too
+            win.pages[key].power.set_demo(*demo)
+        else:
+            from truestretch import playmode as _pm
+            win.engine.power = _pm.Power(True, False, 87)
         if tab in ("aim", "aim-same"):
             win.pages[key].aim.set_demo(demo_aims(same=tab == "aim-same"))
         if tab == "servers":

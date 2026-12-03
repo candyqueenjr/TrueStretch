@@ -15,6 +15,7 @@ from .theme import palette
 from .responsive import Reflow, ResponsiveGrid
 from .aim_tab import AimTab
 from .color_tab import ColorTab
+from .power_tab import PowerTab
 from .servers_tab import ServersTab
 from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
@@ -109,6 +110,7 @@ class GamePage(Page):
         self._build_servers_tab()
         self._build_color_tab()
         self._build_aim_tab()
+        self._build_power_tab()
         self._build_accounts_tab()
         self._build_display_tab()
         self._build_launch_tab()
@@ -195,7 +197,7 @@ class GamePage(Page):
 
     # ---- tab: stretch -----------------------------------------------------
 
-    TAB_KEYS = ["resolution", "servers", "color", "aim", "accounts", "display", "launch"]   # in the order they're built
+    TAB_KEYS = ["resolution", "servers", "color", "aim", "power", "accounts", "display", "launch"]   # in the order they're built
 
     def show_tab(self, name):
         keys = self.TAB_KEYS
@@ -323,6 +325,15 @@ class GamePage(Page):
         layout.addWidget(self.aim)
         layout.addStretch(1)
         self.tabs.addTab(page, "Aim")
+
+    def _build_power_tab(self):
+        """Laptop Play Mode: full power only while VALORANT runs, battery warnings, screen wiring
+        (ui/power_tab.py)."""
+        page, layout = tab_page()
+        self.power = PowerTab(self.engine, self.gid, self.window)
+        layout.addWidget(self.power)
+        layout.addStretch(1)
+        self.tabs.addTab(page, "Power")
 
     def _build_accounts_tab(self):
         page, layout = tab_page()
@@ -629,6 +640,10 @@ class GamePage(Page):
         alert = bool(bad) or not info.installed            # the card is on the Stretch tab: flag it from the others
         self.tabs.setTabIcon(0, icons.icon("alert", p["warning"], 16, gap=4) if alert else QIcon())
         self.tabs.setTabToolTip(0, "Something here needs you before you can play" if alert else "")
+        pw = self.TAB_KEYS.index("power")
+        on_battery = engine.power.laptop and engine.power.on_battery
+        self.tabs.setTabIcon(pw, icons.icon("alert", p["warning"], 16, gap=4) if on_battery else QIcon())
+        self.tabs.setTabToolTip(pw, "Your laptop is on battery — plug in for full FPS" if on_battery else "")
         show_grid = (bool(bad) and info.installed) or self._checks_open
         self.checks_toggle.setText("Hide" if show_grid else "Show")
         self.checks_toggle.setVisible(not bad or not info.installed)
@@ -696,6 +711,8 @@ class GamePage(Page):
             self.color.refresh()
         elif tab == "aim":
             self.aim.refresh()
+        elif tab == "power":
+            self.power.refresh()
         elif tab == "accounts":
             self._fill_tree(targets)
         elif tab == "display":

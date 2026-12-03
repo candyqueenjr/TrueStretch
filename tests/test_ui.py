@@ -820,7 +820,7 @@ for w, h in ((1280, 800), (900, 620)):
     check(game.tabs.tabText(game.tabs.currentIndex()) == "Aim" and at.isVisible(),
           f"the VALORANT page has an Aim tab ({w} px)")
     bar = game.tabs.tabBar()
-    check(bar.count() == 7 and bar.tabRect(6).right() <= game.tabs.width(), f"all seven tabs fit at {w} px")
+    check(bar.count() == 8 and bar.tabRect(7).right() <= game.tabs.width(), f"all eight tabs fit at {w} px")
     check(at.width() <= game.tabs.width() and all(r.isVisible() and r.width() <= at.width() for r in at.rows),
           f"the three account rows fit at {w} px")
     check(all(r.sound.geometry().right() <= r.width() and r.sens.geometry().left() > r.preview.geometry().right()
@@ -955,6 +955,142 @@ check(not win.hotkey_ok and "won't work" in sp.hotkey_hint.text(), "a missing ke
 check(sp.hotkey_hint.styleSheet() != "", "…in the warning colour")
 win._hotkeys.release()
 settings.app["hotkeys"] = "auto"
+
+# ---- Power tab (2.10.0): Laptop Play Mode ------------------------------------------------
+from truestretch import playmode as _pm                      # noqa: E402
+from truestretch.display import Display as _Display           # noqa: E402
+from truestretch.pcinfo import Gpu as _Gpu                    # noqa: E402
+
+_BAL = "00000000-0000-0000-0000-000000000000"
+_gpus = [_Gpu("NVIDIA GeForce RTX 4060 Laptop GPU", "nvidia", "1"), _Gpu("Intel Iris Xe Graphics", "intel", "1")]
+_panel = _Display("\\\\.\\DISPLAY1", "Intel Iris Xe Graphics", True, 1, "Built-in screen", "Built-in screen", True)
+_ext = _Display("\\\\.\\DISPLAY2", "NVIDIA GeForce RTX 4060 Laptop GPU", False, 2, "Example 27", "HDMI")
+_ext_slow = _Display("\\\\.\\DISPLAY2", "Intel Iris Xe Graphics", False, 2, "Example 27", "HDMI")
+
+
+class _FakePower:
+    """Windows' power mode and charger for the engine: nothing on this PC is touched."""
+    def __init__(self):
+        self.mode, self.state, self.sets = _BAL, _pm.Power(True, False, 87), []
+
+    def get(self):
+        return self.mode
+
+    def put(self, guid):
+        self.mode = guid
+        self.sets.append(guid)
+
+    def power(self):
+        return self.state
+
+
+_fp = _FakePower()
+_real_power = _pm.power
+_pm.power = _fp.power
+engine.playmode = _pm.PlayMode(get=_fp.get, put=_fp.put, power=_fp.power, fast=lambda: False,
+                               path=Path(os.environ["APPDATA"]) / "playmode-test.json")
+engine.battery = _pm.BatteryWatch()
+engine.power = _fp.state
+pt = game.power
+for w, h in ((1280, 800), (900, 620)):
+    win.resize(w, h); win.navigate("game:valorant"); game.show_tab("power")
+    pt.set_demo(_fp.state, _pm.screens([_panel, _ext], _gpus, _panel.device), _BAL, False); pump(0.3)
+    check(game.tabs.tabText(game.tabs.currentIndex()) == "Power" and pt.isVisible(),
+          f"the VALORANT page has a Power tab ({w} px)")
+    bar = game.tabs.tabBar()
+    check(bar.count() == 8 and bar.tabRect(7).right() <= game.tabs.width(), f"all eight tabs still fit at {w} px")
+    check(pt.width() <= game.tabs.width() and all(r.isVisible() and r.width() <= pt.width() for r in pt.rows),
+          f"both screen rows fit at {w} px")
+check(pt.state.text() == "Ready — turns on in game" and pt.source.text() == "Plugged in · battery 87%",
+      "plugged in on Balanced: ready, with the charger and battery level")
+check("Balanced" in pt.mode_line.text() and "Best performance" in pt.mode_line.text(),
+      "the tab says which mode it raises from and to")
+check(pt.toggle.isChecked() and pt.warn_toggle.isChecked() and pt.limit_value.text() == "Off"
+      and pt.warn_row.isVisible() and pt.limit_row.isVisible(), "both switches on by default; VALORANT's own limit shown")
+check(len(pt.rows) == 2 and pt.rows[0].pick is None and pt.rows[1].pick is not None
+      and "fastest there" in pt.screens_summary.text(), "the screen wired to the card offers Play on this screen")
+_before_display = engine.gs("valorant").get("display", "primary")
+pt.rows[1].pick.click(); pump(0.1)
+check(engine.gs("valorant").get("display") == _ext.device, "Play on this screen picks that screen for VALORANT")
+engine.gs("valorant")["display"] = _before_display
+engine.save()
+game.refresh(); pump(0.05)
+check(game.tabs.tabIcon(game.TAB_KEYS.index("power")).isNull(), "plugged in: no warning icon on the tab")
+
+_fp.state = _pm.Power(True, True, 54, 80)
+engine.power = _fp.state
+pt.set_demo(_fp.state, _pm.screens([_panel, _ext_slow], _gpus, _ext_slow.device), _BAL, True)
+game.refresh(); pump(0.1)
+check(pt.state.text() == "Plug in to play" and pt.state.property("badge") == "warning"
+      and pt.source.text() == "On battery · 54% · about 1 h 20 min left", "on battery: the tab says plug in")
+check(pt.limit_value.text().startswith("On") and pt.needs_attention(), "VALORANT's battery cap is shown as on")
+check(pt.rows[1].note.level == "warn" and "isn't connected to your graphics card" in pt.screens_summary.text(),
+      "a screen through the built-in chip is a warning")
+check(not game.tabs.tabIcon(game.TAB_KEYS.index("power")).isNull(), "on battery: warning icon on the Power tab")
+_bc = [c for c in engine.checks("valorant") if c.key == "battery"]
+check(len(_bc) == 1 and _bc[0].needs_player and _bc[0].headline == "Running on battery (54%)",
+      "on battery: the VALORANT page lists it before Play")
+_fp.state = _pm.Power(True, False, 60)
+engine.power = _fp.state
+check(not [c for c in engine.checks("valorant") if c.key == "battery"], "plugged in: no battery line at all")
+
+pt.set_demo(_pm.Power(False), _pm.screens([_ext_slow], _gpus, _ext_slow.device, laptop=False), _BAL, None); pump(0.1)
+check(pt.source.text().startswith("Desktop PC") and not pt.warn_row.isVisible() and not pt.limit_row.isVisible(),
+      "desktop PC: no battery rows")
+check("motherboard" in pt.rows[0].headline.text() and "Windows saves" in pt.intro.text(),
+      "desktop PC with the monitor in the motherboard port is told so")
+pt.set_demo(_pm.Power(False), [], _BAL, None); pump(0.1)
+check(not pt.screens_card.isVisible(), "one graphics card: no screens card")
+pt.set_demo(_pm.Power(True, False, 87), [], _pm.BEST, None); pump(0.1)
+check(pt.state.text() == "Already full power", "already on Best performance: said, nothing to raise")
+pt.set_demo(_pm.Power(True, False, 87), [], "", None); pump(0.1)
+check(pt.state.text() == "Not needed here", "Windows without the slider: said")
+
+# the engine: raised when VALORANT runs, back when it closes, battery sentences through the normal messages
+_msgs = []
+engine.message.connect(lambda level, text: _msgs.append((level, text)))
+pt._demo = None
+_fp.state = _pm.Power(True, False, 87)
+engine.running["valorant"] = True
+engine._tick_power(force=True); pump(0.05)
+check(_fp.mode == _pm.BEST and engine.play_mode_active(), "VALORANT running: the engine raises the power mode")
+check(any("Play Mode" in t and "Balanced" in t for _, t in _msgs) and settings.app.get("play_mode_seen"),
+      "the first time it says what it did")
+win._refresh_footer()
+check("FULL POWER ON" in win.footer_state.text(), "the footer shows FULL POWER ON")
+_n = len(_msgs)
+_fp.state = _pm.Power(True, True, 86, 90)
+engine._tick_power(force=True); pump(0.05)
+check(any(l == "warning" and "Charger unplugged (86%)" in t for l, t in _msgs[_n:]), "charger pulled mid-game: warned")
+check([c.key for c in engine.checks("valorant")].count("battery") == 1 and engine.pc.on_battery,
+      "…and the pages know it at once")
+settings.app["battery_warnings"] = False
+_n = len(_msgs)
+_fp.state = _pm.Power(True, True, 15, 10)
+engine._tick_power(force=True)
+check(not _msgs[_n:], "battery warnings switched off: silence")
+settings.app["battery_warnings"] = True
+engine.running["valorant"] = False
+engine._tick_power(force=True)
+check(engine.playmode.active and _fp.mode == _pm.BEST, "closed on battery: waits for the charger")
+_fp.state = _pm.Power(True, False, 16)
+engine._tick_power(force=True); pump(0.05)
+check(_fp.mode == _BAL and not engine.playmode.active, "charger back: the player's Balanced mode returns")
+win._refresh_footer()
+check("FULL POWER ON" not in win.footer_state.text(), "the footer note is gone")
+_sets = len(_fp.sets)
+game.show_tab("power"); pt.toggle.click(); pump(0.1)
+check(settings.app["play_mode"] is False, "the switch on the tab turns Play Mode off")
+engine.running["valorant"] = True
+engine._tick_power(force=True)
+check(len(_fp.sets) == _sets and _fp.mode == _BAL, "switched off: VALORANT starts and nothing is raised")
+engine.set_play_mode(True)
+check(_fp.mode == _pm.BEST, "switched on while VALORANT runs: raised at once")
+engine.shutdown()
+check(_fp.mode == _BAL, "quitting TrueStretch while VALORANT runs puts the power mode back")
+engine.running["valorant"] = False
+engine.battery.reset()
+_pm.power = _real_power
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

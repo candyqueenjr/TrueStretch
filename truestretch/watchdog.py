@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from . import display, displayconfig, gamecolor
+from . import display, displayconfig, gamecolor, playmode
 from .display import Mode
 from .paths import STATE_FILE, atomic_write_text, log
 from .system import launch_command, running_processes
@@ -66,6 +66,11 @@ def run(pid):
             log.info("Watchdog: Game Color put back")
     except Exception:
         log.exception("Watchdog couldn't put the colour back")
+    try:
+        if playmode.restore_saved(only_owner=pid):      # nor does the raised power mode
+            log.info("Watchdog: power mode put back")
+    except Exception:
+        log.exception("Watchdog couldn't put the power mode back")
     while True:
         state = _read_state()
         if not state.get("stretched"):

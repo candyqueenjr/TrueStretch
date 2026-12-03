@@ -949,13 +949,14 @@ class Optimizer:
                     undo[item.id] = self._entry(item, item._snapshot() if item._snapshot else None, admin=True)
             try:
                 code = run_elevated([c for i in admin for c in i._admin_cmds], hwnd)
-                if code == 0:
+                done = code in (0, 3010)            # 3010 = done, restart needed (the same rule as undo)
+                if done:
                     for item in admin:
-                        if item.restart:
+                        if item.restart or code == 3010:
                             undo[item.id]["restart"] = True
                 self._save_undo(undo)
                 for item in admin:
-                    results.append((item, code == 0, "" if code == 0 else f"exit code {code}"))
+                    results.append((item, done, "" if done else f"exit code {code}"))
             except (PermissionError, OSError) as exc:
                 for item in admin:
                     results.append((item, False, str(exc)))

@@ -425,6 +425,8 @@ class MainWindow(QMainWindow):
         self.footer_desktop.setText(f"{dot(p['info'])}&nbsp; DESKTOP {current}" if current else "")
         st = self.engine.state
         color = f"{dot(p['success'])}&nbsp; GAME COLOR ON &nbsp;&nbsp;&nbsp; " if self.engine.color_active() else ""
+        if self.engine.play_mode_active():
+            color += f"{dot(p['success'])}&nbsp; FULL POWER ON &nbsp;&nbsp;&nbsp; "
         self.footer_state.setText(color + (f"{dot(p['accent'])}&nbsp; STRETCHED" if st.stretched
                                            else f"{dot(p['faint'])}&nbsp; NATIVE"))
         self._refresh_top()

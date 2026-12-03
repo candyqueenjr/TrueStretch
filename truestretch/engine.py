@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from . import display, displayconfig, gamecolor, hotkeys, monitors, pcinfo
+from . import display, displayconfig, gamecolor, hotkeys, monitors, pcinfo, playmode
 from .backups import BackupManager
 from .display import DisplayError, Mode
 from .games import GAMES
@@ -89,6 +89,10 @@ class Engine(QObject):
                 log.info("Game Color left on by a crash was put back")
         except Exception:
             log.exception("Game Color recovery failed")
+        self.playmode = playmode.PlayMode()     # full power only while the game runs (playmode.py)
+        self.battery = playmode.BatteryWatch()
+        self.power = playmode.power()       # the power source, read again every couple of seconds
+        self._power_tick = 0.0
         self._migrate_settings()
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
@@ -259,7 +263,7 @@ class Engine(QObject):
                   "Play stretched turns them off (admin prompt)" if self.monitor_drivers_on(gid)
                   else "VALORANT can't read the 16:9 shape", problem="Monitor drivers still on", auto=True),
             self._scaling_check(gid),
-        ] + self._vanguard_check(info)
+        ] + self._vanguard_check(info) + self._battery_check()
 
     def _vanguard_check(self, info):
         pc = self.pc
@@ -790,6 +794,7 @@ class Engine(QObject):
             self._poll()
             self._retry_revert()
             self._tick_color()
+            self._tick_power()
             self._watch_installs()
         except Exception as exc:
             key = f"{type(exc).__name__}: {exc}"
@@ -896,6 +901,72 @@ class Engine(QObject):
             self.notify("warning", f"Game Color is off for now: {error}")
         if was != bool(self.color.applied):
             self.changed.emit()
+
+    # ---- Laptop Play Mode ---------------------------------------------------
+
+    POWER_GAME = "valorant"
+    POWER_TICK_S = 2.0
+
+    def play_mode_on(self):
+        return bool(self.settings.app.get("play_mode", True))
+
+    def set_play_mode(self, on):
+        self.settings.app["play_mode"] = bool(on)
+        self.settings.save()
+        self.playmode.failed = None             # the player changed something: try again
+        self._tick_power(force=True)
+        self.changed.emit()
+
+    def play_mode_active(self):
+        """Windows' power mode is raised for the game right now."""
+        return self.playmode.active and bool(self.running.get(self.POWER_GAME))
+
+    def _tick_power(self, force=False):
+        """Every two seconds: follow the charger (the pages show it, the game page warns before Play), raise or
+        put back the power mode, and say the few battery things worth saying while the game runs."""
+        now = time.monotonic()
+        if not force and now - self._power_tick < self.POWER_TICK_S:
+            return
+        self._power_tick = now
+        gid = self.POWER_GAME
+        running = bool(self.running.get(gid))
+        before, p = self.power, playmode.power()
+        self.power = p
+        changed = (p.laptop, p.on_battery) != (before.laptop, before.on_battery)
+        pc = getattr(self, "pc", None)
+        if pc is not None and p.laptop:
+            pc.on_battery, pc.battery_percent = p.on_battery, p.percent
+        want = running and self.play_mode_on()
+        if want or self.playmode.active:
+            event = self.playmode.tick(want)
+            if event == "raised":
+                changed = True
+                if not self.settings.app.get("play_mode_seen"):
+                    self.settings.app["play_mode_seen"] = True
+                    self.settings.save()
+                    self.notify("info", "Play Mode: Windows is on Best performance while VALORANT runs and goes "
+                                        f"back to {playmode.mode_name(self.playmode.previous)} when you close it.")
+            elif event == "restored":
+                changed = True
+            elif event == "failed":
+                changed = True
+                self.notify("warning", f"Play Mode couldn't raise Windows' power mode ({self.playmode.failed}). "
+                                       "Everything else works as usual.")
+        for level, text in self.battery.events(p, running, self.games[gid].name if gid in self.games else "The game"):
+            if self.settings.app.get("battery_warnings", True):
+                self.notify(level, text)
+        if changed:
+            self.changed.emit()
+
+    def _battery_check(self):
+        """On battery is the one thing Play stretched can't fix: say it before the match, not after."""
+        p = self.power
+        if not (p.laptop and p.on_battery):
+            return []
+        pct = f" ({p.percent}%)" if p.percent is not None else ""
+        return [Check("battery", "Charger plugged in", None,
+                      "On battery your laptop holds back its processor and graphics card — plug in for full FPS",
+                      problem=f"Running on battery{pct}")]
 
     def _retry_revert(self):
         """A switch back that failed earlier is retried every few seconds - but never in the middle of a match."""
@@ -1071,6 +1142,11 @@ class Engine(QObject):
             self.color.off()                      # never leave the colour boost on after quitting
         except Exception:
             log.exception("Game Color off at exit failed")
+        try:
+            if self.playmode.active:
+                self.playmode.tick(False)         # the power mode goes back with TrueStretch, not at the next start
+        except Exception:
+            log.exception("Play Mode off at exit failed")
         gid = self.state.data.get("game")
         if not self.state.stretched or gid not in self.games:
             return

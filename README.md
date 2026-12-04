@@ -9,7 +9,7 @@
 [![Windows](https://img.shields.io/badge/WINDOWS-10%20%2F%2011-34495c?style=flat-square&labelColor=0f1923)](#requirements)
 [![Free](https://img.shields.io/badge/PRICE-FREE-34495c?style=flat-square&labelColor=0f1923)](#faq)
 
-**[DOWNLOAD TRUESTRETCH.EXE](https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe)** &nbsp;/&nbsp; [WEBSITE](https://candyqueenjr.github.io/TrueStretch/) &nbsp;/&nbsp; [CHANGELOG](CHANGELOG.md) &nbsp;/&nbsp; [REPORT A PROBLEM](https://github.com/candyqueenjr/TrueStretch/issues/new/choose)
+**[DOWNLOAD TRUESTRETCH.EXE](https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe)** &nbsp;/&nbsp; [WEBSITE & VALORANT TRUE STRETCHED GUIDE](https://candyqueenjr.github.io/TrueStretch/) &nbsp;/&nbsp; [CHANGELOG](CHANGELOG.md) &nbsp;/&nbsp; [REPORT A PROBLEM](https://github.com/candyqueenjr/TrueStretch/issues/new/choose)
 
 <sub>Free and open source. If TrueStretch helps you, press <b>⭐ Star</b> at the top of this page — it helps other players find it.</sub>
 
@@ -188,8 +188,9 @@ source or contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). Third-party compon
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org).
+Code signing has been applied for with [SignPath Foundation](https://signpath.org) (free code signing for open source,
+provided by [SignPath.io](https://about.signpath.io)). Until it's approved, releases are **not signed yet** — check every
+download with its SHA-256 checksum. Once approved, this policy applies:
 
 - Committers and reviewers: [candyqueenjr](https://github.com/candyqueenjr)
 - Approvers: [candyqueenjr](https://github.com/candyqueenjr)

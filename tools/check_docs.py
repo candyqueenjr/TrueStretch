@@ -100,10 +100,28 @@ def main():
         for item in data if isinstance(data, list) else data.get("@graph", [data]):
             if isinstance(item, dict) and item.get("@type") == "FAQPage":
                 faq_questions = len(item.get("mainEntity", []))
-    visible = len(re.findall(r"<details[ >]", html))
+    visible = len(re.findall(r'<div class="qa"', html)) or len(re.findall(r"<details[ >]", html))
     if faq_questions is not None and visible and faq_questions != visible:
         problems.append(f"docs/index.html: the FAQ shows {visible} questions but its structured data has "
                         f"{faq_questions}")
+
+    # ---- the version the website, its structured data and llms.txt state (search and AI engines read these) ---------
+    if version:
+        if f'"softwareVersion": "{version}"' not in html:
+            problems.append(f"docs/index.html: structured data softwareVersion isn't {version}")
+        if f"Version {version}" not in html:
+            problems.append(f"docs/index.html: the 'What is TrueStretch?' block doesn't say Version {version}")
+        llms = ROOT / "docs" / "llms.txt"
+        if llms.is_file() and f"Latest version: {version}" not in llms.read_text(encoding="utf-8"):
+            problems.append(f"docs/llms.txt: 'Latest version: {version}' missing")
+    for page in sorted((ROOT / "docs").glob("*/index.html")):
+        rel = page.relative_to(ROOT).as_posix()
+        url = f"https://candyqueenjr.github.io/TrueStretch/{page.parent.name}/"
+        if url not in read("docs/sitemap.xml"):
+            problems.append(f"docs/sitemap.xml doesn't list {url}")
+        for old, new in STALE.items():
+            if old.lower() in page.read_text(encoding="utf-8").lower():
+                problems.append(f"{rel}: mentions '{old}' — now: {new}")
 
     # ---- sitemap date ----------------------------------------------------------------------------------------------
     lastmod = re.search(r"<lastmod>(\d{4}-\d\d-\d\d)</lastmod>", read("docs/sitemap.xml"))

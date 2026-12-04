@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>True Stretched in VALORANT (2026): Setup &amp; Black Bars Fix</title>
+<meta name="description" content="True stretched in VALORANT step by step for NVIDIA, AMD and Intel: best resolutions for 1080p and 1440p and how to fix black bars. Updated Dec 2026.">
+<link rel="canonical" href="https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/">
+<meta property="og:title" content="How to Get True Stretched Resolution in VALORANT (2026)">
+<meta property="og:description" content="Step by step for NVIDIA, AMD and Intel, the best stretched resolutions, and how to fix black bars.">
+<meta property="og:url" content="https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://candyqueenjr.github.io/TrueStretch/assets/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f1923">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "How to Get True Stretched Resolution in VALORANT (2026)",
+      "description": "True stretched in VALORANT step by step for NVIDIA, AMD and Intel, the best stretched resolutions for 1080p and 1440p screens, and how to fix black bars.",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "author": {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"},
+      "publisher": {"@type": "Person", "name": "candyqueenjr"},
+      "mainEntityOfPage": "https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/",
+      "about": [{"@type": "VideoGame", "name": "VALORANT"}],
+      "image": "https://candyqueenjr.github.io/TrueStretch/assets/banner.png",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "TrueStretch", "item": "https://candyqueenjr.github.io/TrueStretch/"},
+        {"@type": "ListItem", "position": 2, "name": "VALORANT true stretched guide", "item": "https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/"}
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "What is true stretched resolution in VALORANT?",
+         "acceptedAnswer": {"@type": "Answer", "text": "VALORANT renders at a narrower resolution such as 1440 × 1080 and the graphics driver stretches that picture across your whole 16:9 screen. Players and heads look wider, and there are no black bars. VALORANT has no built-in option for it, which is why it needs a custom resolution, full-screen GPU scaling and the right game settings."}},
+        {"@type": "Question", "name": "What is the best stretched resolution for VALORANT?",
+         "acceptedAnswer": {"@type": "Answer", "text": "On a 1920 × 1080 screen most players use 1440 × 1080 (classic 4:3, players 1.33× wider). 1280 × 1080 (1.5× wider) is stronger, 1568 × 1080 is lighter. Keep your screen's own height (1080 on a 1080p screen, 1440 on a 1440p screen) so the picture stays sharp; on 1440p, 4:3 is 1920 × 1440."}},
+        {"@type": "Question", "name": "Why do I get black bars with stretched res in VALORANT?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Black bars at the left and right mean the graphics driver keeps the 16:9 shape: set GPU scaling to Full-screen (NVIDIA), Full panel (AMD) or Stretch (Intel). Black bars at the top and bottom in a match mean VALORANT letterboxed itself: the game must be on Windowed fullscreen with Fill, and the desktop should switch to the stretched size only after the map has loaded."}},
+        {"@type": "Question", "name": "Can you get banned for true stretched in VALORANT?",
+         "acceptedAnswer": {"@type": "Answer", "text": "True stretched only changes Windows, graphics-driver and VALORANT settings that you can also change by hand; it doesn't touch game memory or the anti-cheat. Riot doesn't officially support it and hasn't published a rule about it, so nobody can promise anything on Riot's behalf — use it at your own risk."}},
+        {"@type": "Question", "name": "Does stretched resolution give more FPS in VALORANT?",
+         "acceptedAnswer": {"@type": "Answer", "text": "A little, when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the processor limits the FPS, which is common in VALORANT, the difference is small."}}
+      ]
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/logo.png" alt="" width="30" height="30">TrueStretch</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="../#features">Features</a><a href="../#optimize">Optimize Max</a><a href="../#faq">FAQ</a><a href="./" aria-current="page">Guide</a>
+      <a href="https://github.com/candyqueenjr/TrueStretch">GitHub</a>
+    </nav>
+    <a class="btn btn-red btn-sm" href="https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"><span class="face">Download</span></a>
+  </div>
+</header>
+
+<main id="main" class="guide">
+  <div class="wrap">
+    <article>
+      <p class="label"><span class="sq"></span>// Guide · VALORANT</p>
+      <h1>How to get true stretched resolution in VALORANT (2026)</h1>
+      <p class="updated">Updated 4 December 2026 · for VALORANT 13.11 · by <a href="https://github.com/candyqueenjr">candyqueenjr</a></p>
+
+      <p class="tldr"><b>Short answer:</b> create a narrower custom resolution (1440 × 1080 on a 1080p screen) in your
+      NVIDIA, AMD or Intel driver, set GPU scaling to full screen, put VALORANT on <b>Windowed fullscreen</b> with
+      <b>Fill</b>, and switch the desktop to the stretched size <b>after the match has loaded</b>. Or let
+      <a href="../">TrueStretch</a> do all of it in one click — free and open source.</p>
+
+      <h2 id="what">What true stretched is</h2>
+      <p>VALORANT renders at a narrower resolution and the graphics driver stretches the picture across your whole 16:9
+      screen: players, heads and hitboxes look wider, and there are <b>no black bars</b>. VALORANT has no built-in
+      option for it. Picking 1440 × 1080 in the game's own menu only gives black bars at the sides or a squeezed
+      picture — that's "fake stretched".</p>
+
+      <h2 id="resolutions">Best stretched resolutions for VALORANT</h2>
+      <p>Keep your screen's own height so the picture stays sharp. Narrower means wider players.</p>
+      <table class="res">
+        <caption>Stretched resolutions that keep the screen's height</caption>
+        <thead><tr><th scope="col">Level</th><th scope="col">Players look</th><th scope="col">1080p screen</th><th scope="col">1440p screen</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Light</th><td>1.23× wider</td><td>1568 × 1080</td><td>2088 × 1440</td></tr>
+          <tr><th scope="row">Classic 4:3 (most popular)</th><td>1.33× wider</td><td>1440 × 1080</td><td>1920 × 1440</td></tr>
+          <tr><th scope="row">Strong</th><td>1.50× wider</td><td>1280 × 1080</td><td>1704 × 1440</td></tr>
+          <tr><th scope="row">Extreme</th><td>1.78× wider</td><td>1080 × 1080</td><td>1440 × 1440</td></tr>
+        </tbody>
+      </table>
+      <p>1280 × 960 and 1024 × 768 also work, but they're lower than your screen and look softer.</p>
+
+      <h2 id="one-click">The one-click way: TrueStretch</h2>
+      <ol>
+        <li><a href="https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe">Download TrueStretch.exe</a> (one 24 MB file, nothing to install).</li>
+        <li>Open it. The tour checks your game, screens and graphics card.</li>
+        <li>Pick a stretch level.</li>
+        <li>Press <b>Play stretched</b>. Windows asks once for permission (to turn the monitor drivers off, so VALORANT
+        can't read your screen's real shape). Load into the Range or a match — it stretches by itself and goes back to
+        normal in menus.</li>
+      </ol>
+      <p>It adds the resolution to your driver, sets full-screen scaling, writes the game settings for every account and
+      switches at the right moment. Everything can be undone with one button.</p>
+
+      <h2 id="manual">The manual way, step by step</h2>
+      <h3>1. Create the custom resolution</h3>
+      <ul>
+        <li><b>NVIDIA:</b> NVIDIA Control Panel › Display › Change resolution › Customize… › tick “Enable resolutions not
+        exposed by the display” › Create Custom Resolution › 1440 × 1080, your refresh rate › Test › keep it.</li>
+        <li><b>AMD:</b> AMD Software: Adrenalin › Settings › Display › Custom Resolutions › Create New › 1440 × 1080 ›
+        Create.</li>
+        <li><b>Intel:</b> Intel Graphics Command Center › Display › General › Custom resolution (+) › 1440 × 1080 › save.</li>
+      </ul>
+      <h3>2. Stretch it to the full screen (no black bars at the sides)</h3>
+      <ul>
+        <li><b>NVIDIA:</b> Display › Adjust desktop size and position › Scaling mode: <b>Full-screen</b>, Perform scaling
+        on: <b>GPU</b>, tick “Override the scaling mode set by games and programs”.</li>
+        <li><b>AMD:</b> Display › GPU Scaling: <b>On</b>, Scaling Mode: <b>Full Panel</b>.</li>
+        <li><b>Intel:</b> Display › General › Scale: <b>Stretch</b>.</li>
+        <li><b>Laptops:</b> the built-in screen usually runs on the Intel chip and external monitors on NVIDIA/AMD —
+        use the panel of the chip your screen is connected to.</li>
+      </ul>
+      <h3>3. Set VALORANT up</h3>
+      <p>Close VALORANT. Open the settings file of your account:
+      <code>%LOCALAPPDATA%\VALORANT\Saved\Config\&lt;your account&gt;\Windows\GameUserSettings.ini</code> and in the
+      <code>[/Script/ShooterGame.ShooterGameUserSettings]</code> section set <code>bShouldLetterbox=False</code>,
+      <code>bLastConfirmedShouldLetterbox=False</code>, your native size in <code>ResolutionSizeX</code> /
+      <code>ResolutionSizeY</code>, and Windowed fullscreen (<code>FullscreenMode=1</code>). In the game, Display Mode must
+      be <b>Windowed fullscreen</b> and Aspect Ratio Method <b>Fill</b>.</p>
+      <h3>4. Switch at the right moment</h3>
+      <p>VALORANT reads your screen's shape when it starts and when agent select loads. Start the game at your normal
+      resolution, then switch Windows to 1440 × 1080 <b>once the match map has loaded</b> (and back before the next agent
+      select). Switch too early and you get black bars at the top and bottom or a normal-looking picture.
+      Some players also disable the monitor in Device Manager so the game can't read the 16:9 shape.</p>
+
+      <h2 id="black-bars">Black bars with stretched res: causes and fixes</h2>
+      <ul>
+        <li><b>Black bars left and right:</b> the driver keeps the aspect ratio. Set scaling to Full-screen / Full Panel /
+        Stretch (step 2) and make sure scaling is done on the GPU.</li>
+        <li><b>Black bars top and bottom in a match:</b> VALORANT letterboxed itself — the desktop was stretched before
+        the map loaded, or the game read the monitor's real shape. Switch back to native and stretch again once the
+        round has started.</li>
+        <li><b>Black bars only on the loading screen:</b> normal; the stretch starts when the map has loaded.</li>
+        <li><b>Fill is greyed out:</b> the game isn't on Windowed fullscreen, or the settings file is locked or broken —
+        delete it (back it up first) and let the game make a fresh one.</li>
+        <li><b>Picture fills the screen but players look normal:</b> VALORANT locked itself to the stretched size at
+        agent select. Restart the game at your native resolution.</li>
+      </ul>
+
+      <h2 id="faq">FAQ</h2>
+      <h3>Can you get banned for true stretched in VALORANT?</h3>
+      <p>True stretched only changes Windows, driver and VALORANT settings you can change by hand; it doesn't touch game
+      memory or the anti-cheat. Riot doesn't officially support it and hasn't published a rule about it, so nobody can
+      promise anything on Riot's behalf — use it at your own risk.</p>
+      <h3>Does stretched resolution give more FPS?</h3>
+      <p>A little when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the
+      processor limits the FPS — common in VALORANT — the difference is small. For real FPS gains see
+      <a href="../#optimize">Optimize Max</a>.</p>
+      <h3>Does it work with VALORANT's TPM and Secure Boot rule?</h3>
+      <p>Yes — true stretched has nothing to do with it. VALORANT on Windows 11 needs TPM 2.0 and Secure Boot switched on
+      either way; TrueStretch (Performance › My PC) tells you if one is off.</p>
+
+      <p style="margin-top:40px"><a class="btn btn-red" href="https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"><span class="face">Download TrueStretch — free</span></a></p>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="legal">TrueStretch is free and open source under the GNU GPL v3, made by <a href="https://github.com/candyqueenjr">candyqueenjr</a>. <a href="../">Home</a> · <a href="https://github.com/candyqueenjr/TrueStretch">Source code</a> · <a href="https://github.com/candyqueenjr/TrueStretch/blob/main/PRIVACY.md">Privacy</a></p>
+    <p class="legal">TrueStretch isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, VALORANT, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,124 @@
+"""Before every release: are GitHub's texts and the website in step with the app?
+
+  python tools/check_docs.py        prints OK (exit 0) or every problem found (exit 1)
+
+Checks
+- the version is the same in truestretch/__init__.py and tools/version_info.txt, and has release notes (with the
+  "SHA-256  {SHA}" line the release workflow fills in) and a CHANGELOG entry;
+- README.md, the website, PRIVACY.md and the current release notes don't send players to places or names that no
+  longer exist (the app was reorganised in 3.0: VALORANT › Stretch / Game setup / Advanced, Performance › Optimize /
+  Matches / Servers / My PC, Settings);
+- every screenshot the README and the website show exists;
+- the website's structured data (JSON-LD) is valid JSON and its FAQ has as many questions as the visible FAQ;
+- docs/sitemap.xml's lastmod isn't older than the newest release.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Old places and names -> where they are now. Add to this list whenever something moves or is renamed.
+STALE = {
+    "VALORANT page › Servers": "Performance › Servers",
+    "VALORANT page → Servers": "Performance › Servers",
+    "VALORANT page › Power": "VALORANT › Game setup",
+    "VALORANT page › Aim": "VALORANT › Game setup",
+    "VALORANT page › Color": "VALORANT › Game setup",
+    "Servers tab": "Performance › Servers",
+    "Power tab": "VALORANT › Game setup",
+    "Aim tab": "VALORANT › Game setup",
+    "Color tab": "VALORANT › Game setup",
+    "Accounts tab": "VALORANT › Advanced",
+    "Launch & tweaks tab": "VALORANT › Advanced",
+    "Diagnostics tab": "the Technical report button in Optimize Max",
+    "Matches page": "Performance › Matches",
+    "My PC page": "Performance › My PC",
+    "the Home page": "the VALORANT page",
+    "Display mode in game": "(removed in 3.0: Windowed fullscreen is always used)",
+    "The only network request": "the two requests listed in PRIVACY.md",
+    "only network request": "the two requests listed in PRIVACY.md",
+}
+DOCS = ["README.md", "PRIVACY.md", "docs/index.html"]
+
+
+def read(rel):
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def main():
+    problems = []
+
+    # ---- version everywhere ----------------------------------------------------------------------------------
+    m = re.search(r'VERSION = "([^"]+)"', read("truestretch/__init__.py"))
+    version = m.group(1) if m else None
+    if not version:
+        problems.append("truestretch/__init__.py: no VERSION")
+    else:
+        vi = read("tools/version_info.txt")
+        nums = tuple(int(x) for x in version.split("."))
+        if f"filevers=({nums[0]}, {nums[1]}, {nums[2]}, 0)" not in vi or f"'{version}'" not in vi:
+            problems.append(f"tools/version_info.txt doesn't say {version} everywhere")
+        notes = ROOT / "release-notes" / f"{version}.md"
+        if not notes.is_file():
+            problems.append(f"release-notes/{version}.md is missing")
+        else:
+            text = notes.read_text(encoding="utf-8")
+            if "SHA-256  {SHA}" not in text:
+                problems.append(f"release-notes/{version}.md: the 'SHA-256  {{SHA}}' line is missing")
+            if not text.startswith(f"## TrueStretch {version}"):
+                problems.append(f"release-notes/{version}.md must start with '## TrueStretch {version} — …'")
+            DOCS.append(f"release-notes/{version}.md")
+        if f"## [{version}]" not in read("CHANGELOG.md"):
+            problems.append(f"CHANGELOG.md has no '## [{version}]' entry")
+
+    # ---- old places and names -----------------------------------------------------------------------------------
+    for rel in DOCS:
+        text = read(rel)
+        for old, new in STALE.items():
+            if old.lower() in text.lower():
+                problems.append(f"{rel}: mentions '{old}' — now: {new}")
+
+    # ---- screenshots exist ----------------------------------------------------------------------------------------
+    for rel, base in (("README.md", ROOT), ("docs/index.html", ROOT / "docs")):
+        for img in sorted(set(re.findall(r'(?:src|data-full)="((?:docs/)?assets/[^"]+\.(?:png|jpg|svg|webp))"',
+                                         read(rel)))):
+            if not (base / img).is_file():
+                problems.append(f"{rel}: picture {img} doesn't exist")
+
+    # ---- website structured data ------------------------------------------------------------------------------------
+    html = read("docs/index.html")
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    faq_questions = None
+    for raw in blocks:
+        try:
+            data = json.loads(raw)
+        except ValueError as exc:
+            problems.append(f"docs/index.html: JSON-LD isn't valid JSON ({exc})")
+            continue
+        for item in data if isinstance(data, list) else data.get("@graph", [data]):
+            if isinstance(item, dict) and item.get("@type") == "FAQPage":
+                faq_questions = len(item.get("mainEntity", []))
+    visible = len(re.findall(r"<details[ >]", html))
+    if faq_questions is not None and visible and faq_questions != visible:
+        problems.append(f"docs/index.html: the FAQ shows {visible} questions but its structured data has "
+                        f"{faq_questions}")
+
+    # ---- sitemap date ----------------------------------------------------------------------------------------------
+    lastmod = re.search(r"<lastmod>(\d{4}-\d\d-\d\d)</lastmod>", read("docs/sitemap.xml"))
+    newest = re.search(r"^## \[[^\]]+\] — (\d{4}-\d\d-\d\d)", read("CHANGELOG.md"), re.M)
+    if lastmod and newest and lastmod.group(1) < newest.group(1):
+        problems.append(f"docs/sitemap.xml: lastmod {lastmod.group(1)} is older than the newest release "
+                        f"({newest.group(1)})")
+
+    if problems:
+        print("\n".join("PROBLEM  " + p for p in problems))
+        print(f"\n{len(problems)} problem(s) — fix them before releasing")
+        return 1
+    print(f"OK — GitHub texts and the website match TrueStretch {version}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

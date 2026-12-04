@@ -20,7 +20,8 @@ APP_DEFAULTS = {
     "onboarded": False,
     "auto_update": True,              # ask GitHub for a newer version at start and every few hours
     "quiet_update": True,             # install it by itself while TrueStretch is in the tray and no game runs
-    "match_reports": True,            # a short "how the match ran" note after every match
+    "match_reports": True,
+    "riot_status": True,              # Servers: ask Riot's public status feed for the player's region            # a short "how the match ran" note after every match
     "play_mode": True,                # Windows power mode on Best performance only while VALORANT runs (playmode.py)
     "battery_warnings": True,         # say it when the charger comes out or the battery runs low mid-game
     "hotkeys": "auto",                # auto | ctrl+alt | ctrl+alt+shift | ctrl+shift (see hotkeys.py)

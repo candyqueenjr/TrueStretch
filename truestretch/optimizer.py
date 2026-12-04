@@ -153,8 +153,8 @@ def run_fallback(fb):
         if fb.get("after") == "mouse":
             _mouse_apply_registry()
     elif kind == "power":
-        from . import powerplan
-        powerplan.write_ac(fb["sub"], fb["setting"], int(fb["value"]))
+        from .optimizer_more import _power_restore
+        _power_restore(fb["sub"], fb["setting"], fb["value"])
     elif kind == "overlay":
         _overlay_set(fb["value"])
     else:
@@ -266,10 +266,10 @@ def _power(pc, engine=None):
         # afterwards - counting it as "to do" here would contradict the Power tab.
         state = DONE
         name = f"{name} · Best while VALORANT runs"
-        note = ("Play Mode (VALORANT page › Power) switches to Best performance while VALORANT runs and back "
+        note = ("Play Mode (VALORANT › Game setup) switches to Best performance while VALORANT runs and back "
                 "when you close it. Turn Play Mode off there if you'd rather keep Best performance all the time.")
     elif not ok:
-        note += (" Prefer full power only while you play? Turn on Play Mode on the VALORANT page › Power — it "
+        note += (" Prefer full power only while you play? Turn on Play Mode under VALORANT › Game setup — it "
                  "switches by itself.")
     return Item("power", "Windows", "Power mode", why,
                 name, "Best performance", state, "More FPS", 3,

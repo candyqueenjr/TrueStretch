@@ -2,26 +2,35 @@
 
 TrueStretch runs entirely on your PC. It has no account, no analytics, no telemetry and no ads.
 
-## The only network request
+## Network requests
 
-TrueStretch checks for a newer version by asking GitHub's public API for the latest release of this repository
-(`https://api.github.com/repos/candyqueenjr/TrueStretch/releases/latest`). It does this when it starts and a few
-times a day while it runs. The request contains nothing about you or your PC beyond what any web request contains
-(your IP address, seen by GitHub — see [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
-When an update is available and you accept it, the new `TrueStretch.exe` is downloaded from GitHub and its SHA-256
-checksum is verified before it replaces the old one.
+TrueStretch makes only these requests, and none of them contains anything about you or your PC beyond what any web
+request contains (your IP address, seen by the server).
 
-You can turn the update check off in **Settings → General**.
+1. **Update check — GitHub.** TrueStretch asks GitHub's public API for the latest release of this repository
+   (`https://api.github.com/repos/candyqueenjr/TrueStretch/releases/latest`) when it starts and a few times a day
+   while it runs. When a newer version exists, the new `TrueStretch.exe` is downloaded from GitHub and its SHA-256
+   checksum is checked before it replaces the old one. By default this happens by itself while TrueStretch sits in
+   the tray and no game is running; if the new version doesn't start, the previous one is put back.
+   See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+   Turn it off in **Settings → Updates**.
+2. **Riot server status — Riot Games.** When you open **Performance → Servers**, TrueStretch reads Riot's public
+   VALORANT status feed for your region (for example
+   `https://valorant.secure.dyn.riotcdn.net/channels/public/x/status/eu.json`), at most every 10 minutes, to show
+   whether Riot reports a problem. The request contains only the region code. Turn it off in
+   **Settings → General → Riot server status**.
 
-Buttons such as *Report a problem* or *Get the latest driver* open a web page in your browser only when you click
-them.
+Buttons such as *Report a problem*, *Get VALORANT* or *Get the latest driver* open a web page in your browser only
+when you click them.
 
 ## What stays on your PC
 
-- Settings, backups and logs are stored in `%APPDATA%\TrueStretch`. The program itself unpacks into
-  `%LOCALAPPDATA%\TrueStretch\<version>`.
-- TrueStretch reads VALORANT's own settings files and log (`%LOCALAPPDATA%\VALORANT\Saved`) to set the resolution and
-  to know when a match has loaded. It never reads game memory and never sends any of it anywhere.
+- Settings, backups, logs and your match history are stored in `%APPDATA%\TrueStretch`. The program itself unpacks
+  into `%LOCALAPPDATA%\TrueStretch\<version>`.
+- TrueStretch reads VALORANT's own settings files and log (`%LOCALAPPDATA%\VALORANT\Saved`) to set the resolution, to
+  know when a match has loaded, and to show your match statistics, ping and account settings side by side. Account
+  IDs found in the log are never stored or shown in reports. It never reads game memory and never sends any of it
+  anywhere.
 
 ## Support file
 
@@ -32,4 +41,5 @@ removed. Nothing is uploaded: you decide whether to attach it to a bug report.
 ## Statement
 
 This program will not transfer any information to other networked systems unless specifically requested by the user
-or the person installing or operating it, except the anonymous update check described above, which can be turned off.
+or the person installing or operating it, except the anonymous update check and the Riot server status request
+described above, both of which can be turned off.

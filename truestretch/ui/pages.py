@@ -153,8 +153,12 @@ class SettingsPage(Page):
                                      "while the window is hidden.", "bell", lambda on: self._set("notifications", on))
         self.t_reports = self._toggle(behaviour, "Match report after every match",
                                       "A short note with your average FPS, slow frames and what held the FPS back. "
-                                      "Every match is also saved on the Matches page.", "chart",
+                                      "Every match is also saved under Performance › Matches.", "chart",
                                       lambda on: self._set("match_reports", on))
+        self.t_status = self._toggle(behaviour, "Riot server status",
+                                     "Performance › Servers asks Riot's public status feed for your region (only the "
+                                     "region code is sent). Off: no request to Riot at all.", "pulse",
+                                     lambda on: self._set("riot_status", on))
         self.content.addWidget(behaviour)
 
         keys = SettingsGroup("Hotkeys")
@@ -305,8 +309,9 @@ class SettingsPage(Page):
             self.t_update.setChecked(bool(app.get("auto_update", True)))
             self.t_quiet.setChecked(bool(app.get("quiet_update", True)))
             self.t_quiet.setEnabled(bool(app.get("auto_update", True)))     # nothing to install without the check
-        with quiet(self.t_reports):
+        with quiet(self.t_reports, self.t_status):
             self.t_reports.setChecked(bool(app.get("match_reports", True)))
+            self.t_status.setChecked(bool(app.get("riot_status", True)))
         with quiet(self.theme_seg, self.t_startup, self.t_minimized, self.t_tray, self.t_notify, self.t_confirm):
             self.theme_seg.set_value(app["theme"])
             self.t_startup.setChecked(startup_enabled())

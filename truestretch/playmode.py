@@ -167,6 +167,13 @@ class PlayMode:
     def __init__(self, get=overlay_get, put=overlay_set, power=power, fast=fast_plan, path=None):
         self._get, self._put, self._power, self._fast, self._path = get, put, power, fast, path
         self.saved = read_saved(path)       # {"ac": mode before, "owner": pid} while raised
+        if "ac" in self.saved and self.saved.get("owner") != os.getpid():
+            # Taken over from a copy that ended: this copy's guard process must be the one that puts it back.
+            self.saved["owner"] = os.getpid()
+            try:
+                _write_saved(self.saved, path)
+            except OSError as exc:
+                log.warning("Couldn't take over playmode.json: %s", exc)
         self.failed = None                  # why raising didn't work; cleared when the player flips the switch
         self.why_not = ""                   # why nothing needed raising ("already", "battery", "plan")
         self._warned = False

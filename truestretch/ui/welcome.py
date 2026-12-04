@@ -122,19 +122,12 @@ class WelcomeDialog(QDialog):
     def _build_pick(self):
         page, layout = _page()
         layout.addWidget(label("Pick your stretched resolution", "H1"))
-        layout.addWidget(label("1440 × 1080 is what most pros use. You can change this any time.", "Muted",
-                               wrap=True))
-        grid = ResponsiveGrid(min_width=170, max_cols=4, spacing=10)
+        self.pick_intro = label("", "Muted", wrap=True)
+        layout.addWidget(self.pick_intro)
+        self.pick_grid = ResponsiveGrid(min_width=170, max_cols=4, spacing=10)
         self.tile_group = QButtonGroup(self)
         self.tiles = []
-        game = self.engine.games[self.gid]
-        for i, preset in enumerate(game.presets):
-            tile = ResolutionTile(f"{preset.width} × {preset.height}", f"{preset.aspect} · {preset.note}")
-            tile.clicked.connect(lambda _=False, p=preset: self._pick(p.width, p.height))
-            self.tile_group.addButton(tile)
-            self.tiles.append((tile, preset))
-            grid.add(tile)
-        layout.addWidget(grid)
+        layout.addWidget(self.pick_grid)
         self.pick_note = label("", "Muted", wrap=True)
         layout.addWidget(self.pick_note)
         layout.addStretch(1)
@@ -328,7 +321,7 @@ class WelcomeDialog(QDialog):
                                                                  QTimer.singleShot(600, self._fill_results))))
                 self.results.addLayout(r)
             if len(problems) > 4:
-                self.results.addWidget(label(f"…and {len(problems) - 4} more on the My PC page.", "Faint"))
+                self.results.addWidget(label(f"…and {len(problems) - 4} more under Performance › My PC.", "Faint"))
         else:
             self.results.addWidget(label(f"Everything looks good — {counts[health.GOOD]} checks passed.", "H3"))
 
@@ -339,6 +332,21 @@ class WelcomeDialog(QDialog):
         modes = display.available_modes(d.device if d else None)
         sizes = set(display.sizes(modes))
         native = self.engine.native_mode(self.gid, modes)
+        # Sizes for THIS screen (they keep its height): 1440 × 1080 on 1080p, 1920 × 1440 on 1440p, ...
+        game = self.engine.games[self.gid]
+        nw, nh = native.size if native else (1920, 1080)
+        presets = game.presets_for(nw, nh) if hasattr(game, "presets_for") else game.presets
+        self.pick_grid.clear()
+        self.tiles = []
+        for preset in presets:
+            tile = ResolutionTile(f"{preset.width} × {preset.height}", f"{preset.aspect} · {preset.note}")
+            tile.clicked.connect(lambda _=False, p=preset: self._pick(p.width, p.height))
+            self.tile_group.addButton(tile)
+            self.tiles.append((tile, preset))
+            self.pick_grid.add(tile)
+        classic = presets[1] if len(presets) > 1 else None
+        self.pick_intro.setText((f"{classic.width} × {classic.height} (Classic 4:3) is what most pros use on a screen "
+                                 "like yours. " if classic else "") + "You can change this any time.")
         for tile, preset in self.tiles:          # same rule as the VALORANT page: listed, or accepted by the driver
             tile.set_available((preset.width, preset.height) in sizes or bool(native and display.mode_accepted(
                 display.Mode(preset.width, preset.height, native.hz), d.device if d else None)))

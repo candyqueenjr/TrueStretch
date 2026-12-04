@@ -61,7 +61,7 @@ def stub_engine(screen):
     s.games = {"valorant": None}
     s.gs = lambda gid: {"normal": "previous", "width": 1440, "height": 1080}
     s.messages = []
-    s.notify = lambda level, text: s.messages.append((level, text))
+    s.notify = lambda level, text, **kw: s.messages.append((level, text))
     s.changed = types.SimpleNamespace(emit=lambda: None)
     s._revert_retry, s._revert_error_shown = None, False
     s._revert_target = types.MethodType(eng.Engine._revert_target, s)
@@ -207,6 +207,97 @@ try:
 except OSError:
     refused = True
 check(refused, "lossy ini: refused instead of writing '?' into the player's file")
+
+# ---- 3.0: one failing poll step never stops Game Color / Play Mode from switching back ---------------------------
+ran = []
+p = types.SimpleNamespace(_poll_errors=set(), notify=lambda *a, **k: ran.append("notify"))
+
+
+def boom():
+    raise OSError("log unreadable")
+
+
+boom.__name__ = "_poll"
+p._poll = boom
+p._retry_revert = lambda: ran.append("revert")
+p._tick_color = lambda: ran.append("color")
+p._tick_power = lambda: ran.append("power")
+p._watch_installs = lambda: ran.append("installs")
+eng.Engine.poll(p)
+eng.Engine.poll(p)
+check(ran.count("color") == 2 and ran.count("power") == 2 and ran.count("revert") == 2,
+      "a step that keeps failing doesn't stop the colour / power / switch-back steps")
+check(ran.count("notify") == 1, "...and its error is shown once")
+
+# ---- 3.0: Restore normal really stops stretching ---------------------------------------------------------------------
+gs = {"prepared": True, "width": 1440, "height": 1080}
+r = types.SimpleNamespace(games={"valorant": types.SimpleNamespace(name="VALORANT",
+                                                                   restore_target=lambda *a: "restored")},
+                          running={}, state=types.SimpleNamespace(stretched=False), _first_run={"valorant"},
+                          settings=types.SimpleNamespace(save=lambda: None), changed=types.SimpleNamespace(emit=lambda: 0),
+                          messages=[])
+r.gs = lambda gid: gs
+r.normal_mode = lambda gid: None
+r.selected_targets = lambda gid: []
+r.display_for = lambda gid: None
+r.notify = lambda level, text, **k: r.messages.append(text)
+orig_cm = display.current_mode
+display.current_mode = lambda device=None: None
+try:
+    eng.Engine.restore(r, "valorant")
+finally:
+    display.current_mode = orig_cm
+check(gs["prepared"] is False and gs["undone"] is True and not r._first_run,
+      "Restore normal: the next match no longer stretches and closing the game writes nothing back")
+
+# ---- 3.0: the hotkey in VALORANT's menus pauses auto-stretch instead of stretching the desktop -----------------------
+h = types.SimpleNamespace(running={"valorant": True}, paused=False, notify=lambda *a, **k: None,
+                          changed=types.SimpleNamespace(emit=lambda: 0), stretched=[])
+h.is_stretched = lambda gid: False
+h.match_state = lambda gid: "menu"
+h.stretch_now = lambda gid, why: h.stretched.append(why)
+eng.Engine.toggle_stretch(h, "valorant")
+check(not h.stretched and h.paused, "hotkey in the menu: no stretch (VALORANT would lock itself), auto-stretch paused")
+h.match_state = lambda gid: "in match"
+h.paused = False
+eng.Engine.toggle_stretch(h, "valorant")
+check(h.stretched == ["hotkey"], "hotkey in a match: stretches")
+
+# ---- 3.0: power-plan undo goes back into the plan that was changed ----------------------------------------------------
+from truestretch import optimizer_more, powerplan          # noqa: E402
+writes = []
+orig_write, orig_active = powerplan.write_ac, powerplan.active_scheme
+powerplan.write_ac = lambda sub, setting, value, scheme=None: writes.append((value, scheme))
+powerplan.active_scheme = lambda: "balanced-guid"
+try:
+    snap = optimizer_more._power_snapshot(7)
+    powerplan.active_scheme = lambda: "high-performance-guid"      # the player switched plans before Undo
+    optimizer_more._power_restore("sub", "setting", snap)
+    optimizer_more._power_restore("sub", "setting", 5)              # an undo entry from an older version
+finally:
+    powerplan.write_ac, powerplan.active_scheme = orig_write, orig_active
+check(writes[0] == (7, "balanced-guid"), "power undo writes into the plan that was changed, not the active one")
+check(writes[1] == (5, None), "...and undo entries saved by older versions still work")
+
+# ---- 3.0: an update whose new version never starts is rolled back -------------------------------------------------------
+from truestretch import updater                              # noqa: E402
+folder = Path(tempfile.mkdtemp(prefix="ts-rollback-"))
+exe = folder / "TrueStretch.exe"
+exe.write_bytes(b"new version that won't start")
+updater.old_copy(exe).write_bytes(b"old version")
+check(updater.roll_back(exe) and exe.read_bytes() == b"old version", "roll back: the previous exe is put back")
+check(not updater.roll_back(folder / "launcher.pyw"), "...a source install needs no roll back")
+import time as _time                                          # noqa: E402
+t0 = _time.time()
+check(not updater.started_since(t0 + 1), "no start confirmation yet")
+updater.mark_started()
+check(updater.started_since(t0), "the new version's start confirmation is seen")
+
+# ---- 3.0: stretch sizes keep the screen's own height ---------------------------------------------------------------------
+from truestretch.games import GAMES                           # noqa: E402
+v = GAMES[0]
+check([(p.width, p.height) for p in v.presets_for(2560, 1440)][1] == (1920, 1440),
+      "a 1440p screen gets 1920 × 1440 as Classic 4:3 (not the 1080p sizes)")
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

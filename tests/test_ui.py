@@ -70,7 +70,7 @@ checks = engine.checks("valorant")
 check(all(c.problem for c in checks), "every game-page check has problem wording")
 check(all(c.headline != c.title for c in checks if c.ok is not True),
       "failing checks never show their success title")
-check(game.btn_get.isVisible() == (not installed), "Get VALORANT is shown exactly when the game is missing")
+check((win.play_btn.text() == "Get VALORANT") == (not installed), "the top button is Get VALORANT exactly when the game is missing")
 if not installed:
     check("not found" not in game.checks_line.text().lower(), "the missing game isn't repeated in the check line")
     check("version" not in game.subtitle.text(), "no version is claimed for a game that isn't installed")
@@ -189,11 +189,13 @@ from datetime import datetime, timedelta                    # noqa: E402
 win.resize(900, 620)
 pump(0.3)
 win.navigate("game:valorant")
-game.show_tab("servers")
+game.show_tab("servers")                 # old name: goes to Performance › Servers since 3.0
 pump(0.3)
-check(game.tabs.tabText(game.tabs.currentIndex()) == "Servers", "the VALORANT page has a Servers tab")
-servers = game.servers
-check(servers.isVisible() and servers.board.isVisible(), "the Servers tab shows the ping board")
+perf = win.pages["performance"]
+check(win._current == "performance" and perf.tabs.tabText(perf.tabs.currentIndex()) == "Servers",
+      "Servers lives on the Performance page")
+servers = win.pages["servers"].servers
+check(servers.isVisible() and servers.board.isVisible(), "the Servers page shows the ping board")
 demo = []
 base = {"aws-euc1-prod.eu-gp-frankfurt-1": 24, "aws-euw3-prod.eu-gp-paris-1": 31, "aws-ksa1-prod.eu-gp-riyadh-1": 98,
         "aws-apne1-prod.eu-gp-tokyo-1": 251}
@@ -340,8 +342,8 @@ try:
         win.resize(w, h); pump(0.1)
         win.navigate("game:valorant"); game.show_tab("color"); pump(0.3)
         ct = game.color
-        check(game.tabs.tabText(game.tabs.currentIndex()) == "Color" and ct.isVisible(),
-              f"the VALORANT page has a Color tab ({w} px)")
+        check(game.tabs.tabText(game.tabs.currentIndex()) == "Game setup" and ct.isVisible(),
+              f"Game Color is under VALORANT › Game setup ({w} px)")
         check(ct.width() <= game.tabs.width() and ct.level.width() >= ct.level.sizeHint().width() - 2,
               f"the Color tab and its four strength buttons fit at {w} px")
     check(ct.state.text() == "Off" and not ct.toggle.isChecked(), "Game Color starts off")
@@ -478,17 +480,20 @@ win.navigate("game:valorant"); game.show_tab("resolution")
 win.resize(1280, 800)
 pump(0.3)
 game.refresh(); win._refresh_top(); pump(0.1)
-check(game.status.text().lower() == "not installed", "header badge says Not installed (not 'Not found')")
+check(not game.status.isVisible(), "no extra 'not installed' badge: the card says it once (3.0)")
 check("isn't on this pc yet" in game.summary_title.text().lower(), "the card says the game isn't installed yet")
 check("by itself" in game.summary_detail.text(), "the card says TrueStretch notices the install by itself")
 check(not game.btn_apply.isVisible() and not game.btn_restore.isVisible(),
       "Test stretch / Restore normal are hidden without the game (no dead buttons)")
-check(game.btn_get.isVisible(), "Get VALORANT is offered")
+check(win.play_btn.text() == "Get VALORANT", "Get VALORANT is offered (the big top button)")
+_other = [c for c in engine.checks("valorant") if c.key != "installed" and c.needs_player]
 check("not found" not in game.checks_line.text().lower()
-      and any(w in game.checks_line.text().lower() for w in ("ready", "nothing else to fix")),
-      "the check line sums up what else is ready instead of repeating 'not found'")
-check(not game.checks_grid.isVisible(), "the check list starts folded when only the game is missing")
-check(win.top_status.text() == "VALORANT NOT INSTALLED", "top bar says VALORANT NOT INSTALLED")
+      and (any(w in game.checks_line.text().lower() for w in ("ready", "nothing else to fix")) if not _other
+           else game.checks_line.text().startswith("Also:")),
+      "the check line sums up what else there is instead of repeating 'not found'")
+check(game.checks_grid.isVisible() == bool(_other), "the check list is folded unless something else needs the player")
+check(not game.checks_toggle.isVisible(), "no 'Show' button next to Get VALORANT")
+check(win.play_btn.text() == "Get VALORANT" and win.play_btn.isEnabled(), "the big button becomes Get VALORANT")
 check("Rescan" not in win.play_btn.toolTip(), "the Play tooltip no longer asks for a Rescan")
 
 engine._install_check = 0.0
@@ -499,13 +504,13 @@ installed_now[0] = True
 seen.clear()
 check(engine._watch_installs(force=True) == ["valorant"], "an install is noticed without pressing Rescan")
 check(engine.info["valorant"].installed, "the full detection ran after the cheap check said yes")
-check(any(level == "success" and "found it by itself" in text for level, text in seen),
-      "the player is told VALORANT was found")
+check(any(level == "success" and ("found it by itself" in text or "Restart your PC once" in text)
+          for level, text in seen), "the player is told VALORANT was found (and to restart if Vanguard isn't running)")
 calls.clear()
 check(engine._watch_installs(force=True) == [] and not calls, "nothing is checked once every game is installed")
 pump(0.1)
 game.refresh(); win._refresh_top(); pump(0.1)
-check(not game.btn_get.isVisible() and game.btn_apply.isVisible(), "the page turns into the normal page by itself")
+check(win.play_btn.text() != "Get VALORANT" and game.btn_apply.isVisible(), "the page turns into the normal page by itself")
 check(win.top_status.text() != "VALORANT NOT INSTALLED", "the top bar badge clears")
 check("13.11" in game.subtitle.text(), "the version shows once the game is installed")
 # running means installed: a game that starts while marked missing makes the next poll look at once
@@ -723,8 +728,9 @@ for name in game.TAB_KEYS:
     game.show_tab(name); pump(0.1)
     y = game.tabs.tabBar().mapTo(win, QPoint(0, 0)).y()
     check(y < 190, f"the tabs stay right under the header on {name} ({y} px at 900x620)")
-    check(game.btn_get.isVisible() == (name == "resolution"), f"the card shows only on the Stretch tab ({name})")
-check(not game.tabs.tabIcon(0).isNull(), "the Stretch tab carries a warning while the game is missing")
+    check(game.summary_title.isVisible() == (name == "resolution"), f"the card shows only on the Stretch tab ({name})")
+_need = [c for c in engine.checks("valorant") if c.key != "installed" and c.needs_player]
+check(game.tabs.tabIcon(0).isNull() != bool(_need), "the Stretch tab carries a warning only when something needs the player")
 real_checks, engine.checks = engine.checks, lambda gid: [Check("a", "A", True, "")]
 installed_now[0] = True
 engine.refresh(quiet=True); game.refresh(); pump(0.05)
@@ -817,10 +823,10 @@ def _words(widget):
 at = game.aim
 for w, h in ((1280, 800), (900, 620)):
     win.resize(w, h); win.navigate("game:valorant"); game.show_tab("aim"); at.set_demo(_mixed); pump(0.3)
-    check(game.tabs.tabText(game.tabs.currentIndex()) == "Aim" and at.isVisible(),
-          f"the VALORANT page has an Aim tab ({w} px)")
+    check(game.tabs.tabText(game.tabs.currentIndex()) == "Game setup" and at.isVisible(),
+          f"Aim is under VALORANT › Game setup ({w} px)")
     bar = game.tabs.tabBar()
-    check(bar.count() == 8 and bar.tabRect(7).right() <= game.tabs.width(), f"all eight tabs fit at {w} px")
+    check(bar.count() == 3 and bar.tabRect(2).right() <= game.tabs.width(), f"the three tabs fit at {w} px")
     check(at.width() <= game.tabs.width() and all(r.isVisible() and r.width() <= at.width() for r in at.rows),
           f"the three account rows fit at {w} px")
     check(all(r.sound.geometry().right() <= r.width() and r.sens.geometry().left() > r.preview.geometry().right()
@@ -995,10 +1001,10 @@ pt = game.power
 for w, h in ((1280, 800), (900, 620)):
     win.resize(w, h); win.navigate("game:valorant"); game.show_tab("power")
     pt.set_demo(_fp.state, _pm.screens([_panel, _ext], _gpus, _panel.device), _BAL, False); pump(0.3)
-    check(game.tabs.tabText(game.tabs.currentIndex()) == "Power" and pt.isVisible(),
-          f"the VALORANT page has a Power tab ({w} px)")
+    check(game.tabs.tabText(game.tabs.currentIndex()) == "Game setup" and pt.isVisible(),
+          f"Play Mode is under VALORANT › Game setup on a laptop ({w} px)")
     bar = game.tabs.tabBar()
-    check(bar.count() == 8 and bar.tabRect(7).right() <= game.tabs.width(), f"all eight tabs still fit at {w} px")
+    check(bar.count() == 3 and bar.tabRect(2).right() <= game.tabs.width(), f"the three tabs still fit at {w} px")
     check(pt.width() <= game.tabs.width() and all(r.isVisible() and r.width() <= pt.width() for r in pt.rows),
           f"both screen rows fit at {w} px")
 check(pt.state.text() == "Ready — turns on in game" and pt.source.text() == "Plugged in · battery 87%",
@@ -1015,7 +1021,7 @@ check(engine.gs("valorant").get("display") == _ext.device, "Play on this screen 
 engine.gs("valorant")["display"] = _before_display
 engine.save()
 game.refresh(); pump(0.05)
-check(game.tabs.tabIcon(game.TAB_KEYS.index("power")).isNull(), "plugged in: no warning icon on the tab")
+check(game.tabs.tabIcon(1).isNull(), "plugged in: no warning icon on the tab")
 
 _fp.state = _pm.Power(True, True, 54, 80)
 engine.power = _fp.state
@@ -1026,10 +1032,9 @@ check(pt.state.text() == "Plug in to play" and pt.state.property("badge") == "wa
 check(pt.limit_value.text().startswith("On") and pt.needs_attention(), "VALORANT's battery cap is shown as on")
 check(pt.rows[1].note.level == "warn" and "isn't connected to your graphics card" in pt.screens_summary.text(),
       "a screen through the built-in chip is a warning")
-check(not game.tabs.tabIcon(game.TAB_KEYS.index("power")).isNull(), "on battery: warning icon on the Power tab")
+check(game.tabs.tabIcon(1).isNull(), "on battery: no warning icon on the tab (the laptop section says it)")
 _bc = [c for c in engine.checks("valorant") if c.key == "battery"]
-check(len(_bc) == 1 and _bc[0].needs_player and _bc[0].headline == "Running on battery (54%)",
-      "on battery: the VALORANT page lists it before Play")
+check(not _bc, "on battery is not a 'thing to fix before you play' any more (3.0)")
 _fp.state = _pm.Power(True, False, 60)
 engine.power = _fp.state
 check(not [c for c in engine.checks("valorant") if c.key == "battery"], "plugged in: no battery line at all")
@@ -1062,8 +1067,7 @@ _n = len(_msgs)
 _fp.state = _pm.Power(True, True, 86, 90)
 engine._tick_power(force=True); pump(0.05)
 check(any(l == "warning" and "Charger unplugged (86%)" in t for l, t in _msgs[_n:]), "charger pulled mid-game: warned")
-check([c.key for c in engine.checks("valorant")].count("battery") == 1 and engine.pc.on_battery,
-      "…and the pages know it at once")
+check(engine.pc.on_battery, "…and the pages know it at once")
 settings.app["battery_warnings"] = False
 _n = len(_msgs)
 _fp.state = _pm.Power(True, True, 15, 10)

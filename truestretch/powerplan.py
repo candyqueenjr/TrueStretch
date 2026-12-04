@@ -101,7 +101,8 @@ def write_ac(sub, setting, value, scheme=None):
     `powercfg /setactive SCHEME_CURRENT` did). Raises OSError with the Windows error code."""
     if powrprof is None:
         raise OSError("powrprof is not available on this system")
-    scheme = scheme or active_scheme()
+    active = active_scheme()
+    scheme = scheme or active
     if scheme is None:
         raise OSError("Windows reported no active power plan")
     scheme_guid = GUID.of(scheme)
@@ -110,6 +111,8 @@ def write_ac(sub, setting, value, scheme=None):
     if rc != ERROR_SUCCESS:
         raise OSError(rc, "Windows refused to change the power plan"
                       + (" (administrator permission needed)" if rc == ERROR_ACCESS_DENIED else f" (error {rc})"))
+    if active is None or str(scheme).lower() != str(active).lower():
+        return                     # another plan than the active one: stored, and never switched to
     rc = powrprof.PowerSetActiveScheme(None, ctypes.byref(scheme_guid))
     if rc != ERROR_SUCCESS:
         raise OSError(rc, f"The power plan was changed but couldn't be re-applied (error {rc})")

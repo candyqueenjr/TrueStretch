@@ -141,11 +141,13 @@ class Engine(QObject):
             self.notify("info", "Re-scanned this PC.")
         self.changed.emit()
 
-    def notify(self, level, text):
+    def notify(self, level, text, routine=False):
+        """routine=True: something that happens every round (stretched / back to native). It is logged and shown in
+        the window if the player is looking at it, but never as a Windows notification over the game."""
         getattr(log, {"success": "info"}.get(level, level), log.info)(text)
         self.history.append((datetime.now(), level, text))
         del self.history[:-300]
-        self.message.emit(level, text)
+        self.message.emit("routine" if routine else level, text)
 
     def gs(self, gid):
         return self.settings.game(gid)
@@ -263,7 +265,23 @@ class Engine(QObject):
                   "Play stretched turns them off (admin prompt)" if self.monitor_drivers_on(gid)
                   else "VALORANT can't read the 16:9 shape", problem="Monitor drivers still on", auto=True),
             self._scaling_check(gid),
-        ] + self._vanguard_check(info) + self._battery_check()
+        ] + self._vanguard_check(info) + self._security_check(info)
+        # (Being on battery is not "something to fix before you play": the laptop section says it, and a warning
+        # here never went away on a laptop that's often unplugged.)
+
+    def _security_check(self, info):
+        """Riot's TPM 2.0 + Secure Boot rule, the same check My PC shows: on Windows 11 VALORANT won't even start
+        without them, so the Play screen must not say "nothing to fix" while one is off."""
+        try:                                      # also before VALORANT is installed: it will block the game then
+            from . import security
+            r = security.check()
+        except Exception:
+            log.exception("TPM / Secure Boot check failed")
+            return []
+        if not r.missing:
+            return []
+        return [Check("security", "TPM 2.0 and Secure Boot on", False if r.windows11 else None, r.detail(),
+                      problem=r.title())]
 
     def _vanguard_check(self, info):
         pc = self.pc
@@ -310,6 +328,8 @@ class Engine(QObject):
                 "VALORANT must not see your monitor's real 16:9 shape, or it squeezes the picture back to normal. "
                 "TrueStretch turns the monitor drivers off in Device Manager (one administrator prompt) — your "
                 "screen keeps working, and they can be turned back on any time.")
+        if "windowed_fullscreen" in getattr(game, "window_modes", {}):
+            gs["window_mode"] = "windowed_fullscreen"     # the only mode that follows the desktop mid-match
         mode = self.ensure_stretch_mode(gid)
         native = self.native_mode(gid)
         d = self.display_for(gid)
@@ -449,7 +469,7 @@ class Engine(QObject):
             mode = self.closest_mode(gid)
             if mode is None:
                 raise StretchError(f"Your screen doesn't offer any stretched resolution ({key[0]} × {key[1]} or "
-                                   "similar). Update the graphics driver from the My PC page and try again.")
+                                   "similar). Update the graphics driver (Performance › My PC) and try again.")
             native = self.native_mode(gid)
             nw, nh = native.size if native else (1920, 1080)
             factor = (nw / nh) / (mode.width / mode.height)
@@ -508,7 +528,7 @@ class Engine(QObject):
         self.state.mark_stretched(gid, device, previous if previous != mode else None, mode)
         self._ensure_stretch_scaling(gid, d)
         self._ensure_gpu_fullscreen(d)
-        self.notify("success", f"Stretched to {mode}" + (f" ({reason})." if reason else "."))
+        self.notify("success", f"Stretched to {mode}" + (f" ({reason})." if reason else "."), routine=True)
         self.changed.emit()
         return ApplyResult(previous != mode, previous, mode)
 
@@ -545,10 +565,17 @@ class Engine(QObject):
         self.changed.emit()
 
     def toggle_stretch(self, gid):
-        """Hotkey: stretch now / back to native now (and stop auto-stretch until the next match)."""
+        """Hotkey: stretch now / back to native now (and stop auto-stretch until the next match).
+        In VALORANT's menus it never stretches the desktop: VALORANT would lock itself to the stretched size at the
+        next agent select and stop stretching for the session. There it pauses / resumes auto-stretch instead."""
         if self.is_stretched(gid):
             self.paused = True
             self.revert_display("hotkey")
+        elif self.running.get(gid) and self.match_state(gid) != "in match":
+            self.paused = not self.paused
+            self.notify("info", "Auto-stretch paused for this match." if self.paused else
+                        "Auto-stretch is on: the next match stretches when the map has loaded.")
+            self.changed.emit()
         else:
             self.paused = False
             self.stretch_now(gid, "hotkey")
@@ -725,7 +752,7 @@ class Engine(QObject):
             after = display.current_mode(device)
             if after is None or (stretched and after.size == stretched.size):
                 return self._revert_failed(reason, str(error or "Windows didn't switch"))
-            self.notify("success", f"Desktop back to {after}" + (f" ({reason})." if reason else "."))
+            self.notify("success", f"Desktop back to {after}" + (f" ({reason})." if reason else "."), routine=True)
         previous_scaling = self.state.data.get("previous_scaling")
         if previous_scaling is not None and device:
             try:
@@ -753,12 +780,23 @@ class Engine(QObject):
             raise StretchError(f"Close {game.name} first.")
         normal = self.normal_mode(gid)
         normal_size = normal.size if normal else (1920, 1080)
+        # Restore means "stop": without this the next match stretched again, and closing the game wrote the
+        # stretched values back into the files that were just restored.
+        gs["prepared"] = False
+        gs["undone"] = True
+        self._first_run.discard(gid)
+        self.settings.save()
+        failed = []
         for t in self.selected_targets(gid):
             try:
-                result = game.restore_target(t, self.backups, normal_size)
-                self.notify("info", f"{self.target_name(gid, t)}: {result}.")
+                game.restore_target(t, self.backups, normal_size)
             except OSError as exc:
-                self.notify("error", f"{self.target_name(gid, t)}: couldn't restore ({exc}).")
+                failed.append(f"{self.target_name(gid, t)} ({exc})")
+        if failed:
+            self.notify("error", "Couldn't restore: " + "; ".join(failed))
+        else:
+            self.notify("success", f"{game.name} is back to normal. Stretching is off until you press Play "
+                                   "stretched again.")
         if self.state.stretched:
             self.revert_display("restored")
         else:
@@ -790,19 +828,18 @@ class Engine(QObject):
     def poll(self):
         """Runs every half second. An error here must never take the app down or flood the screen: it's logged
         every time and shown once."""
-        try:
-            self._poll()
-            self._retry_revert()
-            self._tick_color()
-            self._tick_power()
-            self._watch_installs()
-        except Exception as exc:
-            key = f"{type(exc).__name__}: {exc}"
-            if key not in self._poll_errors:
-                self._poll_errors.add(key)
-                log.exception("Watching the game failed")
-                self.notify("error", f"Something went wrong while watching the game ({exc}). TrueStretch keeps "
-                                     "running; details are in the log.")
+        # Each step on its own: a step that keeps failing (say, reading the game log) must never stop Game Color or
+        # Play Mode from switching back when the game goes to the background or closes.
+        for step in (self._poll, self._retry_revert, self._tick_color, self._tick_power, self._watch_installs):
+            try:
+                step()
+            except Exception as exc:
+                key = f"{step.__name__}: {type(exc).__name__}: {exc}"
+                if key not in self._poll_errors:
+                    self._poll_errors.add(key)
+                    log.exception("Watching the game failed (%s)", step.__name__)
+                    self.notify("error", f"Something went wrong while watching the game ({exc}). TrueStretch keeps "
+                                         "running; details are in the log.")
 
     def _watch_installs(self, force=False):
         """A game that wasn't on this PC is looked for again every few seconds, so installing VALORANT while
@@ -830,8 +867,14 @@ class Engine(QObject):
         self.refresh(quiet=True)
         found = [gid for gid in found if self.info[gid].installed]
         for gid in found:
-            self.notify("success", f"{self.games[gid].name} is installed now — TrueStretch found it by itself and "
-                                   "is ready. Press Play stretched.")
+            pc = getattr(self, "pc", None)
+            if pc is not None and not getattr(pc, "vanguard_running", True):
+                # A fresh VALORANT install also installs Riot's anti-cheat, which only starts after a restart.
+                self.notify("success", f"{self.games[gid].name} is installed. Restart your PC once (Riot's Vanguard "
+                                       "starts only after a restart), then press Play stretched.")
+            else:
+                self.notify("success", f"{self.games[gid].name} is installed now — TrueStretch found it by itself "
+                                       "and is ready. Press Play stretched.")
         for gid in launchers:
             if self.info[gid].launcher:
                 self.notify("success", "The Riot Client is back — Play stretched can start VALORANT again.")
@@ -908,7 +951,9 @@ class Engine(QObject):
     POWER_TICK_S = 2.0
 
     def play_mode_on(self):
-        return bool(self.settings.app.get("play_mode", True))
+        """Laptops only: a desktop PC is always on full power, so changing its Windows power mode while the game runs
+        gains nothing (it used to switch on for every PC after an update, without asking)."""
+        return bool(self.power.laptop and self.settings.app.get("play_mode", True))
 
     def set_play_mode(self, on):
         self.settings.app["play_mode"] = bool(on)

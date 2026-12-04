@@ -16,7 +16,6 @@ from .responsive import Reflow, ResponsiveGrid
 from .aim_tab import AimTab
 from .color_tab import ColorTab
 from .power_tab import PowerTab
-from .servers_tab import ServersTab
 from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
 
@@ -107,13 +106,23 @@ class GamePage(Page):
         self.tabs.setDocumentMode(True)
         self.content.addWidget(self.tabs)
         self._build_resolution_tab()
-        self._build_servers_tab()
+        # Three tabs instead of eight: what you play at (Stretch), how the game looks and feels (Game setup), and
+        # the rest (Advanced). Server ping lives on the Performance page with your matches.
+        self._sections = {}
+        self._groups = {}
+        for key, title in (("setup", "Game setup"), ("advanced", "Advanced")):
+            page, layout = tab_page()
+            layout.setSpacing(28)
+            self._groups[key] = layout
+            self.tabs.addTab(page, title)
         self._build_color_tab()
         self._build_aim_tab()
         self._build_power_tab()
         self._build_accounts_tab()
         self._build_display_tab()
         self._build_launch_tab()
+        for layout in self._groups.values():
+            layout.addStretch(1)
         self.finish()
         self.refresh()
         self.tabs.currentChanged.connect(self._tab_switched)
@@ -197,11 +206,21 @@ class GamePage(Page):
 
     # ---- tab: stretch -----------------------------------------------------
 
-    TAB_KEYS = ["resolution", "servers", "color", "aim", "power", "accounts", "display", "launch"]   # in the order they're built
+    TAB_KEYS = ["resolution", "setup", "advanced"]          # the three tabs, in order
+    SECTION_TAB = {"resolution": 0, "stretch": 0, "setup": 1, "color": 1, "aim": 1, "power": 1,
+                   "advanced": 2, "accounts": 2, "display": 2, "launch": 2}
 
     def show_tab(self, name):
-        keys = self.TAB_KEYS
-        self.tabs.setCurrentIndex(keys.index(name) if name in keys else 0)
+        """Open the tab that holds `name` (an old tab name like "aim" still works and scrolls to that section).
+        "servers" lives on the Performance page now."""
+        if name == "servers" and hasattr(self.window, "navigate"):
+            self.window.navigate("servers")
+            return
+        self.tabs.setCurrentIndex(self.SECTION_TAB.get(name, 0))
+        section = getattr(self, "_sections", {}).get(name)
+        if section is not None:
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(0, lambda: self.ensureWidgetVisible(section, 0, 40))
 
     def current_tab(self):
         i = self.tabs.currentIndex()
@@ -226,20 +245,14 @@ class GamePage(Page):
         card = Card()
         self.size_hint = label("", "Muted", wrap=True)          # names the live hotkeys: set in refresh
         card.add(label("Stretched resolution", "H2"), self.size_hint)
-        grid = ResponsiveGrid(min_width=180, max_cols=5, spacing=10)
+        self.tile_grid = ResponsiveGrid(min_width=180, max_cols=5, spacing=10)
         self.tile_group = QButtonGroup(self)
         self.tiles = []
-        for preset in self.game.presets:
-            tile = ResolutionTile(f"{preset.width} × {preset.height}", f"{preset.aspect} · {preset.note}")
-            tile.clicked.connect(lambda _=False, p=preset: self._pick_size(p.width, p.height))
-            self.tile_group.addButton(tile)
-            self.tiles.append((tile, preset))
-            grid.add(tile)
+        self._tiles_for = None
         self.custom_tile = ResolutionTile("Custom", "Any size you like")
         self.custom_tile.clicked.connect(self._pick_custom)
-        self.tile_group.addButton(self.custom_tile)
-        grid.add(self.custom_tile)
-        card.body.addWidget(grid)
+        self._build_tiles((1920, 1080))
+        card.body.addWidget(self.tile_grid)
 
         self.custom_w = self._spin(640, 7680)
         self.custom_h = self._spin(480, 4320)
@@ -264,10 +277,10 @@ class GamePage(Page):
             lambda _: self._set("refresh", self.refresh_combo.currentData()))
         opts.add_row("Refresh rate", "Highest available is best for aim. Only rates your display offers are listed.",
                      self.refresh_combo, "monitor")
+        # (No "display mode" choice any more: only Windowed fullscreen follows the desktop when it switches mid-match,
+        # so Fullscreen or Windowed simply broke the stretch. Play stretched always sets Windowed fullscreen.)
         self.mode_seg = Segmented([(k, v[0]) for k, v in self.game.window_modes.items()])
-        self.mode_seg.changed.connect(lambda k: self._set("window_mode", k))
-        opts.add_row("Display mode in game", "Windowed fullscreen follows the desktop when it switches mid-match "
-                     "— that's what true stretched needs.", self.mode_seg, "stretch")
+        self.mode_seg.hide()
         self.auto_toggle = ToggleSwitch()
         self.auto_toggle.toggled.connect(lambda on: self._set("auto_match", on))
         auto_row = opts.add_row("Stretch automatically in matches", self._auto_text(), self.auto_toggle, "wand")
@@ -275,6 +288,30 @@ class GamePage(Page):
         layout.addWidget(opts)
         layout.addStretch(1)
         self.tabs.addTab(page, "Stretch")
+
+    def _build_tiles(self, native_size):
+        """The stretch sizes for THIS screen: they keep its own height (sharp picture) - 1440 × 1080 on a 1080p
+        screen, 1920 × 1440 on a 1440p one. They used to be the 1080p sizes on every screen."""
+        if native_size == self._tiles_for:
+            return
+        self._tiles_for = native_size
+        for tile, _ in self.tiles:
+            self.tile_group.removeButton(tile)
+        self.tile_group.removeButton(self.custom_tile)
+        if self.custom_tile in self.tile_grid.items:     # kept (clear() deletes its widgets): re-added last below
+            self.tile_grid.items.remove(self.custom_tile)
+            self.tile_grid.grid.removeWidget(self.custom_tile)
+        self.tile_grid.clear()
+        self.tiles = []
+        presets = (self.game.presets_for(*native_size) if hasattr(self.game, "presets_for") else self.game.presets)
+        for preset in presets:
+            tile = ResolutionTile(f"{preset.width} × {preset.height}", f"{preset.aspect} · {preset.note}")
+            tile.clicked.connect(lambda _=False, p=preset: self._pick_size(p.width, p.height))
+            self.tile_group.addButton(tile)
+            self.tiles.append((tile, preset))
+            self.tile_grid.add(tile)
+        self.tile_group.addButton(self.custom_tile)
+        self.tile_grid.add(self.custom_tile)
 
     def _spin(self, lo, hi):
         spin = QSpinBox()
@@ -301,13 +338,15 @@ class GamePage(Page):
 
     # ---- tab: accounts ----------------------------------------------------
 
-    def _build_servers_tab(self):
-        """The ping board: VALORANT's own ping to every server, kept by TrueStretch (ui/servers_tab.py)."""
-        page, layout = tab_page()
-        self.servers = ServersTab(self.engine, self.gid, self.window)
-        layout.addWidget(self.servers)
-        layout.addStretch(1)
-        self.tabs.addTab(page, "Servers")
+    def _add_section(self, group, key, page):
+        page.layout().setContentsMargins(0, 0, 0, 0)
+        # the old tabs ended in a stretch; inside a group that would push the next section away
+        lay = page.layout()
+        last = lay.itemAt(lay.count() - 1) if lay.count() else None
+        if last is not None and last.spacerItem() is not None:
+            lay.takeAt(lay.count() - 1)
+        self._groups[group].addWidget(page)
+        self._sections[key] = page
 
     def _build_color_tab(self):
         """Game Color: vivid colours only while VALORANT is in front (ui/color_tab.py)."""
@@ -315,7 +354,7 @@ class GamePage(Page):
         self.color = ColorTab(self.engine, self.gid, self.window)
         layout.addWidget(self.color)
         layout.addStretch(1)
-        self.tabs.addTab(page, "Color")
+        self._add_section("setup", "color", page)
 
     def _build_aim_tab(self):
         """Aim: sensitivity, scoped multiplier, crosshair and 3D sound of every account, side by side
@@ -324,7 +363,7 @@ class GamePage(Page):
         self.aim = AimTab(self.engine, self.gid, self.window)
         layout.addWidget(self.aim)
         layout.addStretch(1)
-        self.tabs.addTab(page, "Aim")
+        self._add_section("setup", "aim", page)
 
     def _build_power_tab(self):
         """Laptop Play Mode: full power only while VALORANT runs, battery warnings, screen wiring
@@ -333,7 +372,7 @@ class GamePage(Page):
         self.power = PowerTab(self.engine, self.gid, self.window)
         layout.addWidget(self.power)
         layout.addStretch(1)
-        self.tabs.addTab(page, "Power")
+        self._add_section("setup", "power", page)
 
     def _build_accounts_tab(self):
         page, layout = tab_page()
@@ -374,7 +413,7 @@ class GamePage(Page):
         card.add(actions)
         layout.addWidget(card)
         layout.addStretch(1)
-        self.tabs.addTab(page, "Accounts")
+        self._add_section("advanced", "accounts", page)
 
     def _renamable(self):
         items = self.tree.selectedItems()
@@ -493,7 +532,7 @@ class GamePage(Page):
             label("Need to change Windows scaling or arrange screens?", "Muted"), None,
             button("Windows display settings", "external", None, open_display_settings), spacing=8)))
         layout.addStretch(1)
-        self.tabs.addTab(page, "Display")
+        self._add_section("advanced", "display", page)
 
     # ---- tab: launch & tweaks ---------------------------------------------
 
@@ -523,7 +562,7 @@ class GamePage(Page):
             self.tweak_group.add_row(tweak.title, tweak.description, toggle, "wand")
         layout.addWidget(self.tweak_group)
         layout.addStretch(1)
-        self.tabs.addTab(page, "Launch && tweaks")
+        self._add_section("advanced", "launch", page)
 
     def _set_tweak(self, tweak_id, on):
         for tweak in self.game.tweaks(self.engine.info[self.gid]):
@@ -559,10 +598,10 @@ class GamePage(Page):
         engine, gs, info = self.engine, self.gs, self.engine.info[self.gid]
         p = palette()
         self.icon.setPixmap(game_pixmap(self.game, info, 40))
-        where = str(info.install_dir) if info.installed else "not installed yet"
+        where = str(info.install_dir) if info.installed else ""      # the card below says it once, plainly
         version = info.extra.get("version") if info.installed else None     # no "version 13.10 · not found"
-        self.subtitle.setText(f"{self.game.publisher}  ·  " + (f"version {version}  ·  " if version else "")
-                              + where)
+        self.subtitle.setText("  ·  ".join(x for x in (self.game.publisher, f"version {version}" if version else "",
+                                                      where) if x))
         self.size_hint.setText(self._size_text())          # the hotkeys can change in Settings
         if self.auto_hint is not None:
             self.auto_hint.setText(self._auto_text())
@@ -577,10 +616,9 @@ class GamePage(Page):
             self.status.set("Starting…", "info")
         elif engine.is_stretched(self.gid):
             self.status.set("Stretched", "accent")
-        elif not info.installed:
-            self.status.set("Not installed", "warning")
         else:
             self.status.set("Not running", "info")
+        self.status.setVisible(info.installed or engine.is_stretched(self.gid))
 
         d = engine.display_for(self.gid)
         modes = display.available_modes(d.device if d else None)
@@ -589,17 +627,13 @@ class GamePage(Page):
         fallback = None if mode else engine.closest_mode(self.gid, modes)
         targets = engine.targets(self.gid)
         selected = engine.selected_targets(self.gid)
-        mode_name = self.game.window_modes.get(gs["window_mode"], ("Fullscreen",))[0]
         target_text = str(mode) if mode else f"{w} × {h}" + (f" (or {fallback.width} × {fallback.height})"
                                                                 if fallback else "")
-        current = self.game.current_settings(info) if info.installed else None
         self.summary_title.setText(f"{target_text}  on  {d.title if d else 'your screen'}")
-        parts = [f"{len(selected)} of {len(targets)} accounts" if targets else "accounts are set up on first Play",
-                 mode_name + " + Fill",
-                 "stretches when a match loads" if gs.get("auto_match", True) else f"stretch with {hotkeys.label('toggle')}"]
-        if current:
-            parts.append(f"in game now: FPS limit {current['fps_limit']}, VSync {'on' if current['vsync'] else 'off'}")
-        self.summary_detail.setText("  ·  ".join(parts))
+        self.summary_detail.setText(
+            ("Stretches when the map loads, normal in menus." if gs.get("auto_match", True) else
+             f"Stretch by hand with {hotkeys.label('toggle')} in a match.")
+            + (f"  {len(selected)} of {len(targets)} accounts." if targets and len(selected) != len(targets) else ""))
         running = engine.running.get(self.gid)
         for b in (self.btn_apply, self.btn_restore):
             b.setEnabled(not running and info.installed)
@@ -637,28 +671,26 @@ class GamePage(Page):
         else:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(f"All {len(checks)} checks passed")
-        alert = bool(bad) or not info.installed            # the card is on the Stretch tab: flag it from the others
+        alert = bool(bad)                                   # the card is on the Stretch tab: flag it from the others
         self.tabs.setTabIcon(0, icons.icon("alert", p["warning"], 16, gap=4) if alert else QIcon())
         self.tabs.setTabToolTip(0, "Something here needs you before you can play" if alert else "")
-        pw = self.TAB_KEYS.index("power")
-        on_battery = engine.power.laptop and engine.power.on_battery
-        self.tabs.setTabIcon(pw, icons.icon("alert", p["warning"], 16, gap=4) if on_battery else QIcon())
-        self.tabs.setTabToolTip(pw, "Your laptop is on battery — plug in for full FPS" if on_battery else "")
-        show_grid = (bool(bad) and info.installed) or self._checks_open
+        show_grid = bool(bad) or self._checks_open
         self.checks_toggle.setText("Hide" if show_grid else "Show")
-        self.checks_toggle.setVisible(not bad or not info.installed)
-        self.btn_get.setVisible(not info.installed and self.gid in GET_GAME)
+        self.checks_toggle.setVisible(info.installed)                  # never a "Show" next to Get VALORANT
+        self.btn_get.setVisible(False)          # the big top button is "Get VALORANT" now: one button, not two
         self.checks_grid.setVisible(show_grid)
         if show_grid:
-            if len(self.check_rows) != len(checks):
+            shown = checks if self._checks_open else bad     # what needs the player; "Show" lists everything
+            if len(self.check_rows) != len(shown):
                 self.checks_grid.clear()
-                self.check_rows = [self.checks_grid.add(CheckRow()) for _ in checks]
-            for row, c in zip(self.check_rows, sorted(checks, key=lambda c: (not c.needs_player, c.ok is True))):
+                self.check_rows = [self.checks_grid.add(CheckRow()) for _ in shown]
+            for row, c in zip(self.check_rows, sorted(shown, key=lambda c: (not c.needs_player, c.ok is True))):
                 row.set(c.headline, c.ok, c.detail, c.auto)
 
         # stretch tab
         sizes = set(display.sizes(modes))
         native = engine.native_mode(self.gid, modes)
+        self._build_tiles(native.size if native else (1920, 1080))
 
         def works(pw, ph):    # listed, or accepted by the driver as a custom size
             return (pw, ph) in sizes or bool(native and display.mode_accepted(
@@ -705,19 +737,17 @@ class GamePage(Page):
             self.auto_toggle.setChecked(bool(gs.get("auto_match", True)))
 
         tab = self.current_tab()
-        if tab == "servers":
-            self.servers.refresh()
-        elif tab == "color":
+        if tab == "setup":
             self.color.refresh()
-        elif tab == "aim":
             self.aim.refresh()
-        elif tab == "power":
-            self.power.refresh()
-        elif tab == "accounts":
+            # Play Mode and battery warnings are laptop things: a desktop PC doesn't see the section at all
+            laptop = bool(getattr(engine, "power", None) and engine.power.laptop)
+            self._sections["power"].setVisible(laptop)
+            if laptop:
+                self.power.refresh()
+        elif tab == "advanced":
             self._fill_tree(targets)
-        elif tab == "display":
             self._refresh_display_tab(d, modes)
-        elif tab == "launch":
             self._refresh_launch_tab(info)
 
     def _refresh_display_tab(self, d, modes):

@@ -2,6 +2,59 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] — 2026-12-04
+
+Second full audit (UI simplification, new-player flows, code review of 2.0.1–2.11.0). Simpler and safer, no new features.
+
+### Changed
+- **VALORANT page: 8 tabs → 3.**
+  - Stretch · Game setup (Color, Aim, Power on laptops only) · Advanced (Accounts, Display, Launch).
+  - `show_tab()` accepts the old names and scrolls to the section.
+- **Top navigation: 5 pages → 3.** VALORANT · Performance (Optimize, Matches, Servers, My PC) · Settings.
+  - New `TabShell` holds the sub-pages.
+  - `navigate("optimize")` and `pages["matches"]` etc. keep working.
+  - Servers moved off the VALORANT page into `ServersPage`.
+- **One health source on the Play screen.** `engine.checks()` now includes TPM 2.0 / Secure Boot (`security.check()`, blocking on Windows 11). Battery is no longer a check.
+- **Not-installed state.**
+  - The top button becomes Get VALORANT, or Downloading… while Riot is still downloading.
+  - The duplicate card button, the "Show" toggle and the extra "not installed" badges are gone.
+- **Notifications.**
+  - `notify(..., routine=True)` for stretch/revert: never shown as tray banners, and in the window only while it's active.
+  - Warnings while the game is in front go to the tray.
+  - Toasts queue instead of replacing each other.
+- **Monitor-driver admin prompt.** Explained once first, with Try again after a decline.
+- **Stretch tiles from the screen's real size.** `presets_for(native)` on the game page and in the welcome tour; tiles rebuild when the screen changes.
+- **Removed the window-mode choice.** Windowed fullscreen is enforced in `prepare()`.
+- **Shorter texts.**
+  - One-line summary.
+  - Matches: labels fixed, chart hidden under 5 matches, Stretch column hidden when unknown.
+- **Quit while VALORANT runs asks first.**
+- **Settings › Riot server status switch** (`riot_status`). PRIVACY.md and README list both network requests.
+
+### Fixed
+- **`engine.restore()`** clears `prepared` and sets `undone`, so the next match no longer stretches and `_after_close` no longer rewrites the files.
+- **`Engine.poll()`** runs each step in its own try. A failing log read can't starve Game Color / Play Mode restore.
+- **Play Mode is laptop-only.** `PlayMode` adopts a stale `playmode.json` as its own owner.
+- **Undo everything** also restores a leftover `color.json`, and has a Play Mode step.
+- **Power-plan undo.** Snapshots store the scheme; `write_ac` re-activates only the active scheme.
+- **Quiet updates.**
+  - Respect `is_busy()` and the match-report worker.
+  - `quiet_update_tried` is set only after a successful install.
+  - Update handshake: the new version writes `update-started.json`, the old one waits up to 45 s, otherwise `roll_back()` restores the previous exe.
+  - `_restart` failures are caught.
+- **VALORANT counts as installed only when `VALORANT-Win64-Shipping.exe` exists** (not during the download). The first detection mentions the Vanguard restart.
+- **Hotkey toggle in menus** pauses/resumes auto-stretch instead of stretching the desktop.
+- **Tray "Play stretched"** is disabled, and `play()` is guarded, when the game isn't installed.
+
+### Tests
+- `test_safety.py` covers:
+  - poll isolation
+  - restore stopping
+  - hotkey in menus
+  - power undo plan
+  - update roll-back and start confirmation
+  - 1440p presets
+- `test_ui.py` is updated for the new layout.
 ## [2.11.0] — 2026-12-04
 
 Optimize Max & performance day: readiness for Riot's TPM + Secure Boot rule (VALORANT 13.11), Optimize Max power row in line with Play Mode, clearer Memory integrity row.

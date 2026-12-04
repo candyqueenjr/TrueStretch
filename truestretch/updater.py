@@ -228,6 +228,55 @@ def restart_into(exe, minimized=False):
                      close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+HANDSHAKE_S = 45          # how long the old version waits to hear that the new one really started
+
+
+def _started_file():
+    from .paths import DATA_DIR
+    return DATA_DIR / "update-started.json"
+
+
+def mark_started():
+    """Called by a version started by an update, first thing: tells the old version it may quit now."""
+    import time
+    from .paths import atomic_write_text
+    try:
+        atomic_write_text(_started_file(), json.dumps({"version": VERSION, "pid": os.getpid(), "time": time.time()}))
+    except OSError as exc:
+        log.warning("Couldn't confirm the update start: %s", exc)
+
+
+def started_since(t0):
+    """True when a new version said it started after time.time() == t0."""
+    try:
+        data = json.loads(_started_file().read_text(encoding="utf-8"))
+        return float(data.get("time", 0)) >= t0
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+def roll_back(exe):
+    """The new version never started (blocked by antivirus or Smart App Control, broken download): put the previous
+    TrueStretch.exe back so it keeps working. True when done. The one-command (source) install needs nothing: its
+    launcher only swaps the new files in when it can start them."""
+    exe = Path(exe)
+    if exe.suffix.lower() != ".exe":
+        return False
+    old = old_copy(exe)
+    if not old.exists():
+        return False
+    failed = exe.with_name(f"{exe.stem}.failed{exe.suffix}")
+    try:
+        failed.unlink(missing_ok=True)
+        os.replace(exe, failed)
+        os.replace(old, exe)
+    except OSError as exc:
+        log.warning("Rolling the update back failed: %s", exc)
+        return False
+    log.warning("The new version didn't start; %s is the previous version again", exe)
+    return True
+
+
 def cleanup_after_update():
     """Delete the previous version left behind by an update (it may still be in use for a few seconds)."""
     exe = installed_exe()

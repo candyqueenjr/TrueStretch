@@ -169,14 +169,14 @@ the closest stretched resolution your screen already offers (for example 1400×1
 <summary><b>How do I undo everything?</b></summary>
 <br>
 <b>Settings → Undo everything</b> lists what TrueStretch changed (settings files, Optimize Max, monitor drivers, Game Color,
-desktop, start with Windows) and puts it back with one button. Or one part at a time: VALORANT page → <b>Restore normal</b> puts back your original settings files. <b>Optimize Max → Your changes → Undo all</b>
-reverts every optimization (or undo them one by one there). <b>My PC → Monitor drivers → Turn back on</b> re-enables the monitor drivers.
+desktop, start with Windows) and puts it back with one button. Or one part at a time: VALORANT page → <b>Restore normal</b> puts back your original settings files. <b>Performance → Optimize → Your changes → Undo all</b>
+reverts every optimization (or undo them one by one there). <b>Performance → My PC → Monitor drivers → Turn back on</b> re-enables the monitor drivers.
 </details>
 
 <details>
 <summary><b>Does it collect any data?</b></summary>
 <br>
-No. The only network request is an anonymous check for a newer version on GitHub (can be turned off in Settings).
+No. It makes two anonymous requests: the update check on GitHub, and Riot's public server status for your region when you open Servers. Both can be turned off in Settings.
 See <a href="PRIVACY.md">PRIVACY.md</a>.
 </details>
 
@@ -200,7 +200,7 @@ before they are merged.
 
 **Privacy:** this program will not transfer any information to other networked systems unless specifically
 requested by the user or the person installing or operating it, apart from an anonymous check for new versions on
-GitHub, which can be turned off. See [PRIVACY.md](PRIVACY.md).
+GitHub and Riot's public server status for your region, both of which can be turned off. See [PRIVACY.md](PRIVACY.md).
 
 ## Support
 

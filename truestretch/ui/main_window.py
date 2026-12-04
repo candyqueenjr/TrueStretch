@@ -144,10 +144,10 @@ class Backdrop(QWidget):
                                        QPointF(cx - s * 0.72, cy - s)]))
 
 
-class SettingsShell(QWidget):
-    """SETTINGS: app settings, backups and about in one place."""
+class TabShell(QWidget):
+    """One top-bar page holding several pages under a centred tab bar (Performance, Settings)."""
 
-    def __init__(self, engine, window):
+    def __init__(self, entries):
         super().__init__()
         self.setObjectName("Transparent")
         # A bare tab bar centred over a stack (QTabWidget's document mode ignored the centre alignment and left the
@@ -159,33 +159,71 @@ class SettingsShell(QWidget):
         self.tabs.setFont(theme.button_font(11, spacing=2.0))
         self.tabs.setCursor(Qt.PointingHandCursor)
         self.stack = QStackedWidget()
-        self.general = SettingsPage(engine, window)
-        self.backups = BackupsPage(engine, window)
-        self.about = AboutPage(engine, window)
-        for page, name in ((self.general, "General"), (self.backups, "Backups"), (self.about, "About")):
+        self.keys = []
+        for key, name, page in entries:
+            setattr(self, key, page)
+            self.keys.append(key)
             self.tabs.addTab(name)
             self.stack.addWidget(page)
         self.tabs.currentChanged.connect(self._tab_changed)
         layout = vbox(hbox(None, self.tabs, None, spacing=0), self.stack, spacing=0, margins=(0, 10, 0, 0))
         self.setLayout(layout)
+        self.on_change = None
 
     def _tab_changed(self, index):
         self.stack.setCurrentIndex(index)
-        self.refresh()
+        if self.on_change:
+            self.on_change(self)
+        else:
+            self.refresh()
 
     def show_tab(self, name):
-        self.tabs.setCurrentIndex({"general": 0, "backups": 1, "about": 2}.get(name, 0))
+        self.tabs.setCurrentIndex(self.keys.index(name) if name in self.keys else 0)
+
+    def select(self, name):
+        """Switch to a page without refreshing it (the caller refreshes once)."""
+        index = self.keys.index(name) if name in self.keys else 0
+        self.tabs.blockSignals(True)
+        self.tabs.setCurrentIndex(index)
+        self.tabs.blockSignals(False)
+        self.stack.setCurrentIndex(index)
+
+    def current(self):
+        return self.stack.currentWidget()
 
     def refresh(self):
-        self.stack.currentWidget().refresh()
+        self.current().refresh()
+
+    def settle(self):
+        page = self.current()
+        if hasattr(page, "settle"):
+            page.settle()
+
+
+def SettingsShell(engine, window):
+    """SETTINGS: app settings, undo & backups and about in one place."""
+    return TabShell([("general", "General", SettingsPage(engine, window)),
+                     ("backups", "Backups", BackupsPage(engine, window)),
+                     ("about", "About", AboutPage(engine, window))])
+
+
+def PerformanceShell(engine, window, gid):
+    """PERFORMANCE: everything about how your games run - Optimize Max, your matches, server ping and your PC."""
+    from .servers_tab import ServersPage
+    return TabShell([("optimize", "Optimize", OptimizePage(engine, window)),
+                     ("matches", "Matches", MatchesPage(engine, window)),
+                     ("servers", "Servers", ServersPage(engine, window, gid)),
+                     ("mypc", "My PC", MyPcPage(engine, window, gid))])
 
     def settle(self):
         self.stack.currentWidget().settle()
 
 
 class MainWindow(QMainWindow):
-    NAV = [("game:valorant", "VALORANT", None), ("optimize", "Optimize", "wand"), ("matches", "Matches", "chart"),
-           ("mypc", "My PC", "pulse"), ("settings", "Settings", "settings")]
+    NAV = [("game:valorant", "VALORANT", None), ("performance", "Performance", "chart"),
+           ("settings", "Settings", "settings")]
+    SUBPAGES = {"optimize": "performance", "matches": "performance", "servers": "performance", "mypc": "performance",
+                "general": "settings", "backups": "settings", "about": "settings"}
 
     def __init__(self, engine):
         super().__init__()
@@ -309,18 +347,24 @@ class MainWindow(QMainWindow):
     def _add_page(self, key, page):
         self.pages[key] = page
         self.stack.addWidget(page)
+        if isinstance(page, TabShell):
+            # its pages stay reachable by their own names: pages["optimize"], navigate("matches"), ...
+            for sub in page.keys:
+                self.pages[sub] = getattr(page, sub)
+            page.on_change = self._refresh_page
 
     def navigate(self, key):
-        aliases = {"home": f"game:{self.gid}", "backups": "settings", "about": "settings"}
+        aliases = {"home": f"game:{self.gid}"}
         target = aliases.get(key, key)
+        target = self.SUBPAGES.get(target, target)
         page = self.pages.get(target)
         if not page:
             return
         self.nav_buttons[target].setChecked(True)
         self.stack.setCurrentWidget(page)
         self._current = target
-        if key in ("backups", "about"):
-            page.show_tab(key)
+        if key in self.SUBPAGES:
+            page.select(key)
         self._refresh_page(page)
         if target.startswith("game:"):
             self.engine.settings.app["last_game"] = target.split(":", 1)[1]
@@ -403,11 +447,15 @@ class MainWindow(QMainWindow):
             self.play_btn.setText("Starting…")
             self.play_btn.setEnabled(False)
         elif not e.info.get(gid) or not e.info[gid].installed:
-            text, kind = "VALORANT NOT INSTALLED", "warning"
-            self.play_btn.setText("Play" if getattr(self, "_compact", False) else "Play stretched")
-            self.play_btn.setEnabled(False)
-            self.play_btn.setToolTip("VALORANT isn't installed yet. Install it with the Riot Client — TrueStretch "
-                                     "notices it by itself and this button comes alive.")
+            # The one useful thing to do is get the game: the big button does that instead of sitting there dead.
+            downloading = bool(e.info.get(gid) and e.info[gid].extra.get("downloading"))
+            text, kind = "", "info"
+            self.play_btn.setText("Downloading…" if downloading else "Get VALORANT")
+            self.play_btn.setEnabled(not downloading)
+            self.play_btn.setToolTip("VALORANT is still downloading in the Riot Client — TrueStretch notices when "
+                                     "it's ready." if downloading else
+                                     "Opens the official VALORANT download page. TrueStretch notices the install by "
+                                     "itself and this button becomes Play stretched.")
         else:
             text, kind = "", "success"
             self.play_btn.setText("Play" if getattr(self, "_compact", False) else "Play stretched")
@@ -447,21 +495,20 @@ class MainWindow(QMainWindow):
     def _build_pages(self):
         for gid in self.engine.games:
             self._add_page(f"game:{gid}", GamePage(self.engine, self, gid))
-        self._add_page("optimize", OptimizePage(self.engine, self))
-        self._add_page("matches", MatchesPage(self.engine, self))
-        self._add_page("mypc", MyPcPage(self.engine, self, self.gid))
+        self._add_page("performance", PerformanceShell(self.engine, self, self.gid))
         self._add_page("settings", SettingsShell(self.engine, self))
 
     def _rebuild_pages(self):
         current = self._current
-        settings_tab = self.pages["settings"].tabs.currentIndex() if "settings" in self.pages else 0
-        for page in list(self.pages.values()):
-            self.stack.removeWidget(page)
-            page.deleteLater()
+        tabs = {k: self.pages[k].tabs.currentIndex() for k in ("settings", "performance") if k in self.pages}
+        for key in [k for k in self.pages if k not in self.SUBPAGES]:      # top pages own their sub-pages
+            self.stack.removeWidget(self.pages[key])
+            self.pages[key].deleteLater()
         self.pages = {}
         self._build_pages()
         self.navigate(current or f"game:{self.gid}")
-        self.pages["settings"].tabs.setCurrentIndex(settings_tab)
+        for k, i in tabs.items():
+            self.pages[k].tabs.setCurrentIndex(i)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -513,9 +560,17 @@ class MainWindow(QMainWindow):
     # ---- messages ---------------------------------------------------------
 
     def on_message(self, level, text):
-        if self.isVisible() and not self.isMinimized():
+        looking = self.isVisible() and not self.isMinimized()
+        if level == "routine":                   # every round: shown only to someone looking at the window
+            if looking and self.isActiveWindow():
+                self.toast.show_message("success", text)
+            return
+        game_in_front = any(self.engine.running.values()) and not self.isActiveWindow()
+        if looking and not (game_in_front and level in ("warning", "error")):
             self.toast.show_message(level, text)
         elif self.tray and self.engine.settings.app["notifications"] and level != "info":
+            # Warnings while the game is in front go to Windows (a toast inside a window behind the game is never
+            # seen); everything else stays in the window.
             kind = {"error": QSystemTrayIcon.Critical, "warning": QSystemTrayIcon.Warning}.get(
                 level, QSystemTrayIcon.Information)
             self.tray.showMessage(APP_NAME, text, kind, 4000)
@@ -533,6 +588,19 @@ class MainWindow(QMainWindow):
 
     def play(self, gid, launch=True):
         game = self.engine.games[gid]
+        info = self.engine.info.get(gid)
+        if not (info and info.installed):            # e.g. from the tray: never an admin prompt for a missing game
+            downloading = bool(info and info.extra.get("downloading"))
+            if downloading:
+                self.engine.notify("info", f"{game.name} is still downloading — press Play stretched when the Riot "
+                                           "Client says it's ready.")
+            else:
+                from .game_page import GET_GAME
+                from PySide6.QtCore import QUrl
+                from PySide6.QtGui import QDesktopServices
+                if GET_GAME.get(gid):
+                    QDesktopServices.openUrl(QUrl(GET_GAME[gid]))
+            return
         if self.engine.running.get(gid):
             current = game.current_settings(self.engine.info[gid]) if hasattr(game, "current_settings") else None
             if current and current.get("ready"):
@@ -544,15 +612,34 @@ class MainWindow(QMainWindow):
         try:
             self.engine.prepare(gid)
         except MonitorDriversOn:
-            # Play stretched = consent. Windows shows its own administrator prompt; nothing else to answer.
-            # pnputil runs in the background so the window keeps drawing; Play continues once it's done.
+            # The first time: say in plain words what the Windows prompt is for BEFORE it appears (it says "Windows
+            # Command Processor", which means nothing to a player). pnputil then runs in the background so the
+            # window keeps drawing; Play continues once it's done.
+            if not self.engine.settings.app.get("drivers_explained"):
+                if not self._ask("Windows will ask for permission once",
+                                 "VALORANT reads your monitor's real 16:9 shape and squeezes the stretch back. "
+                                 "TrueStretch turns the monitor drivers off in Device Manager so it can't — your "
+                                 "screens keep working. Windows shows its permission prompt (\"Windows Command "
+                                 "Processor\"): press Yes.\n\nOn some laptops the brightness keys stop working "
+                                 "while they're off. Undo everything (Settings) turns them back on.",
+                                 "Continue", "Not now"):
+                    return
+                self.engine.settings.app["drivers_explained"] = True
+                self.engine.settings.save()
             self.engine.notify("info", "Turning the monitor drivers off (Windows asks for permission once)…")
             hwnd = int(self.winId())
 
             def done(_result, error):
                 if error is not None:
-                    self._error(str(error) if isinstance(error, StretchError)
-                                else f"Couldn't change the monitor drivers: {error}")
+                    text = (str(error) if isinstance(error, StretchError)
+                            else f"Couldn't change the monitor drivers: {error}")
+                    if "declined" in text.lower():
+                        # No dead end: say what it means and offer it again.
+                        if self._ask("Permission wasn't given", "Without it VALORANT squeezes the stretch back to "
+                                     "normal. Nothing was changed.", "Try again", "Cancel"):
+                            self.play(gid, launch)
+                        return
+                    self._error(text)
                 elif self.engine.monitor_drivers_on(gid):
                     self._error("Some monitor drivers are still on. Restart your PC, then press Play stretched.")
                 else:
@@ -750,7 +837,8 @@ class MainWindow(QMainWindow):
         if not self.tray:
             return
         for gid, action in self.tray_actions.items():
-            action.setEnabled(not self.engine.running.get(gid))
+            info = self.engine.info.get(gid)
+            action.setEnabled(not self.engine.running.get(gid) and bool(info and info.installed))
         self.tray_revert.setEnabled(self.engine.state.stretched)
         self.tray.setToolTip(f"{APP_NAME} — stretched mode {'on' if self.engine.state.stretched else 'off'}")
 
@@ -805,6 +893,13 @@ class MainWindow(QMainWindow):
         self.activateWindow()
 
     def quit(self):
+        # Quitting while VALORANT runs stops the automatic stretching mid-session (menus stay stretched until the
+        # game closes, and the next agent select can lock VALORANT to the wrong size): ask first.
+        if any(self.engine.running.values()) and not self._ask(
+                "VALORANT is still running", "If TrueStretch quits now, it can't switch the stretch on and off for "
+                "the rest of this session. Your normal resolution comes back when VALORANT closes.",
+                "Quit anyway", "Keep running"):
+            return
         self._quitting = True
         self.close()
 

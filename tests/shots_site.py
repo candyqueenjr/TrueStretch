@@ -134,14 +134,15 @@ for i in range(9):
     pings.append({"when": (t0 + timedelta(hours=27 * i)).isoformat(timespec="seconds"),
                   "pods": {pod: ms + (i * 7 + len(pod)) % 5 - 2 for pod, ms in base.items()},
                   "preferred": ["aws-euc1-prod.eu-gp-frankfurt-1"]})
-win.navigate("game:valorant")
-game.show_tab("servers")
+win.navigate("servers")                                        # Performance › Servers since 3.0
+srv = win.pages["servers"].servers
 pump()
-game.servers.set_demo(pings, {"region": "eu", "name": "Europe", "entries": [], "older": [],
-                              "checked": datetime(2026, 11, 22, 20, 15)}, now=datetime(2026, 11, 22, 20, 0))
-game.refresh(); game.settle()
+srv.set_demo(pings, {"region": "eu", "name": "Europe", "entries": [], "older": [],
+                     "checked": datetime(2026, 11, 22, 20, 15)}, now=datetime(2026, 11, 22, 20, 0))
+win.pages["servers"].settle()
 pump(0.6)
-save(card_of(game.servers.board), "servers.png")
+save(card_of(srv.board), "servers.png")
+win.navigate("game:valorant")
 # Game Color with an example NVIDIA screen (the website must not depend on the PC that renders it).
 from truestretch.gamecolor import Screen                       # noqa: E402
 gs.update(game_color=True, game_color_level="medium")

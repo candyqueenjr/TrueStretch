@@ -56,12 +56,24 @@ def plan(engine, opt):
         steps.append(Step("desktop", "Desktop resolution", "Back to your normal resolution", desktop,
                           lambda: engine.state.stretched))
 
-    if engine.color_settings()[0] or engine.color_active():
+    from . import gamecolor, playmode
+    if engine.color_settings()[0] or engine.color_active() or gamecolor.read_saved().get("backend"):
         def color(_hwnd):
             engine.set_color(enabled=False)
             engine.color.off()
+            gamecolor.restore_saved()          # a level left over from a restore that failed earlier
         steps.append(Step("color", "Game Color", "Off, and your normal colours back", color,
-                          lambda: engine.color_settings()[0] or engine.color_active()))
+                          lambda: engine.color_settings()[0] or engine.color_active()
+                          or bool(gamecolor.read_saved().get("backend"))))
+
+    pm = getattr(engine, "playmode", None)
+    if (pm is not None and pm.active) or playmode.read_saved():
+        def power_mode(_hwnd):
+            if pm is not None:
+                pm.tick(False)
+            playmode.restore_saved()
+        steps.append(Step("power", "Play Mode", "Windows' power mode back to your own", power_mode,
+                          lambda: (pm is not None and pm.active) or bool(playmode.read_saved())))
 
     # Optimize Max before the settings files: some of its changes are inside those files, and the originals win.
     changes = opt.changes()
@@ -130,7 +142,7 @@ def why_not(engine):
 
 
 # Change the screen, the colours or Qt-owned objects: these run on the UI thread, the slow rest in a worker.
-UI_STEPS = ("desktop", "color", "startup")
+UI_STEPS = ("desktop", "color", "power", "startup")
 
 
 def run_step(step, hwnd=None):

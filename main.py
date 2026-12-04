@@ -36,6 +36,7 @@ def main():
         return updater.cli_update()
     if "--wait-pid" in sys.argv:                 # started by an update: let the old version quit first
         from truestretch import updater
+        updater.mark_started()                   # the old version waits for this before it quits (or rolls back)
         updater.wait_for_pid(int(sys.argv[sys.argv.index("--wait-pid") + 1]))
     log.info("Starting %s", APP_NAME)
     _point_qt_at_bundled_plugins(log)

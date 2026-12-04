@@ -510,9 +510,30 @@ class Toast(QFrame):
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self._hide)
+        self.queue = []              # messages waiting their turn (one click can say three things at once)
+        self._shown_at = 0.0
         self.hide()
 
+    MIN_SHOW_S = 2.2                 # a message stays at least this long before the next one replaces it
+
     def show_message(self, level, text):
+        import time
+        now = time.monotonic()
+        if self.isVisible() and self.timer.isActive() and now - self._shown_at < self.MIN_SHOW_S:
+            if (level, text) not in self.queue:
+                self.queue = (self.queue + [(level, text)])[-4:]
+            QTimer.singleShot(int((self.MIN_SHOW_S - (now - self._shown_at)) * 1000) + 50, self._next)
+            return
+        self._show(level, text, now)
+
+    def _next(self):
+        import time
+        if self.queue and (not self.timer.isActive() or time.monotonic() - self._shown_at >= self.MIN_SHOW_S):
+            level, text = self.queue.pop(0)
+            self._show(level, text, time.monotonic())
+
+    def _show(self, level, text, now):
+        self._shown_at = now
         p = palette()
         name, color = {"success": ("check-circle", p["success"]), "warning": ("alert", p["warning"]),
                        "error": ("x-circle", p["danger"])}.get(level, ("info", p["info"]))
@@ -543,6 +564,8 @@ class Toast(QFrame):
     def _after_fade(self):
         if self.fade.endValue() == 0.0:
             self.hide()
+            if self.queue:
+                self._next()
 
 
 def rounded(pixmap, radius):

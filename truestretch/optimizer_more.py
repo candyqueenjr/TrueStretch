@@ -53,6 +53,21 @@ def _power_set(sub, setting, value):
     powerplan.write_ac(sub, setting, value)
 
 
+def _power_snapshot(value):
+    """The value AND the plan it belongs to: Undo must write into the plan that was changed, not whichever plan is
+    active at undo time (switching Balanced -> High performance and then pressing Undo used to change the wrong
+    plan and leave the tweak in Balanced for good)."""
+    scheme = powerplan.active_scheme()
+    return {"scheme": str(scheme) if scheme else None, "value": value}
+
+
+def _power_restore(sub, setting, data):
+    if isinstance(data, dict):                       # since 3.0: {"scheme", "value"}
+        powerplan.write_ac(sub, setting, int(data["value"]), scheme=data.get("scheme") or None)
+    else:                                            # undo entries saved by older versions: just the value
+        powerplan.write_ac(sub, setting, int(data))
+
+
 def power_items(pc):
     items = []
     for iid, title, sub, setting, want, names, why, impact, level, laptop_note in POWER:
@@ -72,8 +87,9 @@ def power_items(pc):
                           impact, level, note=note,
                           debug=[f"powrprof PowerReadACValueIndex {sub} {setting}: AC index = {value:#x}"],
                           _apply=lambda s=sub, st=setting, w=want: _power_set(s, st, w),
-                          _snapshot=lambda v=value: v, fallback={"kind": "power", "sub": sub, "setting": setting},
-                          _restore=lambda d, s=sub, st=setting: _power_set(s, st, d)))
+                          _snapshot=lambda v=value: _power_snapshot(v),
+                          fallback={"kind": "power", "sub": sub, "setting": setting},
+                          _restore=lambda d, s=sub, st=setting: _power_restore(s, st, d)))
     return items
 
 

@@ -14,6 +14,44 @@ CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 QUIET_RETRY_MS = 60 * 1000          # a quiet update that has to wait looks again every minute
 
 
+def restart_confirmed(window, exe, minimized=False, on_failed=None):
+    """Start the new version and quit only once it has said it started. If it never does (antivirus or Smart App
+    Control blocked it), put the previous version back and keep running - TrueStretch never just disappears."""
+    import time
+    t0 = time.time()
+    try:
+        updater.restart_into(exe, minimized=minimized)
+    except OSError as exc:
+        log.warning("Couldn't start the new version: %s", exc)
+        _update_failed(window, exe, on_failed)
+        return
+    deadline = time.monotonic() + updater.HANDSHAKE_S
+    timer = QTimer(window)
+    timer.setInterval(500)
+
+    def check():
+        if updater.started_since(t0):
+            timer.stop()
+            window.quit()
+        elif time.monotonic() > deadline:
+            timer.stop()
+            _update_failed(window, exe, on_failed)
+
+    timer.timeout.connect(check)
+    timer.start()
+
+
+def _update_failed(window, exe, on_failed):
+    rolled = updater.roll_back(exe)
+    engine = getattr(window, "engine", None)
+    if engine is not None:
+        engine.notify("warning", "The new version of TrueStretch didn't start (Windows or your antivirus may have "
+                                 "blocked it), so " + ("this version was put back and " if rolled else "")
+                                 + "TrueStretch keeps working as before.")
+    if on_failed:
+        on_failed()
+
+
 class UpdateController(QObject):
     """Checks GitHub in a background thread; never blocks or bothers the player when offline."""
     available = Signal(object)          # updater.Release
@@ -152,8 +190,11 @@ class QuietUpdater(QObject):
             return "the desktop is stretched"
         if e.color_active():
             return "Game Color is on"
-        if getattr(w, "_busy", None):
-            return "a background step is running"
+        busy = w.is_busy() if hasattr(w, "is_busy") else getattr(w, "_busy", None)
+        if busy:
+            return "a background step is running"         # e.g. Optimize Max applying or undoing changes
+        if getattr(e, "_reporting", False):
+            return "a match report is being written"
         return None
 
     def try_now(self):
@@ -166,8 +207,6 @@ class QuietUpdater(QObject):
             return True
         self.busy = True
         release = self.release
-        self.engine.settings.app["quiet_update_tried"] = release.version     # one quiet try per version, ever
-        self.engine.settings.save()
 
         def work():
             try:
@@ -188,6 +227,11 @@ class QuietUpdater(QObject):
             self.release = None
             self.timer.stop()
             return
+        # One quiet install per version, ever - noted only once it really installed (a download that failed
+        # because the PC was offline used to block that version from quiet updates for good).
+        if self.release is not None:
+            self.engine.settings.app["quiet_update_tried"] = self.release.version
+            self.engine.settings.save()
         self.pending_exe, self.release = exe, None
         if self.why_not():                      # something started while it downloaded: restart later
             self.timer.start()
@@ -197,9 +241,14 @@ class QuietUpdater(QObject):
     def _restart(self, exe):
         self.timer.stop()
         self.pending_exe = None
-        self.restart(exe, minimized=not self.window.isVisible() or self.window.isMinimized())
+        minimized = not self.window.isVisible() or self.window.isMinimized()
+        if self.restart is not updater.restart_into:          # tests swap in a fake starter
+            self.restart(exe, minimized=minimized)
+            self.restarted.emit(exe)
+            QTimer.singleShot(300, self.window.quit)
+            return
         self.restarted.emit(exe)
-        QTimer.singleShot(300, self.window.quit)
+        restart_confirmed(self.window, exe, minimized=minimized)
 
 
 def player_notes(notes):
@@ -286,9 +335,15 @@ class UpdateDialog(QDialog):
             self.go.setText("Try again")
             return
         self.bar.setValue(100)
-        self.status.setText("Installed. Restarting…")
-        updater.restart_into(exe)
-        QTimer.singleShot(300, self._quit)
+        self.status.setText("Installed. Starting the new version…")
+        win = self.parent()
+        if win is not None and hasattr(win, "quit"):
+            restart_confirmed(win, exe, on_failed=lambda: (
+                self.status.setText("The new version didn't start, so this version keeps working."),
+                self.cancel.setEnabled(True), self.cancel.setText("Close")))
+        else:
+            updater.restart_into(exe)
+            QTimer.singleShot(300, self._quit)
 
     def _quit(self):
         self.accept()

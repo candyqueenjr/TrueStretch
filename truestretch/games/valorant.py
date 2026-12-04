@@ -176,7 +176,10 @@ class Valorant(Game):
         info.icon = info.icon or _existing(RIOT_METADATA / "valorant.live.ico")
         if not info.icon and info.install_dir:
             info.extra["exe_for_icon"] = _existing(info.install_dir / "VALORANT.exe")
-        info.installed = bool(info.install_dir)
+        # Riot creates the folder (and its records) the moment a download starts: only the game itself counts, or
+        # TrueStretch said "VALORANT is installed, press Play" in the middle of a 30 GB download.
+        info.installed = bool(info.install_dir and info.game_exe)
+        info.extra["downloading"] = bool(info.install_dir and not info.game_exe)
         info.extra["last_signed_in"], version = self._read_log()
         # The log outlives an uninstall: never claim "VALORANT 13.10" for a game that isn't there.
         info.extra["version"] = version if info.installed else None
@@ -187,13 +190,13 @@ class Valorant(Game):
         places detect() looks first, minus the log and with the drive check limited to the usual folders."""
         for root, path in UNINSTALL_PATHS:
             location = reg_get(root, path, "InstallLocation")
-            if location and Path(_clean(location)).is_dir():
+            if location and (Path(_clean(location)) / GAME_EXE_REL).is_file():
                 return True
         try:
             text = (RIOT_METADATA / "valorant.live.product_settings.yaml").read_text(encoding="utf-8",
                                                                                  errors="replace")
             path = re.search(r'^product_install_full_path:\s*"?([^"\n]+)"?', text, re.M)
-            if path and Path(_clean(path.group(1))).is_dir():
+            if path and (Path(_clean(path.group(1))) / GAME_EXE_REL).is_file():
                 return True
         except OSError:
             pass
@@ -201,7 +204,7 @@ class Valorant(Game):
             installs = json.loads(RIOT_INSTALLS.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             installs = {}
-        if any("valorant" in d.lower() and Path(_clean(d)).is_dir()
+        if any("valorant" in d.lower() and (Path(_clean(d)) / GAME_EXE_REL).is_file()
                for d in (installs.get("associated_client") or {})):
             return True
         return any((Path(drive) / rel / GAME_EXE_REL).is_file() for drive in fixed_drives()

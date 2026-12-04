@@ -266,7 +266,8 @@ def shoot_page(page, w, h, prefix):
         if tab in ("aim", "aim-same"):
             win.pages[key].aim.set_demo(demo_aims(same=tab == "aim-same"))
         if tab == "servers":
-            win.pages[key].servers.set_demo(demo_pings(), demo_status(), now=datetime(2026, 11, 22, 20, 0))
+            win.navigate("servers")
+            win.pages["servers"].servers.set_demo(demo_pings(), demo_status(), now=datetime(2026, 11, 22, 20, 0))
         if tab == "color":                      # shown switched on (settings only - the screen isn't touched)
             win.engine.gs("valorant").update(game_color=True, game_color_level="medium")
         win.pages[key].refresh()

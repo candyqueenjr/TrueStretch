@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QLabel, QWidget
 from .. import ping
 from ..paths import log
 from . import icons
+from .base_page import Page
 from .responsive import Reflow, ResponsiveGrid
 from .theme import display_font, palette
 from .widgets import Badge, Card, StatCard, button, clear_layout, hbox, label, vbox
@@ -247,7 +248,9 @@ class ServersTab(QWidget):
             self._board = b
             self.render()
             region = b["region"] if b else None
-            if region and (region != self._status_region or time.monotonic() - self._status_at > STATUS_SECONDS):
+            allowed = self.engine.settings.app.get("riot_status", True)       # Settings: the one optional request
+            if allowed and region and (region != self._status_region
+                                       or time.monotonic() - self._status_at > STATUS_SECONDS):
                 self._load_status(region)
             else:
                 self.render_status()
@@ -398,3 +401,17 @@ class ServersTab(QWidget):
             row.addLayout(text, 1)
             self.status_box.addLayout(row)
         self._status_line("From Riot's public status feed" + tail, "Faint")
+
+class ServersPage(Page):
+    """Performance › Servers: the ping board as its own page (it was a tab on the VALORANT page)."""
+
+    def __init__(self, engine, window, gid):
+        super().__init__(engine, window)
+        self.add_header("Servers", "Your ping to every VALORANT server, measured by the game itself, and Riot's "
+                        "status for your region.", eyebrow="// Performance")
+        self.servers = ServersTab(engine, gid, window)
+        self.content.addWidget(self.servers)
+        self.finish()
+
+    def refresh(self):
+        self.servers.refresh()

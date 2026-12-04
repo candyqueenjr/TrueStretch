@@ -121,7 +121,7 @@ class MatchesPage(Page):
             grid.add(card)
         self.content.addWidget(grid)
 
-        chart_card = Card(padding=18, spacing=10)
+        chart_card = self.chart_card = Card(padding=18, spacing=10)
         legend = hbox(label("FPS per match", "H2"), None, spacing=14)
         for color_key, text in (("success", "Optimize Max on"), ("muted", "Before Optimize Max"),
                                 ("text", "Latest")):
@@ -203,7 +203,8 @@ class MatchesPage(Page):
         total = history.stats(recs)["minutes"]
         self.cards["matches"].set(str(len(recs)), (f"{total / 60:.1f} hours played" if total >= 60 else
                                                    f"{total:.0f} minutes played") if recs else "Play a match to start")
-        self.cards["fps"].set(f"{st['fps']:.0f}" if st["fps"] else "–", "last 20 matches" if recs else "")
+        self.cards["fps"].set(f"{st['fps']:.0f}" if st["fps"] else "–",
+                              (f"last {len(recent)} match{'es' if len(recent) != 1 else ''}" if recs else ""))
         self.cards["slow"].set(f"{st['slow_share'] * 100:.1f}%" if st["slow_share"] is not None else "–",
                                "of frames under 60 FPS")
         self.cards["latency"].set(f"{st['latency']:.1f} ms" if st["latency"] is not None else "–",
@@ -213,6 +214,9 @@ class MatchesPage(Page):
             if w is not None and w.property("swatch"):
                 w.setStyleSheet(f"background:{p[w.property('swatch')]};")
         self.chart.set_records(recs)
+        # A chart of one or two bars is mostly empty space; it appears once there's a trend to show.
+        self.chart_card.setVisible(len(recs) >= 5)
+        self.tree.setColumnHidden(7, not any(r.get("stretch") for r in recs))   # no stretch sizes known yet
         self._render_insights(recs)
         self.tree.clear()
         for rec in reversed(recs):

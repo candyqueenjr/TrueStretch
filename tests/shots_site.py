@@ -195,3 +195,9 @@ win._refresh_page(win.pages["mypc"])
 pump(0.8)
 save(win, "mypc.png")
 win.quit()
+
+# Lighter copies for the website and README (they show the .webp; the lightbox keeps the .png).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools import webp as _webp                                   # noqa: E402
+for _n, _a, _b in _webp.convert():
+    print("webp", _n, _a // 1024, "->", _b // 1024, "KB")

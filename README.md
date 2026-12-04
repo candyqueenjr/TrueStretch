@@ -17,13 +17,26 @@
 
 ---
 
-TrueStretch gives you **true stretched resolution in VALORANT** — wider models, the classic 4:3 feel — without
-touching a graphics-driver panel or a config file. Press **Play stretched** and it handles the rest, on any PC:
-NVIDIA, AMD or Intel, desktop or laptop.
+**TrueStretch is a free, open-source Windows 10/11 app that gives VALORANT true stretched resolution in one click —
+with no black bars.** It renders the game at a narrower size such as **1440 × 1080** (or 1280 × 1080, 1568 × 1080…)
+and stretches it across your whole 16:9 screen, so players look wider: it adds the custom resolution to your NVIDIA,
+AMD or Intel driver, sets full-screen GPU scaling, sets VALORANT to Windowed fullscreen + Fill, and switches only
+after the map has loaded. No graphics-driver panel, no config files, desktop or laptop.
 
-**Optimize Max** scans everything else on your PC that affects VALORANT's FPS and input delay and lists every change
-on its own — what it is now, what it should be, and why. Nothing changes until you press Apply, and everything can be
-undone.
+**Optimize Max** is a VALORANT FPS boost without placebo tweaks: it scans everything on your PC that affects FPS and
+input lag and lists every change on its own — what it is now, what it should be, and why. Nothing changes until you
+press Optimize, and everything can be undone.
+
+| Stretch level | Players look | 1080p screen | 1440p screen |
+|---|---|---|---|
+| Light | 1.23× wider | 1568 × 1080 | 2088 × 1440 |
+| **Classic 4:3** (most popular) | 1.33× wider | **1440 × 1080** | **1920 × 1440** |
+| Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440 |
+| Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440 |
+
+Doing it by hand instead? Read the step-by-step
+**[guide to true stretched in VALORANT (2026)](https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/)**
+— including how to fix black bars.
 
 ## Features
 
@@ -33,13 +46,13 @@ undone.
 | **Fully automatic** | Adds the custom resolution to your graphics driver, sets full-screen scaling, turns the monitor drivers off and sets VALORANT to Windowed fullscreen + Fill. If a driver can't add a size, the closest one your screen already has is used. |
 | **Four stretch levels** | Light, Classic 4:3, Strong, Extreme — or any size. Change it live in a match with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> toggles. Keys taken by another app? TrueStretch picks free ones by itself, or choose your own in Settings. |
 | **Optimize Max** | Windows (power mode, Game Mode, Game Bar recording, windowed-game optimizations, GPU scheduling, refresh rate, Windows Update uploading to strangers' PCs, Sticky/Filter/Toggle Keys shortcut pop-ups, a switched-off page file, and proof of which graphics chip VALORANT really ran on), NVIDIA driver settings for VALORANT's profile only, VALORANT's graphics files for every account, the in-game settings (read from your account, with the value to pick), and your last match's real FPS and game delay with what limits the FPS (graphics card, processor or FPS cap), whether VALORANT itself or your other programs filled the memory or took the processor, and how it compares with your matches before Optimize Max. Every change verified and undoable; after Optimize a summary says what changed and what it improves, and *Your changes* lists everything TrueStretch changed with Undo per change. |
-| **Match history** | After every match: average FPS, slow frames, game delay and what held the FPS back, from VALORANT's own statistics. The *Matches* page keeps your history (VALORANT deletes its old logs after a few days) and shows what Optimize Max or a new stretch size did to your FPS. |
-| **Servers** | Your ping to every VALORANT server of your region, measured by the game itself at each start: which server VALORANT prefers for you, your lowest-ping server, how steady your ping is between game starts and the Network Buffering setting that fits — plus Riot's current server status for your region. |
-| **Game Color** | Vivid colours in VALORANT only: NVIDIA digital vibrance or AMD saturation turns up while VALORANT is the window in front and goes back the moment you alt-tab, close the game or quit TrueStretch — even after a crash. Four strengths and a 4-second preview on your desktop. |
-| **Aim check** | Every account's sensitivity, scoped multiplier, crosshair and 3D sound side by side, read from the copy VALORANT keeps on your PC. TrueStretch tells you which account is the odd one out, how many centimetres a full turn takes at your mouse DPI, and what to type in the game to match — plus the same aim in Counter-Strike 2, Apex Legends and Overwatch 2. Read-only. |
-| **Laptop Play Mode** | *Power* tab: Windows' power mode goes to Best performance when VALORANT starts and back to your own mode when it closes — full FPS in the game, a quiet and cool laptop for everything else (plugged in only; battery settings are never changed, and a crash can't leave it raised). Warns you when VALORANT starts on battery, the charger comes out mid-game or the battery runs low. Shows which graphics chip every screen is wired to — a monitor plugged into the motherboard or into a port that runs through the built-in chip costs FPS — and switches VALORANT to the faster screen in one click. |
-| **Diagnostics** | A full technical report of every value read and every change made — copy it into a bug report in one click. |
-| **Knows your PC** | *My PC* explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. It also tells you whether your PC is ready for Riot's TPM 2.0 + Secure Boot rule (VALORANT 13.11) and opens Riot's own guide if something is off — read-only, TrueStretch never changes security settings. |
+| **Match history** | After every match: average FPS, slow frames, game delay and what held the FPS back, from VALORANT's own statistics. *Performance › Matches* keeps your history (VALORANT deletes its old logs after a few days) and shows what Optimize Max or a new stretch size did to your FPS. |
+| **Servers** | *Performance › Servers*: your ping to every VALORANT server of your region, measured by the game itself at each start: which server VALORANT prefers for you, your lowest-ping server, how steady your ping is between game starts and the Network Buffering setting that fits — plus Riot's current server status for your region. |
+| **Game Color** | *VALORANT › Game setup*: vivid colours in VALORANT only: NVIDIA digital vibrance or AMD saturation turns up while VALORANT is the window in front and goes back the moment you alt-tab, close the game or quit TrueStretch — even after a crash. Four strengths and a 4-second preview on your desktop. |
+| **Aim check** | *VALORANT › Game setup*: every account's sensitivity, scoped multiplier, crosshair and 3D sound side by side, read from the copy VALORANT keeps on your PC. TrueStretch tells you which account is the odd one out, how many centimetres a full turn takes at your mouse DPI, and what to type in the game to match — plus the same aim in Counter-Strike 2, Apex Legends and Overwatch 2. Read-only. |
+| **Laptop Play Mode** | *VALORANT › Game setup* (laptops): Windows' power mode goes to Best performance when VALORANT starts and back to your own mode when it closes — full FPS in the game, a quiet and cool laptop for everything else (plugged in only; battery settings are never changed, and a crash can't leave it raised). Warns you when VALORANT starts on battery, the charger comes out mid-game or the battery runs low. Shows which graphics chip every screen is wired to — a monitor plugged into the motherboard or into a port that runs through the built-in chip costs FPS — and switches VALORANT to the faster screen in one click. |
+| **Technical report** | Every value read and every change made, one click away in Optimize Max — copy it into a bug report. |
+| **Knows your PC** | *Performance › My PC* explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. It also tells you whether your PC is ready for Riot's TPM 2.0 + Secure Boot rule (VALORANT 13.11) and opens Riot's own guide if something is off — read-only, TrueStretch never changes security settings. |
 | **Safe by design** | Backups before every change. The stretched resolution is never saved into Windows, so a crash or power cut can't leave your PC stretched, and a guard process puts your normal resolution back even if TrueStretch is killed. Crash-safe writes for every file it changes. Never touches the game while it runs. |
 | **Updates itself** | Checks GitHub for new versions and verifies the download (SHA-256). While TrueStretch sits in the tray and VALORANT is closed, it installs the update by itself and restarts in the tray — or press *Update now*. Your settings stay. |
 
@@ -61,24 +74,24 @@ undone.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/screens/stretch.png" alt="Stretch levels"><br><sub><b>STRETCH LEVELS</b> — pick how wide models get</sub></td>
-<td width="50%"><img src="docs/assets/screens/optimize.png" alt="Optimize Max"><br><sub><b>OPTIMIZE MAX</b> — every change listed on its own</sub></td>
+<td width="50%"><img src="docs/assets/screens/stretch.webp" alt="Stretch levels"><br><sub><b>STRETCH LEVELS</b> — pick how wide models get</sub></td>
+<td width="50%"><img src="docs/assets/screens/optimize.webp" alt="Optimize Max"><br><sub><b>OPTIMIZE MAX</b> — every change listed on its own</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/assets/screens/mypc.png" alt="My PC"><br><sub><b>MY PC</b> — your setup, explained</sub></td>
-<td width="50%"><img src="docs/assets/screens/matches.png" alt="Matches"><br><sub><b>MATCHES</b> — how every match really ran</sub></td>
+<td width="50%"><img src="docs/assets/screens/mypc.webp" alt="My PC"><br><sub><b>MY PC</b> — your setup, explained</sub></td>
+<td width="50%"><img src="docs/assets/screens/matches.webp" alt="Matches"><br><sub><b>MATCHES</b> — how every match really ran</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/assets/screens/servers.png" alt="Servers"><br><sub><b>SERVERS</b> — your ping to every VALORANT server, measured by the game itself</sub></td>
+<td colspan="2"><img src="docs/assets/screens/servers.webp" alt="Servers"><br><sub><b>SERVERS</b> — your ping to every VALORANT server, measured by the game itself</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/assets/screens/color.png" alt="Game Color"><br><sub><b>GAME COLOR</b> — vivid colours only while VALORANT is in front</sub></td>
+<td colspan="2"><img src="docs/assets/screens/color.webp" alt="Game Color"><br><sub><b>GAME COLOR</b> — vivid colours only while VALORANT is in front</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/assets/screens/aim.png" alt="Aim check"><br><sub><b>AIM</b> — sensitivity and crosshair of every account, side by side</sub></td>
+<td colspan="2"><img src="docs/assets/screens/aim.webp" alt="Aim check"><br><sub><b>AIM</b> — sensitivity and crosshair of every account, side by side</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/assets/screens/power.png" alt="Laptop Play Mode"><br><sub><b>POWER</b> — full power only while VALORANT runs, and which graphics chip each screen is wired to</sub></td>
+<td colspan="2"><img src="docs/assets/screens/power.webp" alt="Laptop Play Mode"><br><sub><b>POWER</b> — full power only while VALORANT runs, and which graphics chip each screen is wired to</sub></td>
 </tr>
 </table>
 
@@ -148,6 +161,32 @@ interacts with Vanguard. Riot doesn't officially support true stretched resoluti
 <li>Still stuck? <b>Settings → Support file</b> creates a zip on your Desktop — attach it to a
 <a href="https://github.com/candyqueenjr/TrueStretch/issues/new?template=bug_report.yml">bug report</a>.</li>
 </ol>
+</details>
+
+<details>
+<summary><b>Why do I get black bars with stretched res in VALORANT?</b></summary>
+<br>
+<b>Black bars left and right:</b> the graphics driver keeps the 16:9 shape — GPU scaling must be <b>Full-screen</b>
+(NVIDIA), <b>Full panel</b> (AMD) or <b>Stretch</b> (Intel). <b>Black bars top and bottom in a match:</b> VALORANT
+letterboxed itself because the desktop was stretched too early or the game could read the monitor's real shape.
+TrueStretch sets the scaling, turns the monitor drivers off before launch and switches only after the map has loaded,
+so neither happens. More in the <a href="https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/#black-bars">black bars guide</a>.
+</details>
+
+<details>
+<summary><b>What's the best stretched resolution for VALORANT?</b></summary>
+<br>
+Most players use <b>1440 × 1080</b> (classic 4:3, players 1.33× wider) on a 1080p screen, and <b>1920 × 1440</b> on a
+1440p screen. Keep your screen's own height so the picture stays sharp — every stretch level in TrueStretch does. See
+the table at the top of this page.
+</details>
+
+<details>
+<summary><b>Does stretched res give more FPS?</b></summary>
+<br>
+A little when the graphics card is the limit — 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the processor
+limits the FPS (common in VALORANT) the gain is small; <b>Optimize Max</b> and the match report show what really holds
+your FPS back.
 </details>
 
 <details>

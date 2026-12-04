@@ -2,6 +2,19 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.11.0] — 2026-12-04
+
+Optimize Max & performance day: readiness for Riot's TPM + Secure Boot rule (VALORANT 13.11), Optimize Max power row in line with Play Mode, clearer Memory integrity row.
+
+### Added
+- `truestretch/security.py`: read-only TPM version (`Tbsi_GetDeviceInfo`, no admin) and Secure Boot state (`HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\State\UEFISecureBootEnabled`; missing value = Legacy/CSM boot = off). `Readiness` with title, detail and Riot's support guides; Windows 11 by build number (22000+).
+- My PC: *TPM 2.0 and Secure Boot* row in the VALORANT group (`health.security_row`): good when both are on, warning with *How to turn on TPM* / *How to turn on Secure Boot* / *Open Riot's guides* when something is off, info when Windows doesn't say. TrueStretch never changes security or firmware settings.
+- `tests/test_security.py` (run_all and CI): every readiness case, the My PC row and its buttons, a failing read, a read-only probe of the real PC, and the power row with Play Mode on and off.
+
+### Changed
+- Optimize Max *Power mode*: with Play Mode on, a power mode below Best performance counts as done ("… · Best while VALORANT runs") and the note explains Play Mode; with Play Mode off the note points to it.
+- Optimize Max *Memory integrity is on*: target "On is fine" instead of "Your choice", and the text says it is not part of Riot's rule.
+
 ## [2.10.0] — 2026-12-03
 
 Feature day: Laptop Play Mode - full power only while VALORANT runs, battery warnings, screen wiring (ROADMAP C5).

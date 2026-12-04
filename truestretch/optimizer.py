@@ -243,7 +243,7 @@ def _overlay_set(text):
         raise OSError("Windows didn't accept the power mode")
 
 
-def _power(pc):
+def _power(pc, engine=None):
     plan = (pc.power_plan or "")
     if plan in ("High performance", "Ultimate performance"):
         return Item("power", "Windows", "Power mode", "Windows runs the processor and graphics at full speed instead of "
@@ -256,11 +256,25 @@ def _power(pc):
                     note="This version of Windows has no power mode slider.", debug=[str(exc)])
     name = pcinfo.POWER_MODES.get(current.lower(), current)
     ok = current.lower() == BEST_PERFORMANCE
-    return Item("power", "Windows", "Power mode", "Windows runs the processor and graphics card at full speed "
-                "instead of saving power. The biggest single FPS gain on most laptops.",
-                name, "Best performance", DONE if ok else IMPROVE, "More FPS", 3,
-                note="Applies to the current power source (plugged in or battery).",
-                debug=[f"plan: {plan}", f"power mode overlay: {name}"],
+    play_mode = bool(engine is not None and getattr(engine, "play_mode_on", lambda: False)())
+    why = ("Windows runs the processor and graphics card at full speed instead of saving power. The biggest single "
+           "FPS gain on most laptops.")
+    note = "Applies to the current power source (plugged in or battery)."
+    state = DONE if ok else IMPROVE
+    if not ok and play_mode:
+        # Play Mode (Power tab) already raises it to Best performance whenever VALORANT runs and puts it back
+        # afterwards - counting it as "to do" here would contradict the Power tab.
+        state = DONE
+        name = f"{name} · Best while VALORANT runs"
+        note = ("Play Mode (VALORANT page › Power) switches to Best performance while VALORANT runs and back "
+                "when you close it. Turn Play Mode off there if you'd rather keep Best performance all the time.")
+    elif not ok:
+        note += (" Prefer full power only while you play? Turn on Play Mode on the VALORANT page › Power — it "
+                 "switches by itself.")
+    return Item("power", "Windows", "Power mode", why,
+                name, "Best performance", state, "More FPS", 3,
+                note=note,
+                debug=[f"plan: {plan}", f"power mode overlay: {name}", f"play mode: {play_mode}"],
                 _apply=lambda: _overlay_set(BEST_PERFORMANCE), _snapshot=lambda: current,
                 fallback={"kind": "overlay"},
                 _restore=lambda d: _overlay_set(d))
@@ -777,9 +791,10 @@ def _info_items(engine, pc):
     except OSError:
         hvci = None
     if hvci == 1:
-        items.append(Item("hvci", "Your PC", "Memory integrity is on", "This Windows security feature costs a few "
-                          "percent of FPS. TrueStretch never changes security settings - it's your choice.",
-                          "On", "Your choice", INFO, "Few % FPS", 1,
+        items.append(Item("hvci", "Your PC", "Memory integrity is on", "This Windows security feature can cost a "
+                          "few percent of FPS, mostly on older processors. It is not part of Riot's TPM + Secure "
+                          "Boot rule, and TrueStretch never changes security settings - keeping it on is fine.",
+                          "On", "On is fine", INFO, "Few % FPS", 1,
                           debug=["HKLM\\...\\HypervisorEnforcedCodeIntegrity → Enabled = 1"]))
     info = engine.info.get("valorant")
     if info and info.install_dir:
@@ -848,7 +863,7 @@ class Optimizer:
         d = e.display_for("valorant")
         vendor = d.vendor if d else ""
         return [
-            ("Windows power mode", lambda: _power(pc)),
+            ("Windows power mode", lambda: _power(pc, e)),
             ("Power plan: processor, USB, PCI Express, Wi-Fi", lambda: more.power_items(pc)),
             ("Game Mode", _game_mode),
             ("Xbox Game Bar recording", _game_dvr),

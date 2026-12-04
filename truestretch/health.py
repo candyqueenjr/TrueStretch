@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from . import display, displayconfig
+from . import display, displayconfig, security
 from .display import Mode
 from .pcinfo import DRIVER_PAGES, disk_free_gb
 from .guides import open_omen
@@ -68,6 +68,7 @@ def checks(engine, gid, optimizer=None):
     elif info.installed:
         add(Health("vanguard", g, "Vanguard anti-cheat missing", BAD,
                    "VALORANT needs Vanguard. Start VALORANT through the Riot Client to reinstall it, then restart."))
+    add(security_row(g))
     current = game.current_settings(info) if info.installed else None
     if current:
         bars = ("Windowed fullscreen + Fill — ready" if current["ready"] else
@@ -250,6 +251,21 @@ def optimizer_row(opt, group):
                       "works either way.", *go)
     return Health("optimize", group, f"Optimize Max: nothing left to do ({opt.score()} of 100)", GOOD,
                   "Every FPS and input delay setting TrueStretch can change is at its best value.")
+
+
+def security_row(group, readiness=None):
+    """Riot's TPM + Secure Boot rule (VALORANT 13.11): read-only, with Riot's own guides as the fix."""
+    try:
+        r = readiness or security.check()
+        status = GOOD if r.ready else (WARN if r.missing else INFO)
+        guides, title, detail = r.guides, r.title(), r.detail()
+    except Exception as exc:                    # never let a firmware read break the page
+        return Health("security", group, "TPM / Secure Boot: couldn't check", INFO, str(exc))
+    if not guides:
+        return Health("security", group, title, status, detail)
+    label = guides[0][0] if len(guides) == 1 else "Open Riot's guides"
+    return Health("security", group, title, status, detail, label,
+                  lambda w, urls=[u for _, u in guides]: [open_uri(u) for u in urls])
 
 
 def verdict(items):

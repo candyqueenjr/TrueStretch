@@ -791,11 +791,15 @@ wd.show()
 wd._go(2); pump(0.1)
 texts = lambda: " ".join(lb.text() for lb in wd.findChildren(QLabel) if lb.isVisible())
 check("isn't installed" in texts(), "the tour says the game is missing")
+wd._go(4); pump(0.1)
+check("Press Get VALORANT" in texts() and "Press Play stretched" not in texts() and "Performance › My PC" in texts(),
+      "game missing: the last step points at Get VALORANT, with today's page names")
+wd._go(2); pump(0.1)
 installed_now[0] = True
 engine.refresh(quiet=True); pump(0.1)
 check("isn't installed" not in texts() and str(fake_dir) in texts(), "the tour notices the install by itself")
 wd._go(4); pump(0.1)
-check("You're all set" in texts(), "the last step follows")
+check("You're all set" in texts() and "Press Play stretched" in texts(), "the last step follows")
 wd.hide()
 val.detect, val.quick_installed = real_detect, real_quick
 engine.refresh(quiet=True)

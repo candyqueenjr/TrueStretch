@@ -15,6 +15,7 @@ from .settings import SessionState
 from .system import running_processes
 
 POLL_MS = 500
+SLEEP_GAP_S = 30           # a poll gap this long means the PC slept (the timer fires every POLL_MS when awake)
 INSTALL_CHECK_S = 15          # how often a missing game is looked for again (cheap check, see Game.quick_installed)
 VENDOR_NAMES = {"nvidia": "NVIDIA", "amd": "AMD", "intel": "Intel"}
 
@@ -75,6 +76,7 @@ class Engine(QObject):
         self.paused = False                 # hotkey can pause auto-stretch for the rest of a match
         self._resolved = {}                 # gid -> ((w, h, device), Mode really used)
         self._create_tried = set()          # sizes we already asked the driver to add this session
+        self._needs_restart = set()         # sizes the driver saved that Windows lists only after a restart
         self._gpu_scaling_done = set()      # displays whose driver scaling was checked this session
         self._first_run = set()             # games started before they had any settings file
         self._lock_warned = {}              # gid -> resolution we already warned about
@@ -258,7 +260,8 @@ class Engine(QObject):
                   problem="Riot Client not found"),
             Check("resolution", f"{size} works on your display", True if mode or self.closest_mode(gid) else False,
                   f"Ready at {mode.hz} Hz" if mode else
-                  ("Added to your graphics driver automatically when you play" if self.closest_mode(gid) else
+                  ("Saved in your graphics driver — exact after your next PC restart" if self.size_needs_restart(gid)
+                   else "Added to your graphics driver automatically when you play" if self.closest_mode(gid) else
                    "Your screen doesn't offer any narrower resolution — update the graphics driver (My PC)"),
                   problem=f"{size} isn't available on your display"),
             Check("monitors", "Monitor drivers off", None if self.monitor_drivers_on(gid) else True,
@@ -406,7 +409,16 @@ class Engine(QObject):
                                    "driver.")
         else:
             log.info("The driver saved %sx%s, but Windows won't use it until the next restart", w, h)
+            self._needs_restart.add((w, h, d.device))
         return mode
+
+    def size_needs_restart(self, gid):
+        """True when the graphics driver accepted the chosen size this session but Windows lists it only after a
+        restart (seen on some NVIDIA/Intel drivers). Until then the closest built-in mode is used."""
+        gs = self.gs(gid)
+        d = self.display_for(gid)
+        key = (int(gs["width"]), int(gs["height"]), d.device if d else None)
+        return key in self._needs_restart and self.stretch_mode(gid) is None
 
     @staticmethod
     def _intel_output(api, d):
@@ -473,8 +485,12 @@ class Engine(QObject):
             native = self.native_mode(gid)
             nw, nh = native.size if native else (1920, 1080)
             factor = (nw / nh) / (mode.width / mode.height)
-            self.notify("info", f"Your graphics driver can't add {key[0]} × {key[1]}, so TrueStretch uses {mode} — "
-                                f"the closest stretch it has (models {factor:.2f}× wider).")
+            if key in self._needs_restart:
+                self.notify("info", f"{key[0]} × {key[1]} is saved in your graphics driver — Windows uses it after "
+                                    f"you restart your PC once. Until then TrueStretch uses {mode}.")
+            else:
+                self.notify("info", f"Your graphics driver can't add {key[0]} × {key[1]}, so TrueStretch uses {mode} "
+                                    f"— the closest stretch it has (models {factor:.2f}× wider).")
         self._resolved[gid] = (key, mode)
         return mode
 
@@ -1024,7 +1040,22 @@ class Engine(QObject):
             return
         self.revert_display(reason)
 
+    def _skip_sleep(self, now=None):
+        """The PC slept (lid closed, sleep button) while VALORANT was starting: the time asleep must not count
+        toward "didn't start in time". A poll gap longer than SLEEP_GAP_S moves every launch start forward by it."""
+        now = time.monotonic() if now is None else now
+        last, self._last_poll = getattr(self, "_last_poll", None), now
+        if last is None or now - last < SLEEP_GAP_S:
+            return 0.0
+        gap = now - last
+        for gid in self._launch_started:
+            self._launch_started[gid] += gap
+        if self._launch_started:
+            log.info("PC was asleep for %.0f s while a game was starting: launch timeout extended", gap)
+        return gap
+
     def _poll(self):
+        self._skip_sleep()
         procs = running_processes()
         for gid, game in self.games.items():
             now, before = game.is_running(procs), self.running.get(gid, False)

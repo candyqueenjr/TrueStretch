@@ -627,8 +627,12 @@ class GamePage(Page):
         fallback = None if mode else engine.closest_mode(self.gid, modes)
         targets = engine.targets(self.gid)
         selected = engine.selected_targets(self.gid)
-        target_text = str(mode) if mode else f"{w} × {h}" + (f" (or {fallback.width} × {fallback.height})"
-                                                                if fallback else "")
+        if mode:
+            target_text = str(mode)
+        elif fallback and engine.size_needs_restart(self.gid):     # saved by the driver, listed after a restart
+            target_text = f"{w} × {h} after a restart (now {fallback.width} × {fallback.height})"
+        else:
+            target_text = f"{w} × {h}" + (f" (or {fallback.width} × {fallback.height})" if fallback else "")
         self.summary_title.setText(f"{target_text}  on  {d.title if d else 'your screen'}")
         self.summary_detail.setText(
             ("Stretches when the map loads, normal in menus." if gs.get("auto_match", True) else

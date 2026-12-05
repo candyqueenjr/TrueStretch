@@ -2,6 +2,26 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] — 2026-12-05
+
+New-player flows day: welcome tour, driver restart wording, sleep during launch, Optimize restart handling.
+
+### Added
+- Welcome tour: the anti-cheat step also reads Riot's TPM 2.0 / Secure Boot rule (`security.check()`); a warning on Windows 11 when something is off.
+- Optimize Max: *Restart now* button next to the restart reminder (`system.restart_windows`, `shutdown /r` without `/f`, confirmation first, disabled while VALORANT runs).
+
+### Changed
+- Welcome scan rows have three states (`welcome.scan_summary`): good, needs you (warning), handled automatically (info). Monitor drivers still on and no accounts yet are info; the Vanguard row is replaced by "comes with VALORANT" when the game is missing; a download in progress is named.
+- Welcome last step: tips depend on whether the game is installed and use the current page names.
+- Optimize Max: a scan no longer pre-ticks changes that need a restart (`Item.restart`); a player's own tick is kept.
+
+### Fixed
+- A custom size the driver saved but Windows lists only after a restart was reported as "your driver can't add it". `Engine.size_needs_restart()`; the notification, the Play-screen check and the summary line now say "after a restart" and name the size used until then.
+- The launch timeout counted time the PC was asleep (`Engine._skip_sleep`: a poll gap over 30 s moves the launch start forward).
+
+### Tests
+- New `tests/test_flows.py` (run_all and CI): scan rows, restart-pending size, sleep gap, Optimize pre-ticks. `test_ui.py`: last tour step with and without the game.
+
 ## [3.0.0] — 2026-12-04
 
 Second full audit (UI simplification, new-player flows, code review of 2.0.1–2.11.0). Simpler and safer, no new features.

@@ -36,6 +36,69 @@ def _one_read(fn):
             return fn(*args, **kwargs)
     return run
 
+OK, WARN, INFO = "ok", "warn", "info"
+SCAN_STEPS = ("Looking for VALORANT", "Finding your accounts", "Checking your screens", "Checking your graphics card",
+              "Checking monitor drivers", "Checking Windows gaming settings", "Checking anti-cheat requirements")
+
+
+def _security():
+    try:
+        from .. import security
+        return security.check()
+    except Exception:                         # an unreadable chip never stops the tour
+        return None
+
+
+def scan_summary(engine, gid, displays, readiness=None):
+    """[(status, text)] for the scan steps, in SCAN_STEPS order. OK = good, WARN = needs the player, INFO = normal
+    and handled automatically (no warning icon for things Play stretched does by itself)."""
+    info, pc = engine.info[gid], engine.pc
+    targets = engine.targets(gid)
+    accounts = sum(1 for t in targets if not t.is_default)
+    gpu = pc.gpus[0] if pc.gpus else None
+    devs = [dev for _, dev in engine.monitor_devices() if dev]
+    off = sum(1 for dev in devs if dev.disabled)
+    if info.installed:
+        game_row = (OK, f"Found in {info.install_dir}")
+    elif info.extra.get("downloading"):
+        game_row = (INFO, "Still downloading in the Riot Client — TrueStretch notices when it's ready")
+    else:
+        game_row = (WARN, "Not found on this PC — the next step shows how to get it")
+    if not devs or off == len(devs):
+        drivers = (OK, "All off — VALORANT can't read the 16:9 shape (needed)")
+    else:
+        drivers = (INFO, f"{len(devs) - off} still on — Play stretched turns them off for you (one admin prompt)")
+    # Anti-cheat: Vanguard only means something once the game is there; Riot's TPM 2.0 + Secure Boot rule always.
+    if not info.installed:
+        parts, status = ["Vanguard comes with VALORANT"], INFO
+    elif not pc.vanguard_installed:
+        parts, status = ["Vanguard is missing — start VALORANT once to reinstall it"], WARN
+    elif not pc.vanguard_running:
+        parts, status = ["Vanguard starts after your next PC restart"], INFO
+    else:
+        parts, status = ["Vanguard is running"], OK
+    if readiness is not None:
+        if readiness.missing:
+            parts.append(readiness.title())
+            if readiness.windows11:
+                status = WARN
+        elif readiness.unknown:
+            parts.append(readiness.title())
+        else:
+            parts.append("TPM 2.0 and Secure Boot on")
+    return [
+        game_row,
+        (OK, f"{accounts} account{'s' if accounts != 1 else ''} on this PC") if targets
+        else (INFO, "None yet — set up by itself after your first session"),
+        (OK, ", ".join(d.title for d in displays)) if displays else (WARN, "No screen found"),
+        (OK, f"{gpu.name} · driver {gpu.friendly_driver}") if gpu else (INFO, "Not identified — stretching still works"),
+        drivers,
+        (OK, f"{pc.windows} · Game Mode {'on' if pc.game_mode else 'off'} · "
+             f"power: {pc.power_mode or pc.power_plan or 'default'}"),
+        (status, " · ".join(parts)),
+    ]
+
+
 class WelcomeDialog(QDialog):
     def __init__(self, engine, window):
         super().__init__(window)
@@ -95,9 +158,7 @@ class WelcomeDialog(QDialog):
         layout.addWidget(label("Looking at your PC…", "H1"))
         layout.addWidget(label("This only reads information. Nothing is changed.", "Muted"))
         self.scan_rows = []
-        for text in ("Looking for VALORANT", "Finding your accounts", "Checking your screens",
-                     "Checking your graphics card", "Checking monitor drivers", "Checking Windows gaming settings",
-                     "Checking anti-cheat"):
+        for text in SCAN_STEPS:
             ic = QLabel()
             ic.setFixedSize(22, 22)
             title = label(text, "H3")
@@ -143,18 +204,15 @@ class WelcomeDialog(QDialog):
         layout.addWidget(self.done_title)
         self.done_text = label("", "Muted", wrap=True)
         layout.addWidget(self.done_text)
-        tips = [
-            "Press Play stretched at the top. TrueStretch sets everything up and starts VALORANT.",
-            "When you close VALORANT, your normal resolution comes back by itself.",
-            "My PC shows everything about your PC, with fixes. Settings lets you change anything.",
-            "TrueStretch keeps running in the tray (next to the clock) so it can switch back after you play.",
-        ]
-        for tip in tips:
+        self.done_tips = []
+        for _ in range(4):                    # texts in _fill_done: they depend on whether the game is installed
             dot = QLabel("•")
             dot.setFixedWidth(12)
             row = hbox(dot, spacing=6)
-            row.addWidget(label(tip, "Muted", wrap=True), 1)
+            tip = label("", "Muted", wrap=True)
+            row.addWidget(tip, 1)
             layout.addLayout(row)
+            self.done_tips.append(tip)
         layout.addStretch(1)
         self.stack.addWidget(page)
 
@@ -201,29 +259,7 @@ class WelcomeDialog(QDialog):
     @_one_read
     def _start_scan(self):
         self.engine.refresh(quiet=True)
-        engine, gid = self.engine, self.gid
-        info, pc = engine.info[gid], engine.pc
-        targets = engine.targets(gid)
-        displays = display.list_displays()
-        accounts = sum(1 for t in targets if not t.is_default)
-        screens = ", ".join(d.title for d in displays) or "none found"
-        gpu = pc.gpus[0] if pc.gpus else None
-        devs = [dev for _, dev in engine.monitor_devices() if dev]
-        off = sum(1 for dev in devs if dev.disabled)
-        self.scan_results = [
-            (info.installed, f"Found in {info.install_dir}" if info.installed else "Not found on this PC"),
-            (bool(targets), f"{accounts} account{'s' if accounts != 1 else ''} on this PC" if targets
-             else "None yet — set up after your first session"),
-            (bool(displays), screens),
-            (gpu is not None, f"{gpu.name} · driver {gpu.friendly_driver}" if gpu else "Unknown"),
-            (bool(devs) and off == len(devs),
-             "All off — VALORANT can't read the 16:9 shape (needed)" if devs and off == len(devs) else
-             f"{len(devs) - off} still on — Play stretched turns them off for you (one admin prompt)"),
-            (True, f"{pc.windows} · Game Mode {'on' if pc.game_mode else 'off'} · "
-                   f"power: {pc.power_mode or pc.power_plan or 'default'}"),
-            (pc.vanguard_installed, "Vanguard is " + ("running" if pc.vanguard_running else
-                                                      "installed" if pc.vanguard_installed else "not installed")),
-        ]
+        self.scan_results = scan_summary(self.engine, self.gid, display.list_displays(), _security())
         p = palette()
         for ic, title, detail in self.scan_rows:
             ic.setPixmap(icons.pixmap("clock", p["faint"], 20))
@@ -240,8 +276,9 @@ class WelcomeDialog(QDialog):
             self.next.setText("See results")
             return
         ic, title, detail = self.scan_rows[self.scan_index]
-        ok, text = self.scan_results[self.scan_index]
-        ic.setPixmap(icons.pixmap("check-circle" if ok else "alert", p["success"] if ok else p["warning"], 20))
+        status, text = self.scan_results[self.scan_index]
+        name, colour = {OK: ("check-circle", "success"), WARN: ("alert", "warning")}.get(status, ("info", "info"))
+        ic.setPixmap(icons.pixmap(name, p[colour], 20))
         title.setStyleSheet("")
         detail.setText(text)
         self.scan_index += 1
@@ -378,6 +415,16 @@ class WelcomeDialog(QDialog):
         game = self.engine.games[self.gid]
         self._shown_installed = self.engine.info[self.gid].installed
         p = palette()
+        tips = [
+            "Press Play stretched at the top. TrueStretch sets everything up and starts VALORANT." if
+            self._shown_installed else
+            f"Press Get {game.name} at the top. Once it's installed, that button becomes Play stretched.",
+            "When you close VALORANT, your normal resolution comes back by itself.",
+            "Performance › My PC shows everything about your PC, with fixes. Settings lets you change anything.",
+            "TrueStretch keeps running in the tray (next to the clock) so it can switch back after you play.",
+        ]
+        for tip, text in zip(self.done_tips, tips):
+            tip.setText(text)
         if not self._shown_installed:
             self.done_icon.setPixmap(icons.pixmap("alert", p["warning"], 56))
             self.done_title.setText("Almost there")

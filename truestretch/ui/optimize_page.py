@@ -9,11 +9,12 @@ from datetime import datetime
 
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
-from PySide6.QtWidgets import (QCheckBox, QDialog, QFrame, QLabel, QPlainTextEdit, QProgressBar, QScrollArea,
-                               QWidget)
+from PySide6.QtWidgets import (QCheckBox, QDialog, QFrame, QLabel, QMessageBox, QPlainTextEdit, QProgressBar,
+                               QScrollArea, QWidget)
 
 from .. import optimizer as opt
 from ..paths import log
+from ..system import restart_windows
 from . import icons
 from .base_page import Page
 from .responsive import Reflow
@@ -173,8 +174,16 @@ class OptimizePage(Page):
         self.scan_info = label("", "Faint")
         self.scan_info.setWordWrap(True)
         self.restart_note = label("", "H3", wrap=True)
-        self.restart_note.hide()
-        summary.add(top, self.progress, self.progress_text, self.scan_info, self.restart_note)
+        self.btn_restart = button("Restart now", "refresh", None, self.restart_pc,
+                                  "Restarts Windows now so the changes above take effect")
+        self.restart_row = QWidget()
+        self.restart_row.setObjectName("Transparent")
+        restart_layout = hbox(spacing=12)
+        restart_layout.addWidget(self.restart_note, 1)
+        restart_layout.addWidget(self.btn_restart, 0, Qt.AlignVCenter)
+        self.restart_row.setLayout(restart_layout)
+        self.restart_row.hide()
+        summary.add(top, self.progress, self.progress_text, self.scan_info, self.restart_row)
         self.content.addWidget(summary)
         self.last_run = None               # what the last Optimize did, for the result card (until dismissed)
         self.result_card = None
@@ -203,9 +212,10 @@ class OptimizePage(Page):
         self.update_count()
 
     def _sync_selection(self):
-        """After a scan: everything that can be fixed is ticked, except what the player unticked themselves."""
+        """After a scan: everything that can be fixed is ticked, except what the player unticked themselves and
+        changes that only finish after a PC restart (a new player shouldn't get a restart they didn't choose)."""
         applicable = {i.id for i in self.opt.items if i.can_apply}
-        todo = {i.id for i in self.opt.items if i.can_apply and i.state == opt.IMPROVE}
+        todo = {i.id for i in self.opt.items if i.can_apply and i.state == opt.IMPROVE and not i.restart}
         self.selected = (self.selected & applicable) | (todo - self.unticked)
 
     def show_report(self):
@@ -387,11 +397,35 @@ class OptimizePage(Page):
                                + ("  ·  VALORANT is running: game-file changes wait until it's closed"
                                   if running else ""))
         pending = self.opt.restart_pending()
-        self.restart_note.setVisible(bool(pending))
+        self.restart_row.setVisible(bool(pending))
         if pending:
             self.restart_note.setText("Restart your PC to finish: " + ", ".join(pending[:4])
                                       + (f" and {len(pending) - 4} more" if len(pending) > 4 else ""))
             self.restart_note.setStyleSheet(f"color:{palette()['warning']};")
+            self.btn_restart.setEnabled(not running)          # never restart under a running game
+            self.btn_restart.setToolTip("Close VALORANT first" if running else
+                                        "Restarts Windows now so the changes above take effect")
+
+    def restart_pc(self):
+        """Restart Windows after asking. Programs with unsaved work can still stop it (no /f)."""
+        if self.engine.running.get("valorant"):
+            return
+        box = QMessageBox(self)
+        box.setWindowTitle("Restart your PC?")
+        box.setIcon(QMessageBox.Question)
+        box.setText("Restart your PC now to finish the changes?")
+        box.setInformativeText("Save your work first — Windows closes every program. TrueStretch starts again "
+                               "with Windows if you turned that on.")
+        ok = box.addButton("Restart now", QMessageBox.AcceptRole)
+        box.addButton("Later", QMessageBox.RejectRole)
+        box.setDefaultButton(ok)
+        box.exec()
+        if box.clickedButton() is not ok:
+            return
+        try:
+            restart_windows()
+        except OSError as exc:
+            self.window.toast.show_message("error", f"Windows didn't restart: {exc}")
 
     def _applicable_selected(self):
         return [i.id for i in self.opt.items if i.can_apply and i.id in self.selected]

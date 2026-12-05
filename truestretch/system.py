@@ -211,6 +211,12 @@ def set_startup(enabled):
         reg_delete(winreg.HKEY_CURRENT_USER, RUN_KEY, APP_NAME)
 
 
+def restart_windows(delay_s=5):
+    """Ask Windows to restart (shutdown.exe /r, no /f: a program with unsaved work can still say no)."""
+    subprocess.Popen(["shutdown.exe", "/r", "/t", str(int(delay_s))],
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
 def windows_version():
     build = sys.getwindowsversion().build
     name = "Windows 11" if build >= 22000 else f"Windows {platform.release()}"

@@ -24,7 +24,7 @@
       "headline": "How to Get True Stretched Resolution in VALORANT (2026)",
       "description": "True stretched in VALORANT step by step for NVIDIA, AMD and Intel, the best stretched resolutions for 1080p and 1440p screens, and how to fix black bars.",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-04",
+      "dateModified": "2026-12-06",
       "author": {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"},
       "publisher": {"@type": "Person", "name": "candyqueenjr"},
       "mainEntityOfPage": "https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/",
@@ -51,7 +51,9 @@
         {"@type": "Question", "name": "Can you get banned for true stretched in VALORANT?",
          "acceptedAnswer": {"@type": "Answer", "text": "True stretched only changes Windows, graphics-driver and VALORANT settings that you can also change by hand; it doesn't touch game memory or the anti-cheat. Riot doesn't officially support it and hasn't published a rule about it, so nobody can promise anything on Riot's behalf — use it at your own risk."}},
         {"@type": "Question", "name": "Does stretched resolution give more FPS in VALORANT?",
-         "acceptedAnswer": {"@type": "Answer", "text": "A little, when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the processor limits the FPS, which is common in VALORANT, the difference is small."}}
+         "acceptedAnswer": {"@type": "Answer", "text": "A little, when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the processor limits the FPS, which is common in VALORANT, the difference is small."}},
+        {"@type": "Question", "name": "Does it work with VALORANT's TPM and Secure Boot rule?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Yes — true stretched has nothing to do with it. VALORANT on Windows 11 needs TPM 2.0 and Secure Boot switched on either way; TrueStretch (Performance › My PC) tells you if one is off."}}
       ]
     }
   ]
@@ -68,7 +70,7 @@
   <div class="wrap">
     <a class="brand" href="../"><img src="../assets/logo.png" alt="" width="30" height="30">TrueStretch</a>
     <nav class="nav-links" aria-label="Main">
-      <a href="../#features">Features</a><a href="../#optimize">Optimize Max</a><a href="../#faq">FAQ</a><a href="./" aria-current="page">Guide</a>
+      <a href="../#features">Features</a><a href="../#optimize">Optimize Max</a><a href="../#faq">FAQ</a><a href="./" aria-current="page">Guide</a><a href="../valorant-black-bars-fix/">Black bars</a>
       <a href="https://github.com/candyqueenjr/TrueStretch">GitHub</a>
     </nav>
     <a class="btn btn-red btn-sm" href="https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"><span class="face">Download</span></a>
@@ -80,7 +82,7 @@
     <article>
       <p class="label"><span class="sq"></span>// Guide · VALORANT</p>
       <h1>How to get true stretched resolution in VALORANT (2026)</h1>
-      <p class="updated">Updated 4 December 2026 · for VALORANT 13.11 · by <a href="https://github.com/candyqueenjr">candyqueenjr</a></p>
+      <p class="updated">Updated 6 December 2026 · for VALORANT 13.11 · by <a href="https://github.com/candyqueenjr">candyqueenjr</a></p>
 
       <p class="tldr"><b>Short answer:</b> create a narrower custom resolution (1440 × 1080 on a 1080p screen) in your
       NVIDIA, AMD or Intel driver, set GPU scaling to full screen, put VALORANT on <b>Windowed fullscreen</b> with
@@ -163,13 +165,15 @@
         <li><b>Picture fills the screen but players look normal:</b> VALORANT locked itself to the stretched size at
         agent select. Restart the game at your native resolution.</li>
       </ul>
+      <p>Still not sure which kind you have? The <a href="../valorant-black-bars-fix/">black bars fix page</a> finds the
+      cause from where the bars are.</p>
 
       <h2 id="faq">FAQ</h2>
       <h3>Can you get banned for true stretched in VALORANT?</h3>
       <p>True stretched only changes Windows, driver and VALORANT settings you can change by hand; it doesn't touch game
       memory or the anti-cheat. Riot doesn't officially support it and hasn't published a rule about it, so nobody can
       promise anything on Riot's behalf — use it at your own risk.</p>
-      <h3>Does stretched resolution give more FPS?</h3>
+      <h3>Does stretched resolution give more FPS in VALORANT?</h3>
       <p>A little when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the
       processor limits the FPS — common in VALORANT — the difference is small. For real FPS gains see
       <a href="../#optimize">Optimize Max</a>.</p>

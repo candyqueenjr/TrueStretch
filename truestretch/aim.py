@@ -236,16 +236,16 @@ def findings(aims, dpi=DEFAULT_DPI):
         faster = f"{fmt(ratio, 2)}× faster" if ratio > 1 else f"{fmt(1 / ratio, 2)}× slower"
         cm_a, cm_ref = turn_cm(a.sens, dpi), turn_cm(ref.sens, dpi)
         out.append(Finding("warning", f"{a.name} turns {faster} than {ref.name}",
-                           f"A full turn takes {fmt(cm_a, 1)} cm of mouse movement on {a.name} and {fmt(cm_ref, 1)} "
-                           f"cm on {ref.name}. To aim the same on both, set Sensitivity: Aim to {fmt(ref.sens)} on "
-                           f"{a.name} (VALORANT → {WHERE_MOUSE})."))
+                           f"A full turn is {fmt(cm_a, 1)} cm of mouse movement instead of {fmt(cm_ref, 1)} cm. "
+                           f"Set Sensitivity: Aim to {fmt(ref.sens)} on {a.name} to match "
+                           f"(VALORANT → {WHERE_MOUSE})."))
     for a in known:
         if a is ref or not same(a.sens, ref.sens):
             continue                                        # a different base sensitivity is already the headline
         if not same(a.zoomed, ref.zoomed) and (a.zoomed or ref.zoomed):
             out.append(Finding("warning", f"{a.name} is scoped differently from {ref.name}",
-                               f"Scoped Sensitivity Multiplier is {_mult(a.zoomed)} on {a.name} and "
-                               f"{_mult(ref.zoomed)} on {ref.name} (VALORANT → {WHERE_MOUSE})."))
+                               f"Scoped Sensitivity Multiplier is {_mult(a.zoomed)} instead of "
+                               f"{_mult(ref.zoomed)} (VALORANT → {WHERE_MOUSE})."))
     on = [a.name for a in known if a.hrtf is True]
     off = [a.name for a in known if a.hrtf is False]
     if on and off:

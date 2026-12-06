@@ -369,6 +369,13 @@ class MainWindow(QMainWindow):
         if target.startswith("game:"):
             self.engine.settings.app["last_game"] = target.split(":", 1)[1]
 
+    def open_hotkeys(self):
+        """Settings › General, scrolled to Hotkeys - linked from the Stretch tab, where the keys are used."""
+        self.navigate("general")
+        page = self.pages.get("general")
+        if page is not None and hasattr(page, "show_hotkeys"):
+            page.show_hotkeys()
+
     def show_game(self, gid, tab=None):
         self.navigate(f"game:{gid}")
         if tab:

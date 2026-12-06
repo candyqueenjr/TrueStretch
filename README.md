@@ -170,7 +170,7 @@ interacts with Vanguard. Riot doesn't officially support true stretched resoluti
 (NVIDIA), <b>Full panel</b> (AMD) or <b>Stretch</b> (Intel). <b>Black bars top and bottom in a match:</b> VALORANT
 letterboxed itself because the desktop was stretched too early or the game could read the monitor's real shape.
 TrueStretch sets the scaling, turns the monitor drivers off before launch and switches only after the map has loaded,
-so neither happens. More in the <a href="https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/#black-bars">black bars guide</a>.
+so neither happens. Every kind of black bars and its fix: <a href="https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/">VALORANT black bars fix</a>.
 </details>
 
 <details>

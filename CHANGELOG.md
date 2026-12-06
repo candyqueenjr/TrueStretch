@@ -2,6 +2,24 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.2.0] — 2026-12-06
+
+Sunday polish: clearer Game Color, Aim and Optimize texts, a hotkeys link where the keys are used, and a new black bars guide.
+
+### Added
+- **Stretch tab › Change hotkeys.** A link next to "Stretched resolution" calls the new `MainWindow.open_hotkeys()`. It opens Settings › General and `SettingsPage.show_hotkeys()` scrolls to the Hotkeys group, which sat below the fold at 1280×800.
+- **Website: [VALORANT black bars fix](https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/).** A table goes from where the bars are to the cause and the fix, then 4 steps and an FAQ with FAQPage data. Linked from the home page, the true stretched guide, the README, llms.txt and the sitemap.
+
+### Changed
+- **Game Color preview.** While Game Color is off, the second strip shows the chosen strength, labelled "If turned on". Before, both strips were identical and the strength buttons seemed to do nothing.
+- **Aim findings.** Sensitivity and scoped warnings name the accounts twice instead of four times.
+- **Optimize Max › Inside VALORANT.** Row notes no longer repeat the group's "these live in your Riot account" sentence. Each row says where the setting is, plus the account it was read from.
+- **True stretched guide.** Its FAQ structured data now lists every question shown on the page (the TPM/Secure Boot question was missing, and one name didn't match).
+
+### Tests
+- `tools/check_docs.py` checks every guide page: its JSON-LD must be valid JSON, and every FAQ question shown must be in its FAQPage data.
+- `test_ui`: Change hotkeys opens Settings scrolled to Hotkeys; the Game Color preview shows the strength while off.
+
 ## [3.1.1] — 2026-12-06
 
 Fix release: a desktop left stretched (and saved by Windows as the normal resolution) after VALORANT closed.

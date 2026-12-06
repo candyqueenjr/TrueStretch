@@ -24,7 +24,9 @@ def _boost(hex_color, percent):
 
 
 class ColorPreview(QWidget):
-    """Two strips of the same colours: your screen now, and in VALORANT at the chosen strength."""
+    """Two strips of the same colours: your screen now, and in VALORANT at the chosen strength. While Game Color
+    is off the second strip still shows the chosen strength (labelled 'if turned on'), so moving the slider always
+    shows what it does instead of two identical strips that look broken."""
 
     def __init__(self):
         super().__init__()
@@ -46,7 +48,7 @@ class ColorPreview(QWidget):
         caption = display_font("Caption")
         painter.setFont(caption)
         label_w = 110
-        rows = [("YOUR DESKTOP", 0), ("IN VALORANT", self.percent if self.active else 0)]
+        rows = [("YOUR DESKTOP", 0), ("IN VALORANT" if self.active else "IF TURNED ON", self.percent)]
         gap, row_h = 6, 44
         y = 4
         for text, pct in rows:

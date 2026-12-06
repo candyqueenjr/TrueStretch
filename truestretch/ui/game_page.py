@@ -244,7 +244,10 @@ class GamePage(Page):
         layout.addWidget(self._build_action_card())
         card = Card()
         self.size_hint = label("", "Muted", wrap=True)          # names the live hotkeys: set in refresh
-        card.add(label("Stretched resolution", "H2"), self.size_hint)
+        keys_link = button("Change hotkeys", "keyboard", "Link",
+                           lambda: self.window.open_hotkeys() if hasattr(self.window, "open_hotkeys") else None,
+                           "Pick other keys in Settings › Hotkeys (if another program already uses these)")
+        card.add(hbox(label("Stretched resolution", "H2"), None, keys_link), self.size_hint)
         self.tile_grid = ResponsiveGrid(min_width=180, max_cols=5, spacing=10)
         self.tile_group = QButtonGroup(self)
         self.tiles = []

@@ -1,6 +1,6 @@
 """Backups, Settings and About pages."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHeaderView, QLabel, QMessageBox, QTableWidget,
                                QTableWidgetItem)
 
@@ -168,6 +168,7 @@ class SettingsPage(Page):
         hk_row = keys.add_row("Keys that work in game", "…", self.hotkey_combo, "keyboard")
         self.hotkey_hint = next((w for w in hk_row.findChildren(QLabel) if w.text() == "…"), None)
         self.content.addWidget(keys)
+        self.hotkeys_group = keys
 
         safety = SettingsGroup("Safety")
         self.t_confirm = self._toggle(safety, "Ask before keeping a new resolution",
@@ -268,6 +269,10 @@ class SettingsPage(Page):
             return
         self.engine.notify("success", f"Support file saved: {path.name} (on your Desktop).")
         reveal_file(path)
+
+    def show_hotkeys(self):
+        """Scroll so the Hotkeys group is in view (it sits below the fold on a 1280x800 window)."""
+        QTimer.singleShot(0, lambda: self.ensureWidgetVisible(self.hotkeys_group, 0, 40))
 
     def _hotkeys_changed(self, _):
         choice = self.hotkey_combo.currentData()

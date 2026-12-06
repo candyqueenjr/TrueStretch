@@ -122,9 +122,23 @@ def main():
         url = f"https://candyqueenjr.github.io/TrueStretch/{page.parent.name}/"
         if url not in read("docs/sitemap.xml"):
             problems.append(f"docs/sitemap.xml doesn't list {url}")
+        text = page.read_text(encoding="utf-8")
         for old, new in STALE.items():
-            if old.lower() in page.read_text(encoding="utf-8").lower():
+            if old.lower() in text.lower():
                 problems.append(f"{rel}: mentions '{old}' — now: {new}")
+        for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S):
+            try:
+                data = json.loads(block)
+            except ValueError as exc:
+                problems.append(f"{rel}: JSON-LD isn't valid JSON ({exc})")
+                continue
+            for item in data.get("@graph", [data]) if isinstance(data, dict) else data:
+                if isinstance(item, dict) and item.get("@type") == "FAQPage":
+                    faq = text.split('<h2 id="faq">', 1)[-1] if '<h2 id="faq">' in text else ""
+                    names = {q.get("name", "") for q in item.get("mainEntity", [])}
+                    for shown in re.findall(r"<h3[^>]*>(.*?)</h3>", faq, re.S):
+                        if " ".join(shown.split()) not in names:
+                            problems.append(f"{rel}: FAQ question '{shown.strip()}' isn't in its structured data")
 
     # ---- sitemap date ----------------------------------------------------------------------------------------------
     lastmod = re.search(r"<lastmod>(\d{4}-\d\d-\d\d)</lastmod>", read("docs/sitemap.xml"))

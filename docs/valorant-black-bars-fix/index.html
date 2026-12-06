@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VALORANT Black Bars Fix (2026): Stretched Res Without Black Bars</title>
+<meta name="description" content="Black bars in VALORANT with stretched res? Find out where yours come from in 10 seconds and fix them on NVIDIA, AMD or Intel. Updated Dec 2026.">
+<link rel="canonical" href="https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/">
+<meta property="og:title" content="VALORANT Black Bars Fix (2026)">
+<meta property="og:description" content="Where your black bars come from and how to fix each kind: left and right, top and bottom, all four sides.">
+<meta property="og:url" content="https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://candyqueenjr.github.io/TrueStretch/assets/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f1923">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "VALORANT Black Bars Fix (2026): Stretched Res Without Black Bars",
+      "description": "Why VALORANT shows black bars with a stretched resolution and how to fix each kind on NVIDIA, AMD and Intel.",
+      "datePublished": "2026-12-06",
+      "dateModified": "2026-12-06",
+      "author": {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"},
+      "publisher": {"@type": "Person", "name": "candyqueenjr"},
+      "mainEntityOfPage": "https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/",
+      "about": [{"@type": "VideoGame", "name": "VALORANT"}],
+      "image": "https://candyqueenjr.github.io/TrueStretch/assets/banner.png",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "TrueStretch", "item": "https://candyqueenjr.github.io/TrueStretch/"},
+        {"@type": "ListItem", "position": 2, "name": "VALORANT black bars fix", "item": "https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/"}
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "Why do I get black bars in VALORANT with 1440 × 1080?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Either the graphics driver keeps the 16:9 shape (black bars left and right) or VALORANT letterboxes the picture itself (black bars top and bottom in a match). The first is fixed with full-screen GPU scaling, the second with Windowed fullscreen + Fill and switching to the stretched size only after the map has loaded."}},
+        {"@type": "Question", "name": "How do I fix VALORANT black bars on NVIDIA?",
+         "acceptedAnswer": {"@type": "Answer", "text": "NVIDIA Control Panel › Display › Adjust desktop size and position: Scaling mode Full-screen, Perform scaling on GPU, and tick Override the scaling mode set by games and programs. Then put VALORANT on Windowed fullscreen with Aspect Ratio Method Fill."}},
+        {"@type": "Question", "name": "How do I fix VALORANT black bars on AMD?",
+         "acceptedAnswer": {"@type": "Answer", "text": "AMD Software: Adrenalin › Settings › Display: GPU Scaling On and Scaling Mode Full Panel. Then put VALORANT on Windowed fullscreen with Aspect Ratio Method Fill."}},
+        {"@type": "Question", "name": "Why is Fill greyed out in VALORANT?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Fill only works in Windowed fullscreen. If it stays greyed out there, the game's settings file is read-only or broken: back it up, delete it and let VALORANT make a fresh one."}},
+        {"@type": "Question", "name": "Do the black bars come back after a VALORANT update?",
+         "acceptedAnswer": {"@type": "Answer", "text": "They can: a patch, a graphics-driver update or a settings reset can switch letterboxing or the driver's scaling back. Check GPU scaling and Fill again. TrueStretch checks both before every launch."}}
+      ]
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/logo.png" alt="" width="30" height="30">TrueStretch</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="../#features">Features</a><a href="../#optimize">Optimize Max</a><a href="../#faq">FAQ</a><a href="../valorant-true-stretched/">Guide</a><a href="./" aria-current="page">Black bars</a>
+      <a href="https://github.com/candyqueenjr/TrueStretch">GitHub</a>
+    </nav>
+    <a class="btn btn-red btn-sm" href="https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"><span class="face">Download</span></a>
+  </div>
+</header>
+
+<main id="main" class="guide">
+  <div class="wrap">
+    <article>
+      <p class="label"><span class="sq"></span>// Guide · VALORANT</p>
+      <h1>VALORANT black bars fix: stretched res without black bars (2026)</h1>
+      <p class="updated">Updated 6 December 2026 · for VALORANT 13.11 · by <a href="https://github.com/candyqueenjr">candyqueenjr</a></p>
+
+      <p class="tldr"><b>Short answer:</b> black bars at the <b>left and right</b> come from your graphics driver — set
+      GPU scaling to <b>Full-screen</b> (NVIDIA), <b>Full panel</b> (AMD) or <b>Stretch</b> (Intel). Black bars at the
+      <b>top and bottom</b> in a match come from VALORANT itself — use <b>Windowed fullscreen</b> with <b>Fill</b>, start
+      the game at your normal resolution and switch to the stretched size only <b>after the map has loaded</b>.
+      <a href="../">TrueStretch</a> does all of this for you, free.</p>
+
+      <h2 id="find">Where are your black bars? Find the cause in 10 seconds</h2>
+      <table class="res text">
+        <caption>Black bars in VALORANT: where they are, why, and the fix</caption>
+        <thead><tr><th scope="col">Where you see them</th><th scope="col">Why</th><th scope="col">Fix</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Left and right, on the desktop too</th><td>The driver keeps the 16:9 shape</td><td><a href="#step-1">Step 1</a>: full-screen GPU scaling</td></tr>
+          <tr><th scope="row">All four sides (small picture in the middle)</th><td>Scaling is set to “No scaling” / centred</td><td><a href="#step-1">Step 1</a>: full-screen GPU scaling</td></tr>
+          <tr><th scope="row">Top and bottom, in a match</th><td>VALORANT letterboxed the picture itself</td><td><a href="#step-2">Steps 2–4</a></td></tr>
+          <tr><th scope="row">Only on the loading screen</th><td>Normal — the stretch starts when the map has loaded</td><td>Nothing to fix</td></tr>
+          <tr><th scope="row">Only on one screen (laptop or second monitor)</th><td>You changed the panel of the other graphics chip</td><td><a href="#step-1">Step 1</a> on the chip that screen is connected to</td></tr>
+          <tr><th scope="row">Full screen, but players look normal</th><td>VALORANT locked itself to the stretched size at agent select</td><td><a href="#step-3">Step 3</a>: restart the game at your normal resolution</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="fix">How to fix black bars, step by step</h2>
+      <h3 id="step-1">1. Stretch the picture to the whole screen (no bars at the sides)</h3>
+      <ul>
+        <li><b>NVIDIA:</b> NVIDIA Control Panel › Display › Adjust desktop size and position › Scaling mode:
+        <b>Full-screen</b>, Perform scaling on: <b>GPU</b>, tick “Override the scaling mode set by games and programs” ›
+        Apply.</li>
+        <li><b>AMD:</b> AMD Software: Adrenalin › Settings › Display › GPU Scaling: <b>On</b>, Scaling Mode:
+        <b>Full Panel</b>.</li>
+        <li><b>Intel:</b> Intel Graphics Command Center › Display › General › Scale: <b>Stretch</b>.</li>
+        <li><b>Laptops:</b> the built-in screen usually runs on the Intel or AMD chip inside the processor, external
+        monitors often on the NVIDIA card — change the panel of the chip your screen is connected to.</li>
+      </ul>
+      <p>Check it: switch Windows to your stretched size (Settings › System › Display › Display resolution). The desktop
+      should fill the whole screen and look wider. If it does, the driver part is done.</p>
+
+      <h3 id="step-2">2. Put VALORANT on Windowed fullscreen + Fill</h3>
+      <p>In VALORANT › Settings › Video › General: Display Mode <b>Windowed fullscreen</b>, Aspect Ratio Method
+      <b>Fill</b>, Resolution your screen's <b>own</b> size (1920 × 1080 on a 1080p screen). Then close the game.
+      If Fill is greyed out, open
+      <code>%LOCALAPPDATA%\VALORANT\Saved\Config\&lt;your account&gt;\Windows\GameUserSettings.ini</code> and in the
+      <code>[/Script/ShooterGame.ShooterGameUserSettings]</code> section set <code>bShouldLetterbox=False</code> and
+      <code>bLastConfirmedShouldLetterbox=False</code>. Each Riot account has its own folder — do it for every account
+      you play on.</p>
+
+      <h3 id="step-3">3. Start VALORANT at your normal resolution</h3>
+      <p>VALORANT reads your screen's shape when it starts and again at agent select. If the desktop is already
+      stretched then, the game draws a 4:3 picture with black bars at the top and bottom, or locks to that size so
+      players look normal. Always start the game with the desktop at your screen's own resolution.</p>
+
+      <h3 id="step-4">4. Switch to the stretched size after the map has loaded</h3>
+      <p>Once you see the map (the buy phase is fine), switch Windows to the stretched resolution. Switch back before the
+      next agent select. If the bars still come back every match, the game is reading your monitor's real shape: some
+      players turn the monitor off in Device Manager (Monitors › Generic PnP Monitor › Disable device) before starting
+      VALORANT and turn it back on afterwards.</p>
+
+      <h2 id="one-click">The one-click fix: TrueStretch</h2>
+      <p><a href="../">TrueStretch</a> is a free, open-source Windows app made for exactly this. Before every launch it
+      sets full-screen GPU scaling, puts every account on Windowed fullscreen + Fill at your normal resolution and turns
+      the monitor drivers off (one Windows permission prompt). Then it stretches only after the map has loaded and goes
+      back to normal in menus — so you don't get black bars, and you don't have to switch by hand. Everything can be
+      undone with one button.</p>
+      <p><a class="btn btn-red" href="https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"><span class="face">Download TrueStretch — free</span></a></p>
+      <p>New to stretched res? Start with the <a href="../valorant-true-stretched/">full true stretched guide</a> (best
+      resolutions for 1080p and 1440p, and the custom resolution for each graphics card).</p>
+
+      <h2 id="faq">FAQ</h2>
+      <h3>Why do I get black bars in VALORANT with 1440 × 1080?</h3>
+      <p>Either the graphics driver keeps the 16:9 shape (bars left and right) or VALORANT letterboxes the picture itself
+      (bars top and bottom in a match). The first is fixed with full-screen GPU scaling, the second with Windowed
+      fullscreen + Fill and switching to the stretched size only after the map has loaded.</p>
+      <h3>How do I fix VALORANT black bars on NVIDIA?</h3>
+      <p>NVIDIA Control Panel › Display › Adjust desktop size and position: Scaling mode Full-screen, Perform scaling on
+      GPU, and tick “Override the scaling mode set by games and programs”. Then put VALORANT on Windowed fullscreen with
+      Aspect Ratio Method Fill.</p>
+      <h3>How do I fix VALORANT black bars on AMD?</h3>
+      <p>AMD Software: Adrenalin › Settings › Display: GPU Scaling On and Scaling Mode Full Panel. Then put VALORANT on
+      Windowed fullscreen with Aspect Ratio Method Fill.</p>
+      <h3>Why is Fill greyed out in VALORANT?</h3>
+      <p>Fill only works in Windowed fullscreen. If it stays greyed out there, the game's settings file is read-only or
+      broken: back it up, delete it and let VALORANT make a fresh one.</p>
+      <h3>Do the black bars come back after a VALORANT update?</h3>
+      <p>They can: a patch, a graphics-driver update or a settings reset can switch letterboxing or the driver's scaling
+      back. Check GPU scaling and Fill again. TrueStretch checks both before every launch.</p>
+    </article>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="legal">TrueStretch is free and open source under the GNU GPL v3, made by <a href="https://github.com/candyqueenjr">candyqueenjr</a>. <a href="../">Home</a> · <a href="../valorant-true-stretched/">True stretched guide</a> · <a href="https://github.com/candyqueenjr/TrueStretch">Source code</a> · <a href="https://github.com/candyqueenjr/TrueStretch/blob/main/PRIVACY.md">Privacy</a></p>
+    <p class="legal">TrueStretch isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, VALORANT, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+  </div>
+</footer>
+</body>
+</html>

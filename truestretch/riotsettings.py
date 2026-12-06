@@ -118,8 +118,8 @@ def ingame_items(riot_path, refresh_hz=None, account=""):
     the value already matches, IN_GAME (with the exact place in the game's settings) when it doesn't or is unknown."""
     from .optimizer import DONE as done, IN_GAME as in_game, Item as item_cls
     values = read(riot_path, ALL_KEYS)
-    source = (f"Read from {account}'s last session. " if account else "") + \
-        "These live in your Riot account, so only the game can change them."
+    # The group header already says only the game can change these, so each row just says where to set it.
+    source = f" (read from {account})" if account else ""
     items = []
     for iid, title, keys, shown, target, ok, why, where, level in SPECS:
         raw = [values.get(k) for k in keys]
@@ -128,7 +128,7 @@ def ingame_items(riot_path, refresh_hz=None, account=""):
         items.append(item_cls(f"ingame_{iid}", "Inside VALORANT", title, why,
                               current if known else (GAME_DEFAULT if keys else "Set in game"), target,
                               done if known and ok(raw) else in_game, "", level,
-                              note=f"VALORANT → Settings → {where}. {source}",
+                              note=f"VALORANT → Settings → {where}{source}.",
                               debug=[f"{k} = {v!r}" for k, v in zip(keys, raw)] or
                                     ["not stored in RiotUserSettings.ini (no known key)"]))
     current, ok = fps_limit(values, refresh_hz)
@@ -137,6 +137,6 @@ def ingame_items(riot_path, refresh_hz=None, account=""):
                           "Never cap below your screen's refresh rate - a lower cap throws away frames your screen "
                           "could show and adds input delay.", current if current is not None else GAME_DEFAULT,
                           target, done if current is not None and ok else in_game, "", 2,
-                          note=f"VALORANT → Settings → {WHERE_GEN}. {source}",
+                          note=f"VALORANT → Settings → {WHERE_GEN}{source}.",
                           debug=[f"{k} = {values.get(k)!r}" for k in FPS_KEYS] + [f"screen refresh: {refresh_hz} Hz"]))
     return items

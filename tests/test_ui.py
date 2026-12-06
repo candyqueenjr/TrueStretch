@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from PySide6.QtWidgets import QApplication, QLabel         # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton  # noqa: E402
 
 app = QApplication([])
 logging.getLogger().addHandler(logging.NullHandler())      # the deliberate failure below is logged, not printed
@@ -347,6 +347,8 @@ try:
         check(ct.width() <= game.tabs.width() and ct.level.width() >= ct.level.sizeHint().width() - 2,
               f"the Color tab and its four strength buttons fit at {w} px")
     check(ct.state.text() == "Off" and not ct.toggle.isChecked(), "Game Color starts off")
+    check(not ct.preview.active and ct.preview.percent > 0,
+          "off: the second strip still shows the chosen strength ('if turned on'), not two identical strips")
     check("NVIDIA digital vibrance — normal 50 %, in VALORANT 75 %" in ct.screen_line.text(),
           f"the screen line says what will happen ({ct.screen_line.text()})")
     check(ct.try_btn.isEnabled(), "Preview is offered while VALORANT is closed")
@@ -479,6 +481,13 @@ engine.refresh(quiet=True)
 win.navigate("game:valorant"); game.show_tab("resolution")
 win.resize(1280, 800)
 pump(0.3)
+_keys_link = next(b for b in game.findChildren(QPushButton) if b.text() == "Change hotkeys")
+_keys_link.click(); pump(0.3)
+_general = win.pages["general"]
+check(win._current == "settings" and win.pages["settings"].current() is _general
+      and _general.hotkeys_group.visibleRegion().boundingRect().height() > 20,
+      "Stretch tab › Change hotkeys opens Settings scrolled to the Hotkeys group")
+win.navigate("game:valorant"); game.show_tab("resolution"); pump(0.1)
 game.refresh(); win._refresh_top(); pump(0.1)
 check(not game.status.isVisible(), "no extra 'not installed' badge: the card says it once (3.0)")
 check("isn't on this pc yet" in game.summary_title.text().lower(), "the card says the game isn't installed yet")

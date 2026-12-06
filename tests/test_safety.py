@@ -48,6 +48,9 @@ class FakeScreen:
         if not self.ignore:
             self.current = mode
 
+    def native_size(self, device=None):
+        return NATIVE.size
+
     def restore_saved_mode(self, device=None):
         self.calls.append(("saved",))
         if not self.ignore:
@@ -70,7 +73,8 @@ def stub_engine(screen):
     return s
 
 
-real = {name: getattr(display, name) for name in ("current_mode", "available_modes", "set_mode", "restore_saved_mode")}
+real = {name: getattr(display, name) for name in ("current_mode", "available_modes", "set_mode", "restore_saved_mode",
+                                                  "native_size")}
 real_scaling = displayconfig.set_scaling
 displayconfig.set_scaling = lambda *a, **k: True
 
@@ -142,6 +146,10 @@ def fake_info(obj, kind, adapter, ident):
 
 
 try:
+    # a normal (not stretched) screen, whatever this PC or the CI machine really has
+    _real_cm, _real_ns = display.current_mode, display.native_size
+    display.current_mode = lambda device=None: Mode(1920, 1080, 60)
+    display.native_size = lambda device=None: (1920, 1080)
     displayconfig.user32 = fake_user32
     displayconfig._query = lambda: ([Path_()], [], 1, 0)
     displayconfig._info = fake_info
@@ -153,6 +161,7 @@ try:
     check(bool(with_save & displayconfig.SDC_SAVE_TO_DATABASE), "normal scaling change: still saved")
 finally:
     displayconfig.user32, displayconfig._query, displayconfig._info = orig_user32, orig_query, orig_info
+    display.current_mode, display.native_size = _real_cm, _real_ns
 
 # ---- the guard process respects "stay stretched after quitting" ---------------------------------------------------
 st = settings.SessionState()

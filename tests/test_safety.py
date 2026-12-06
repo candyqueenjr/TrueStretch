@@ -66,6 +66,7 @@ def stub_engine(screen):
     s._revert_retry, s._revert_error_shown = None, False
     s._revert_target = types.MethodType(eng.Engine._revert_target, s)
     s._revert_failed = types.MethodType(eng.Engine._revert_failed, s)
+    s._stretch_like = eng.Engine._stretch_like
     return s
 
 

@@ -56,6 +56,7 @@ class DISPLAY_DEVICEW(ctypes.Structure):
 
 
 ENUM_CURRENT_SETTINGS = 0xFFFFFFFF
+ENUM_REGISTRY_SETTINGS = 0xFFFFFFFE
 DM_PELSWIDTH = 0x00080000
 DM_PELSHEIGHT = 0x00100000
 DM_DISPLAYFREQUENCY = 0x00400000
@@ -284,9 +285,59 @@ def desktop_position(device=None):
     return dm.dmPositionX, dm.dmPositionY
 
 
+def native_size(device=None):
+    """The screen's own resolution: what the monitor reports, else the biggest size the driver lists."""
+    d = find_display(device)
+    if d and d.native:
+        return tuple(d.native)
+    listed = sizes(available_modes(d.device if d else device))
+    return listed[0] if listed else None
+
+
+def is_stretch_like(size, native):
+    """True for a size narrower than the screen's own shape at no more than its height - a stretched size like
+    1440 × 1080 or 1080 × 1080 on a 1920 × 1080 screen (a smaller size with the same shape, e.g. 1600 × 900, is not)."""
+    if not size or not native or not size[1] or not native[1]:
+        return False
+    return size[1] <= native[1] and size[0] / size[1] < native[0] / native[1] * 0.95
+
+
+def saved_mode(device=None):
+    """The mode Windows has saved for this display (what it uses after a restart), or None."""
+    dm = _devmode()
+    if not user32.EnumDisplaySettingsW(device, ENUM_REGISTRY_SETTINGS, ctypes.byref(dm)):
+        return None
+    return Mode(dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency)
+
+
+def back_to_native(device=None, persist=True):
+    """Switch the display to its own resolution at the fastest refresh rate that works, trying slower ones if a
+    rate is refused (with the monitor drivers off, the driver can offer fewer rates). Returns the Mode used.
+    Raises DisplayError if no rate works."""
+    native = native_size(device)
+    if not native:
+        raise DisplayError("The screen's own resolution isn't known.")
+    rates = refresh_rates(_available_modes(device), *native) or [60]
+    last = None
+    for hz in rates:
+        try:
+            mode = Mode(native[0], native[1], hz)
+            set_mode(mode, device, persist=persist)
+            return mode
+        except DisplayError as exc:
+            last = exc
+    raise last
+
+
 def set_mode(mode, device=None, persist=True):
     """Switch a display to this mode. persist=False changes it only until the next switch or reboot, so a crash
-    can never leave the PC stretched. Raises DisplayError."""
+    can never leave the PC stretched. Raises DisplayError.
+    A stretched size is NEVER saved as Windows' normal resolution, whoever asks: that is what once left a player's PC
+    at 1080 × 1080 after a restart."""
+    if persist and is_stretch_like(mode.size, native_size(device)):
+        import logging
+        logging.getLogger("TrueStretch").warning("Not saving the stretched size %s as Windows' normal resolution", mode)
+        persist = False
     dm = _devmode()
     dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency = mode.width, mode.height, mode.hz
     dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY

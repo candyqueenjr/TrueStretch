@@ -2,6 +2,27 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.1.1] — 2026-12-06
+
+Fix release: a desktop left stretched (and saved by Windows as the normal resolution) after VALORANT closed.
+
+### Fixed
+- **Root cause.** A chain of three bugs:
+  1. `create_custom_resolution` could leave the desktop at the newly added size (some NVIDIA drivers switch to it) when going back to the old mode failed (fewer refresh rates right after the monitor drivers are disabled).
+  2. `prepare()` launched VALORANT on that stretched desktop.
+  3. `stretch_now()` (Test stretch) stored the stretched size as `previous`, and `revert_display` switched "back" to it with `persist=True`, saving it in Windows.
+- **Desktop always put back.** New `Engine._put_back()` after every custom-resolution attempt. It goes back to the old mode without saving, and falls back to `display.back_to_native()`, which tries every refresh rate of the native size.
+- **Stretched sizes are never "previous" or a revert target.** `stretch_now` and `_revert_target` skip them; the target defaults to the native size.
+- **Nothing saves a stretched size to Windows.**
+  - `display.set_mode(persist=True)` downgrades to a temporary switch for a stretched size, whoever calls it.
+  - `displayconfig.set_scaling(save=True)` doesn't save while the screen is at a stretched size.
+- **Leftover stretches are fixed automatically.** New `Engine.fix_leftover_stretch()` handles a current or Windows-saved stretched size with no stretch on record. It runs at start, before launch and after the game closes, never while VALORANT runs, and tells the player.
+- **New display helpers:** `display.is_stretch_like()`, `native_size()`, `saved_mode()`, `back_to_native()`.
+- **No contradictory message.** "Driver can't add X, so it uses X" no longer appears when the size was actually added.
+- **No false crash.** A `KeyboardInterrupt` from Windows closing the app isn't logged as a crash any more.
+
+### Tests
+- New `tests/test_leftover.py` replays the bug with a fake screen (13 checks). It runs in CI.
 ## [3.1.0] — 2026-12-05
 
 New-player flows day: welcome tour, driver restart wording, sleep during launch, Optimize restart handling.

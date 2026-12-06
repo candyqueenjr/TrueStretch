@@ -334,6 +334,9 @@ class Engine(QObject):
         if "windowed_fullscreen" in getattr(game, "window_modes", {}):
             gs["window_mode"] = "windowed_fullscreen"     # the only mode that follows the desktop mid-match
         mode = self.ensure_stretch_mode(gid)
+        # VALORANT reads the desktop size when it starts: if anything left it stretched (a driver adding the custom
+        # resolution, another program), VALORANT locks to that size. Put it back first.
+        self.fix_leftover_stretch(gid, "before launch")
         native = self.native_mode(gid)
         d = self.display_for(gid)
         self._ensure_gpu_fullscreen(d)
@@ -398,11 +401,14 @@ class Engine(QObject):
                 api.add_custom_mode(out, w, h)
             else:
                 return None
-            if before and display.current_mode(d.device) != before:
-                display.set_mode(before, d.device)
         except (OSError, DisplayError) as exc:
             log.warning("Custom resolution %sx%s not created on %s: %s", w, h, d.vendor, exc)
+            self._put_back(d.device, before)
             return None
+        # Some drivers switch the desktop to the new size while adding it. Put it back - and if the old mode is
+        # refused (the monitor drivers were just turned off, so fewer refresh rates exist), go to the screen's own
+        # resolution. The desktop was once left at 1080 × 1080 here without anyone noticing.
+        self._put_back(d.device, before)
         mode = self.stretch_mode(gid)
         if mode:
             self.notify("success", f"Custom resolution {mode} added to the {VENDOR_NAMES.get(d.vendor, d.vendor)} "
@@ -411,6 +417,61 @@ class Engine(QObject):
             log.info("The driver saved %sx%s, but Windows won't use it until the next restart", w, h)
             self._needs_restart.add((w, h, d.device))
         return mode
+
+    def _put_back(self, device, before):
+        """Return the display to `before` (or to its own resolution when `before` is unknown, stretched or refused),
+        without saving anything in Windows."""
+        current = display.current_mode(device)
+        if before and current == before and not self._stretch_like(device, before):
+            return
+        try:
+            if before and not self._stretch_like(device, before):
+                display.set_mode(before, device, persist=False)
+                return
+        except DisplayError as exc:
+            log.warning("Couldn't go back to %s (%s); using the screen's own resolution", before, exc)
+        try:
+            display.back_to_native(device, persist=False)
+        except DisplayError as exc:
+            log.error("Couldn't put the desktop back after adding the custom resolution: %s", exc)
+
+    @staticmethod
+    def _stretch_like(device, mode):
+        return bool(mode) and display.is_stretch_like(mode.size, display.native_size(device))
+
+    def leftover_stretch(self, gid):
+        """(current Mode or None, saved Mode or None): the desktop and/or Windows' saved resolution are at a stretched
+        size while TrueStretch has no stretch on record (VALORANT can't be running then: that's TrueStretch's job)."""
+        if self.state.stretched:
+            return None, None
+        d = self.display_for(gid)
+        device = d.device if d else None
+        current, saved = display.current_mode(device), display.saved_mode(device)
+        return (current if self._stretch_like(device, current) else None,
+                saved if self._stretch_like(device, saved) else None)
+
+    def fix_leftover_stretch(self, gid, when=""):
+        """Put the screen (and Windows' saved resolution) back to normal when either was left stretched with no
+        stretch on record - by a driver, another program or an older TrueStretch. True when something was fixed."""
+        if self.running.get(gid) or self.is_launching(gid):
+            return False
+        current, saved = self.leftover_stretch(gid)
+        if not current and not saved:
+            return False
+        d = self.display_for(gid)
+        device = d.device if d else None
+        try:
+            mode = display.back_to_native(device, persist=True)     # also fixes what Windows uses after a restart
+        except DisplayError as exc:
+            log.error("Leftover stretch %s / saved %s not fixed: %s", current, saved, exc)
+            self.notify("error", f"Your screen is still at {current or saved} and Windows refused to switch back "
+                                 f"({exc}). Open Windows display settings and pick your normal resolution.")
+            return False
+        what = f"Your desktop was left at {current}" if current else f"Windows had saved {saved} as your normal resolution"
+        log.warning("Leftover stretch fixed (%s): current %s, saved %s -> %s", when, current, saved, mode)
+        self.notify("warning", f"{what} — TrueStretch switched it back to {mode}.")
+        self.changed.emit()
+        return True
 
     def size_needs_restart(self, gid):
         """True when the graphics driver accepted the chosen size this session but Windows lists it only after a
@@ -476,7 +537,7 @@ class Engine(QObject):
         mode = self.stretch_mode(gid)
         if mode is None and key not in self._create_tried:
             self._create_tried.add(key)
-            mode = self.create_custom_resolution(gid)
+            mode = self.create_custom_resolution(gid) or self.stretch_mode(gid)
         if mode is None:
             mode = self.closest_mode(gid)
             if mode is None:
@@ -488,7 +549,7 @@ class Engine(QObject):
             if key in self._needs_restart:
                 self.notify("info", f"{key[0]} × {key[1]} is saved in your graphics driver — Windows uses it after "
                                     f"you restart your PC once. Until then TrueStretch uses {mode}.")
-            else:
+            elif mode.size != (key[0], key[1]):
                 self.notify("info", f"Your graphics driver can't add {key[0]} × {key[1]}, so TrueStretch uses {mode} "
                                     f"— the closest stretch it has (models {factor:.2f}× wider).")
         self._resolved[gid] = (key, mode)
@@ -541,7 +602,10 @@ class Engine(QObject):
                 if cached:
                     self._create_tried.discard(cached[0])
                 raise StretchError(str(exc)) from exc
-        self.state.mark_stretched(gid, device, previous if previous != mode else None, mode)
+        # A stretched size is never the size to go back to (a leftover stretch was once remembered as "normal" and
+        # saved in Windows by the switch back).
+        normal_before = previous if previous != mode and not self._stretch_like(device, previous) else None
+        self.state.mark_stretched(gid, device, normal_before, mode)
         self._ensure_stretch_scaling(gid, d)
         self._ensure_gpu_fullscreen(d)
         self.notify("success", f"Stretched to {mode}" + (f" ({reason})." if reason else "."), routine=True)
@@ -733,8 +797,11 @@ class Engine(QObject):
             except ValueError:
                 pass
         prev = Mode.from_list(self.state.data.get("previous"))
-        if prev and (not modes or prev in modes):
+        if prev and (not modes or prev in modes) and not self._stretch_like(device, prev):
             return prev
+        native = display.native_size(device)
+        if modes and native and display.refresh_rates(modes, *native):
+            return Mode(*native, display.refresh_rates(modes, *native)[0])
         if modes:
             biggest = display.sizes(modes)[0]
             return Mode(*biggest, display.refresh_rates(modes, *biggest)[0])
@@ -1151,6 +1218,8 @@ class Engine(QObject):
         """After the game exits: set up any account it created or changed (first sign-in, new account, the game or
         another program resetting the resolution), so the next start is stretched without the user doing anything."""
         game, gs = self.games[gid], self.gs(gid)
+        if not self.running.get(gid):
+            self.fix_leftover_stretch(gid, "after the game closed")
         if self.running.get(gid) or not gs.get("prepared") or not hasattr(game, "target_ready"):
             return
         first = gid in self._first_run

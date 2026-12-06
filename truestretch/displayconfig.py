@@ -195,6 +195,15 @@ def set_scaling(device, scaling, apply=True, save=True):
             changed = True
     if not changed:
         return False
+    if apply and save:
+        # Whoever asks: never save while this screen is at a stretched size (saving stores the current resolution too).
+        try:
+            from . import display
+            cur = display.current_mode(device)
+            if cur and display.is_stretch_like(cur.size, display.native_size(device)):
+                save = False
+        except Exception:
+            save = False
     if apply:
         flags = SDC_USE_SUPPLIED_DISPLAY_CONFIG | SDC_APPLY | SDC_ALLOW_CHANGES | (SDC_SAVE_TO_DATABASE if save else 0)
     else:

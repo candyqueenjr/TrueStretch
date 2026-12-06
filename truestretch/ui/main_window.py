@@ -792,6 +792,10 @@ class MainWindow(QMainWindow):
 
     def check_recovery(self):
         if not self.engine.needs_recovery():
+            # No stretch on record - but the screen or Windows' saved resolution may still be stretched (a driver,
+            # another program, an older version). Nothing to ask: nobody wants a stretched desktop outside the game.
+            if not any(self.engine.running.values()):
+                self.engine.fix_leftover_stretch(self.gid, "at start")
             return
         mode = display.Mode.from_list(self.engine.state.data.get("mode"))
         if self._ask("Your desktop is still stretched", f"It's still at {mode} from last time — TrueStretch or the "

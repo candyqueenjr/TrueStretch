@@ -82,6 +82,9 @@ def main():
     def on_crash(exc_type, exc, tb):
         """Log every unexpected error; show at most one message box at a time and never the same error twice (a
         repeating error used to stack a new box every half second, right over the game)."""
+        if issubclass(exc_type, KeyboardInterrupt):        # Windows closing TrueStretch (sign-out, shutdown)
+            log.info("Closed by Windows")
+            return
         log.critical("Unexpected error:\n%s", "".join(traceback.format_exception(exc_type, exc, tb)))
         key = (exc_type.__name__, str(exc))
         if crash_box["open"] or key in crash_box["seen"]:

@@ -115,10 +115,14 @@ pump(0.4)
 check(summary is not None and summary.height() <= 260,
       f"Optimize score card is {summary.height() if summary else '?'} px tall at 900 px (was 320)")
 score_y = page.score.mapTo(win, page.score.rect().topLeft()).y()
-count_y = page.stat_labels["improve"].mapTo(win, page.stat_labels["improve"].rect().topLeft()).y()
-check(abs(score_y - count_y) < 40, "score and counts stay on one row at 900 px")
+check(not hasattr(page, "stat_labels"), "the score card no longer repeats the filter counts")
+seg_texts = {k: b.text() for k, b in page.filter_seg.buttons.items()}
+todo_rows = sum(1 for i in page.opt.items if i.state in ("improve", "in_game"))
+check(seg_texts["todo"] == f"To do  {todo_rows}" and seg_texts["all"] == f"Everything  {len(page.opt.items)}",
+      f"the filter tabs carry the counts ({seg_texts})")
 btn_y = page.btn_apply.mapTo(win, page.btn_apply.rect().topLeft()).y()
-check(btn_y > score_y + 40, "the buttons drop below the numbers at 900 px")
+check(abs(btn_y - page.score.mapTo(win, page.score.rect().center()).y()) < 60 and summary.height() <= 200,
+      f"at 900 px the buttons stay beside the score (card {summary.height()} px)")
 win.resize(1280, 800)
 pump(0.3)
 btn_y = page.btn_apply.mapTo(win, page.btn_apply.rect().center()).y()
@@ -303,7 +307,7 @@ finally:
 # ---- Optimize: Set in game filter (2.2.0) -----------------------------------------
 win.navigate("optimize"); pump(0.1)
 opt_page = win.pages["optimize"]
-check("in_game" in opt_page.filter_seg.buttons and opt_page.filter_seg.buttons["in_game"].text() == "Set in game",
+check("in_game" in opt_page.filter_seg.buttons and opt_page.filter_seg.buttons["in_game"].text().startswith("Set in game"),
       "Optimize has a Set in game filter")
 win.resize(900, 620); pump(0.2)
 seg = opt_page.filter_seg
@@ -1108,6 +1112,32 @@ check(_fp.mode == _BAL, "quitting TrueStretch while VALORANT runs puts the power
 engine.running["valorant"] = False
 engine.battery.reset()
 _pm.power = _real_power
+
+
+# ---- Design pass 3.2.1: one name per action, no repeated status, plain account words --------------------------
+import tempfile as _tf                                       # noqa: E402
+from types import SimpleNamespace as _NS                     # noqa: E402
+from PySide6.QtWidgets import QPushButton as _QPB            # noqa: E402
+from truestretch.ui.game_page import account_state           # noqa: E402
+_names = {b.text().lower() for b in win.findChildren(_QPB)}
+check(not _names & {"rescan", "scan again", "re-check display"} and "check again" in _names,
+      "every re-read button is called Check again")
+_tmpf = Path(_tf.mkdtemp()) / "GameUserSettings.ini"
+_tmpf.write_text("x")
+check(account_state(_NS(path=_tmpf, stretched=True)) == "Ready — fills the screen", "a set-up account reads Ready")
+check(account_state(_NS(path=_tmpf, stretched=False)).startswith("Black bars — Play"),
+      "a letterboxed account says Play fixes it")
+check(account_state(_NS(path=_tmpf, stretched=False), ticked=False) == "Black bars (not ticked)",
+      "an unticked account doesn't promise a fix")
+check(account_state(_NS(path=_tmpf.with_name("gone.ini"), stretched=False)) == "Fresh file on next Play",
+      "a reset file")
+check(game.tree.headerItem().text(2) == "In VALORANT", "the account column has a plain name")
+win.navigate("game:valorant"); game.show_tab("resolution"); game.refresh(); pump(0.1)
+check(game.avail.isHidden() != game.avail_gap.isHidden(), "either the size row or its gap is shown, never both")
+check(game.avail.isHidden() or "works on" not in game.avail.title.text(),
+      "a size that simply works isn't repeated under the tiles (the ready card says it)")
+check(len(game.size_hint.text()) < 90 and game.size_hint.toolTip(),
+      "the size intro is one short line, details in the tooltip")
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

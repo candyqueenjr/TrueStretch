@@ -3,7 +3,7 @@
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHeaderView, QLabel,
-                               QMessageBox, QScrollArea, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
+                               QMessageBox, QScrollArea, QSizePolicy, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
 
 from .. import APP_NAME, display, hotkeys
 from ..engine import StretchError
@@ -18,6 +18,16 @@ from .color_tab import ColorTab
 from .power_tab import PowerTab
 from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
+
+def account_state(target, ticked=True):
+    """The account list's "In VALORANT" column in plain words (the raw "1920 × 1080 · stretched" read like a
+    contradiction: Fill at the native size is what makes the stretch work)."""
+    if not target.path.exists():
+        return "Fresh file on next Play"
+    if target.stretched:
+        return "Ready — fills the screen"
+    return "Black bars — Play fixes it" if ticked else "Black bars (not ticked)"
+
 
 # What players actually run into, with the fix in plain words. Shown in the Troubleshooting window, which opens
 # from the Stretch tab and by itself after a Test stretch that didn't fill the screen. {toggle}/{more}/{less} are
@@ -145,7 +155,7 @@ class GamePage(Page):
     # ---- header & status ---------------------------------------------------
 
     def _build_header(self):
-        """One compact row: icon, name + live status, version/path, Rescan. The stretch sizes start right below."""
+        """One compact row: icon, name + live status, version/path, Check again. The stretch sizes start right below."""
         self.icon = QLabel()
         self.icon.setFixedSize(44, 44)
         self.title = label(self.game.name, "PageTitle")
@@ -153,8 +163,8 @@ class GamePage(Page):
         self.subtitle.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.subtitle.setWordWrap(True)
         self.status = Badge("", "info")
-        rescan = button("Rescan", "refresh", "Ghost", lambda: self.engine.refresh())
-        rescan.setToolTip("Look for the game, its settings files and your displays again")
+        rescan = button("Check again", "refresh", "Ghost", lambda: self.engine.refresh(),
+                        "Look for VALORANT, your accounts and your screens again")
         text = vbox(hbox(self.title, self.status, None, spacing=14), self.subtitle, spacing=0)
         row = hbox(self.icon, spacing=14)
         row.addLayout(text, 1)
@@ -236,15 +246,17 @@ class GamePage(Page):
 
     @staticmethod
     def _size_text():
-        return ("What your desktop switches to once a match has loaded — narrower means wider player models. Change "
-                f"it live in a match with {hotkeys.label('more')} (more) and {hotkeys.label('less')} (less).")
+        return (f"Narrower means wider player models. In a match: {hotkeys.label('more')} more, "
+                f"{hotkeys.label('less')} less.")
 
     def _build_resolution_tab(self):
         page, layout = tab_page()
         layout.addWidget(self._build_action_card())
         card = Card()
         self.size_hint = label("", "Muted", wrap=True)          # names the live hotkeys: set in refresh
-        keys_link = button("Change hotkeys", "keyboard", "Link",
+        self.size_hint.setToolTip("Your desktop switches to this size once the map has loaded, and back to "
+                                  "normal in menus, agent select and loading screens.")
+        keys_link = button("Change hotkeys", "keyboard", "Ghost",
                            lambda: self.window.open_hotkeys() if hasattr(self.window, "open_hotkeys") else None,
                            "Pick other keys in Settings › Hotkeys (if another program already uses these)")
         card.add(hbox(label("Stretched resolution", "H2"), None, keys_link), self.size_hint)
@@ -268,8 +280,15 @@ class GamePage(Page):
         self.avail = CheckRow()
         foot = Reflow(breakpoint=640, spacing=8)
         foot.add(self.avail, 1)
+        # When the size simply works, the ready card above already says "1440 × 1080 @ 75 Hz on <screen>": the row
+        # is hidden then and this gap keeps the two buttons on the right.
+        self.avail_gap = QWidget()
+        self.avail_gap.setObjectName("Transparent")
+        self.avail_gap.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        foot.add(self.avail_gap, 1)
         foot.add(hbox(button("Black bars or no stretch?", "info", "Ghost", lambda: self.troubleshoot()),
-                      button("Re-check display", "refresh", "Ghost", self.engine.refresh), spacing=4))
+                      button("Check again", "refresh", "Ghost", self.engine.refresh,
+                             "Read your screens and their sizes again"), spacing=4))
         card.add(foot)
         layout.addWidget(card)
 
@@ -385,7 +404,7 @@ class GamePage(Page):
                        "accounts. Ticked accounts get stretched. Give them names so you know which is which.",
                        "Muted", wrap=True))
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Name", "Last played", "Stretch setting", "Locked"])
+        self.tree.setHeaderLabels(["Name", "Last played", "In VALORANT", "Locked"])
         self.tree.setRootIsDecorated(False)
         self.tree.setAlternatingRowColors(False)
         self.tree.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -473,7 +492,8 @@ class GamePage(Page):
             self.tree.clear()
             for t, name in zip(targets, names):
                 when = t.last_used.strftime("%d %b %Y, %H:%M") + ("  ·  last signed in" if t.last_signed_in else "")
-                item = QTreeWidgetItem([name, when, t.current, "Yes" if t.read_only else ""])
+                item = QTreeWidgetItem([name, when, account_state(t, t.key not in excluded), "Yes" if t.read_only else ""])
+                item.setToolTip(2, f"Settings file: {t.current}")
                 item.setData(0, Qt.UserRole, t.key)
                 item.setData(0, Qt.UserRole + 1, t.label)
                 item.setFlags(item.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsEditable)
@@ -723,6 +743,9 @@ class GamePage(Page):
         with quiet(self.custom_w, self.custom_h):
             self.custom_w.setValue(w)
             self.custom_h.setValue(h)
+        works = bool(mode) and not (native and w >= native.width)
+        self.avail.setVisible(not works)
+        self.avail_gap.setVisible(works)
         if native and w >= native.width:
             self.avail.set(f"{w} × {h} isn't narrower than your screen", False, "Nothing would stretch.")
         elif mode:

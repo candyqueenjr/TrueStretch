@@ -60,7 +60,7 @@ class MyPcPage(Page):
         self.gid = game_id
         self.add_header("My PC", "What needs your attention first, then everything TrueStretch found on this "
                         "PC.",
-                        hbox(button("Scan again", "refresh", "Ghost", lambda: self.engine.refresh()),
+                        hbox(button("Check again", "refresh", "Ghost", lambda: self.engine.refresh()),
                              button("Copy report", "copy", "Ghost", self._copy), spacing=8), eyebrow="// This PC")
 
         self.summary = Card(padding=20)
@@ -158,7 +158,7 @@ class MyPcPage(Page):
             clear_layout(self.screens.body)
             self.screens.body.addLayout(vbox(label("Your screens", "H2"), margins=(20, 16, 20, 12)))
             self.screens.body.addWidget(divider())
-            self.screens.body.addLayout(hbox(label("Couldn't read your screens just now — press Scan again.",
+            self.screens.body.addLayout(hbox(label("Couldn't read your screens just now — press Check again.",
                                                    "Muted", wrap=True), margins=(20, 14, 20, 14)))
 
         # health

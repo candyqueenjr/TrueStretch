@@ -315,6 +315,10 @@ class Segmented(QFrame):
         if key in self.buttons:
             self.buttons[key].setChecked(True)
 
+    def set_text(self, key, text):
+        if key in self.buttons and self.buttons[key].text() != text:
+            self.buttons[key].setText(text)
+
     def value(self):
         for key, b in self.buttons.items():
             if b.isChecked():

@@ -939,7 +939,7 @@ class Optimizer:
         if self.undo_broken:
             # Never overwrite lost originals with already-optimized values: refuse until the file is sorted out.
             raise OSError("TrueStretch's undo list was damaged (kept as optimizer-undo.broken.json), so nothing was "
-                          "changed. Press Scan again; if it keeps happening, send the report from the Technical "
+                          "changed. Press Check again; if it keeps happening, send the report from the Technical "
                           "report button.")
         results = []
         admin = [i for i in chosen if i._admin_cmds]

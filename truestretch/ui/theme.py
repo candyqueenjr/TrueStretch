@@ -15,13 +15,13 @@ DISPLAY = "Barlow Condensed"
 
 DARK = {
     "bg": "#0f1923", "sidebar": "#0a1219", "surface": "#13202c", "surface2": "#192836", "surface3": "#223444",
-    "border": "#223140", "border_strong": "#34495c", "text": "#ece8e1", "muted": "#97a3ad", "faint": "#7d8b97",
+    "border": "#223140", "border_strong": "#34495c", "text": "#ece8e1", "muted": "#97a3ad", "faint": "#8a97a3",
     "accent": "#ff4655", "accent_hover": "#ff5b69", "accent_text": "#ffffff",
     "success": "#3ee0b9", "warning": "#f3c552", "danger": "#ff8a5c", "info": "#7cc4ff", "dark": True,
 }
 LIGHT = {
     "bg": "#ece8e1", "sidebar": "#e3ded5", "surface": "#f6f3ee", "surface2": "#ebe6de", "surface3": "#ddd7cc",
-    "border": "#d3ccc0", "border_strong": "#b9b0a2", "text": "#0f1923", "muted": "#4a5561", "faint": "#68717a",
+    "border": "#d3ccc0", "border_strong": "#b9b0a2", "text": "#0f1923", "muted": "#4a5561", "faint": "#5a636c",
     "accent": "#e8303f", "accent_hover": "#ff4655", "accent_text": "#ffffff",
     "success": "#0b7a61", "warning": "#8a5800", "danger": "#b8401a", "info": "#1f6fb8", "dark": False,
 }

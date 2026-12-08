@@ -138,8 +138,8 @@ class OptimizePage(Page):
         self.bridge.undone.connect(self._on_undone)
 
         self.add_header("Optimize Max", "Fixes the Windows, driver and game settings that cost VALORANT FPS or add "
-                        "input delay. Nothing changes until you press Optimize — every change is checked afterwards "
-                        "and can be undone.", eyebrow="// Performance")
+                        "input delay. Nothing changes until you press Optimize, and every change can be undone.",
+                        eyebrow="// Performance")
 
         summary = Card(padding=22, spacing=16, accent=True)
         self.score = label("–", "Stat")
@@ -150,22 +150,16 @@ class OptimizePage(Page):
         self.score_bar.setFixedWidth(180)
         score_box = vbox(label("Optimization score", "Caption"),
                          hbox(self.score, label("/100", "Muted"), None, spacing=6), self.score_bar, spacing=2)
-        self.stat_labels = {}
-        stats = hbox(spacing=30)
-        for key, caption in (("improve", "To do"), ("in_game", "Set in game"), ("optional", "Optional"),
-                             ("done", "Already optimal")):
-            v = label("–", "Stat")
-            self.stat_labels[key] = v
-            stats.addLayout(vbox(None, v, label(caption, "Caption"), None, spacing=0))
-        self.btn_scan = button("Scan again", "refresh", "Ghost", self.scan)
+        # (The four counts that stood beside the score repeated the filter tabs below; the tabs carry them now.)
+        self.btn_scan = button("Check again", "refresh", "Ghost", self.scan,
+                               "Read every setting again")
         self.btn_changes = button("Your changes", "undo", "Ghost", self.show_changes,
                                   "Everything TrueStretch changed on this PC — undo one change or all of them")
         self.btn_apply = button("Optimize", None, "Primary", self.apply_selected)
         buttons = hbox(None, self.btn_scan, self.btn_changes, self.btn_apply, spacing=8)
-        # Wide: score · counts · … · buttons. Narrow (< 1000 px): score and counts stay side by side, only the
-        # buttons move under them - the card used to stack all four and grow past 300 px tall.
-        numbers = hbox(score_box, 26, stats, None, spacing=0)
-        top = Reflow(breakpoint=1000, spacing=18)
+        # Score · … · buttons on one row down to a 900 px window; below 700 px the buttons move under the score.
+        numbers = hbox(score_box, None, spacing=0)
+        top = Reflow(breakpoint=700, spacing=18)
         top.add(numbers, 1)
         top.add(buttons)
         self.progress = QProgressBar()
@@ -299,9 +293,9 @@ class OptimizePage(Page):
         self.rows = []
         p = palette()
         counts = {k: sum(1 for i in items if i.state == k) for k in ("improve", "optional", "done", "in_game")}
-        for k, v in counts.items():
-            self.stat_labels[k].setText(str(v) if items else "–")
-        self.stat_labels["improve"].setStyleSheet(f"color:{p['warning'] if counts['improve'] else p['success']};")
+        counts["todo"], counts["all"] = counts["improve"] + counts["in_game"], len(items)   # = the rows each tab shows
+        for key, text in FILTERS:
+            self.filter_seg.set_text(key, f"{text}  {counts[key]}" if items else text)
         score = self.opt.score() if items else 0
         self.score.setText(str(score) if items else "–")
         self.score_bar.setValue(score)

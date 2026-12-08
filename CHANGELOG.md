@@ -2,6 +2,21 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.2.1] — 2026-12-08
+
+Monday design pass: less repeated information, one name per action, plain account words, readable faint text.
+
+### Changed
+- **Stretch tab.** The "X works on <screen>" row under the size tiles is hidden when the size simply works (the ready card already says it); an expanding gap keeps the buttons on the right. It still shows a size that isn't narrower than the screen, or one that's created on Play. The size intro is one line (`_size_text`); the "when it switches" detail moved to its tooltip. "Change hotkeys" uses the Ghost button style like its neighbours.
+- **Optimize Max score card.** The four counts beside the score are gone; `Segmented.set_text` puts them on the filter tabs. Each count equals the rows that tab shows (To do = to improve + set in game). The card's Reflow breakpoint went 1000 → 700 px, so the buttons stay beside the score at 900 px (card 232 → 170 px tall).
+- **One name.** Rescan / Scan again / Re-check display → **Check again** (VALORANT header, Stretch tab, My PC, Optimize, optimizer message).
+- **Accounts list.** Column "Stretch setting" → "In VALORANT", with `account_state()` words: Ready — fills the screen / Black bars — Play fixes it / Black bars (not ticked) / Fresh file on next Play. The raw values are in the tooltip.
+- **Contrast.** Faint text `#7d8b97` → `#8a97a3` (dark) and `#68717a` → `#5a636c` (light): at least 4.5:1 on surfaces and cards (was 4.0–4.3:1 on cards).
+- Website and README screenshots regenerated.
+
+### Tests
+- `test_ui`: every re-read button is called Check again; account words for all four states; size row and gap never both visible; a working size isn't repeated; one-line intro with tooltip; filter tabs carry counts matching their rows; score card ≤ 200 px with buttons beside the score at 900 px.
+
 ## [3.2.0] — 2026-12-06
 
 Sunday polish: clearer Game Color, Aim and Optimize texts, a hotkeys link where the keys are used, and a new black bars guide.

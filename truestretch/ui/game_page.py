@@ -52,6 +52,9 @@ PROBLEMS = [
      "Keep the same height as your screen (1080 on a 1080p screen) — every stretch size here does.", None),
     ("My screen went black after switching",
      "Wait — it switches back by itself after the countdown. You can also press Restore normal.", None),
+    ("VALORANT shows an error code (VAN or VAL)",
+     "Type it into Performance › My PC › Got an error code? — you get Riot's meaning in plain words and what to try. "
+     "The same card shows whether VALORANT closed properly lately.", None),
     ("The hotkeys don't do anything",
      "Another program (often a recording or overlay app) may hold them. TrueStretch already skips keys that are "
      "taken when it starts; to pick others, open Settings → Hotkeys. Automatic stretching in matches keeps working "

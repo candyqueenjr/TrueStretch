@@ -1,10 +1,10 @@
 """My PC: hardware, screens and a plain-language health check with one-click fixes."""
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QGuiApplication
-from PySide6.QtWidgets import QGridLayout, QLabel, QListWidget, QListWidgetItem, QWidget
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication
+from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QWidget
 
-from .. import APP_NAME, VERSION, display, displayconfig, health
+from .. import APP_NAME, VERSION, display, displayconfig, doctor, health
 from ..paths import DATA_DIR, LOG_DIR, log
 from ..system import open_path
 from . import icons
@@ -94,6 +94,7 @@ class MyPcPage(Page):
 
         self.screens = Card(padding=0, spacing=0)
         self.content.addWidget(self.screens)
+        self._build_doctor()
         self.tech = Card()
         self.content.addWidget(self.tech)
         activity = Card()
@@ -105,6 +106,110 @@ class MyPcPage(Page):
         self.content.addWidget(activity)
         self.finish()
         self.refresh()
+
+    # ---- crashes & error codes (read-only) ----------------------------------
+
+    def _build_doctor(self):
+        """VALORANT crashes & error codes: how the last game sessions ended, crash reports, and Riot's meaning for an
+        error code the player types. Reads VALORANT's own files only."""
+        card = Card(spacing=10)
+        card.add(label("VALORANT crashes & error codes", "H2"),
+                 label("Did VALORANT close properly lately, and what does an error code mean? TrueStretch only reads "
+                       "the game's own logs and crash reports.", "Muted", wrap=True))
+        self.doc_icon = QLabel()
+        self.doc_icon.setFixedWidth(24)
+        self.doc_icon.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        self.doc_title = label("", "H3", wrap=True)
+        self.doc_detail = label("", "Muted", wrap=True)
+        self.doc_folder = button("Open crash folder", "folder", "Ghost", self._open_crashes)
+        status = hbox(self.doc_icon, spacing=14)
+        status.addLayout(vbox(self.doc_title, self.doc_detail, spacing=3), 1)
+        status.addWidget(self.doc_folder, 0, Qt.AlignVCenter)
+        card.add(status, divider())
+        self.code_input = QLineEdit()
+        self.code_input.setPlaceholderText("Error code, e.g. VAN 9003 or 29")
+        self.code_input.setMaximumWidth(280)
+        self.code_input.returnPressed.connect(self._explain)
+        self.code_input.textChanged.connect(lambda t: None if t.strip() else self._show_answer(None))
+        card.add(hbox(label("Got an error code?", "H3"), None, self.code_input,
+                      button("Explain", "info", None, self._explain), spacing=8))
+        self.code_title = label("", "H3", wrap=True)
+        self.code_fix = label("", "Muted", wrap=True)
+        self.code_link = button("Riot's guide", "external", "Link", self._open_guide)
+        self.code_box = QWidget()
+        self.code_box.setObjectName("Transparent")
+        self.code_box.setLayout(vbox(self.code_title, self.code_fix, hbox(self.code_link, None), spacing=4))
+        self.code_box.hide()
+        card.add(self.code_box)
+        self._answer = None
+        self.content.addWidget(card)
+
+    def _explain(self):
+        answer = doctor.explain(self.code_input.text())
+        if answer is None:
+            self.code_title.setText("Type the code VALORANT showed, for example VAN 9003, VAL 29 or just 29.")
+            self.code_fix.setText("")
+            self.code_link.hide()
+            self.code_box.show()
+            self._answer = None
+            return
+        self._show_answer(answer)
+
+    def _show_answer(self, answer):
+        self._answer = answer
+        if answer is None:
+            self.code_box.hide()
+            return
+        self.code_title.setText(f"{answer.code}: {answer.meaning}")
+        self.code_fix.setText(answer.fix)
+        self.code_link.show()
+        self.code_box.show()
+
+    def _open_guide(self):
+        if self._answer:
+            QDesktopServices.openUrl(QUrl(self._answer.url))
+
+    def _crash_dir(self):
+        from ..games.valorant import LOG_DIR
+        return LOG_DIR, LOG_DIR.parent / "Crashes"
+
+    def _open_crashes(self):
+        open_path(self._crash_dir()[1])
+
+    def _refresh_doctor(self, p):
+        log_dir, _ = self._crash_dir()
+        rep = doctor.report(log_dir, running=bool(self.engine.running.get(self.gid)))
+        bad = rep.unexpected
+        when = (lambda d: d.strftime("%d %b, %H:%M") if d else "unknown time")
+        if not rep.sessions and not rep.crashes:
+            icon, color = "info", "info"
+            title = "No VALORANT sessions to look at yet"
+            detail = "Once you've played, this shows whether VALORANT closed properly."
+        elif bad or rep.crashes:
+            icon, color = "alert", "warning"
+            parts = []
+            if bad:
+                times = "once" if len(bad) == 1 else ("twice" if len(bad) == 2 else f"{len(bad)} times")
+                parts.append(f"closed unexpectedly {times} in your last "
+                             f"{len(rep.sessions)} sessions (latest {when(bad[0].ended)})")
+            if rep.crashes:
+                c = rep.crashes[0]
+                parts.append(f"left {len(rep.crashes)} crash report{'s' if len(rep.crashes) > 1 else ''} "
+                             f"(latest {when(c.when)}: {c.cause.lower()})")
+            title = "VALORANT " + " and ".join(parts)
+            advice = rep.crashes[0].advice if rep.crashes else ("Update your graphics driver, undo any overclock and "
+                                                                  "close overlay programs.")
+            detail = (advice + " A closed window, Task Manager or a power cut also counts as unexpected."
+                      if bad else advice)
+        else:
+            icon, color = "check-circle", "success"
+            n = len(rep.sessions)
+            title = f"Your last {n} VALORANT session{'s' if n > 1 else ''} closed normally"
+            detail = "No crash reports."
+        self.doc_icon.setPixmap(icons.pixmap(icon, p[color], 20))
+        self.doc_title.setText(title)
+        self.doc_detail.setText(detail)
+        self.doc_folder.setVisible(bool(rep.crashes))
 
     # ---- refresh ----------------------------------------------------------
 
@@ -160,6 +265,13 @@ class MyPcPage(Page):
             self.screens.body.addWidget(divider())
             self.screens.body.addLayout(hbox(label("Couldn't read your screens just now — press Check again.",
                                                    "Muted", wrap=True), margins=(20, 14, 20, 14)))
+
+        try:
+            self._refresh_doctor(p)
+        except Exception:
+            log.exception("Reading VALORANT's sessions failed")
+            self.doc_title.setText("Couldn't read VALORANT's logs just now")
+            self.doc_detail.setText("Press Check again.")
 
         # health
         clear_layout(self.health_box)

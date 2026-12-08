@@ -28,8 +28,10 @@ when you click them.
 - Settings, backups, logs and your match history are stored in `%APPDATA%\TrueStretch`. The program itself unpacks
   into `%LOCALAPPDATA%\TrueStretch\<version>`.
 - TrueStretch reads VALORANT's own settings files and log (`%LOCALAPPDATA%\VALORANT\Saved`) to set the resolution, to
-  know when a match has loaded, and to show your match statistics, ping and account settings side by side. Account
-  IDs found in the log are never stored or shown in reports. It never reads game memory and never sends any of it
+  know when a match has loaded, and to show your match statistics, ping and account settings side by side. *My PC*
+  also checks whether the game's logs closed normally and reads the date and cause of VALORANT's crash reports
+  (`Saved\Crashes`); the raw crash text is never shown, stored or sent. Account IDs found in the log are never stored
+  or shown in reports. It never reads game memory and never sends any of it
   anywhere.
 
 ## Support file

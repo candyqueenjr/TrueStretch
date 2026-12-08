@@ -2,6 +2,23 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.3.0] — 2026-12-08
+
+Tuesday feature (roadmap C6): Crash & error doctor in Performance › My PC. Read-only.
+
+### Added
+- **`truestretch/doctor.py`.**
+  - `explain(text)`: Riot's meaning and fix for a typed error code (`VAN 9003`, `van9001`, `VAL 29`, `29`, `-81`, `VAN: RESTRICTION: 3`). 76 codes and named errors, written from Riot's support pages: the VALORANT error-code list (bare numbers = VAL) and the Vanguard error-code articles (read 2026-12-08). An unknown code links to Riot's guide.
+  - `sessions(log_dir)`: whether each recent `ShooterGame*.log` ends with `Log file closed` (format checked on 6 real logs). The live log of a running game is skipped. Results are cached per size and modified time, and only the head and the last 600 bytes are read.
+  - `crashes(crash_dir)`: Unreal crash folders in `Saved\Crashes`, with the date and a short cause from `<ErrorMessage>` (graphics driver / video memory / memory / generic). The raw text never leaves the module.
+- **My PC › VALORANT crashes & error codes card.** A status line (closed normally / closed unexpectedly N times / crash reports, with advice and an Open crash folder button), plus the "Got an error code?" box with the answer and a Riot's guide link.
+- **Troubleshooting.** A new "VALORANT shows an error code" row points to the box.
+- **Docs.** PRIVACY (what's read from `Saved\Crashes`), README, website feature card + JSON-LD featureList, llms.txt.
+
+### Tests
+- New `tests/test_doctor.py` (29 checks: code parsing, fake logs in the real format, fake crash folders), in CI.
+- `test_ui`: the card shows a status, typing a code shows the answer, text without a code asks for one, clearing hides it.
+
 ## [3.2.1] — 2026-12-08
 
 Monday design pass: less repeated information, one name per action, plain account words, readable faint text.

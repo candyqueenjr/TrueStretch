@@ -156,6 +156,16 @@ screen_widgets = [w for w in screen_widgets if w is not None]
 check(len(screen_widgets) >= 2 and all(w.isVisible() for w in screen_widgets),
       f"the screen rows are visible right after opening the page ({len(screen_widgets)} widgets)")
 check(pc.screens.height() > 120, f"the screens card has its real height right away ({pc.screens.height()} px)")
+check(bool(pc.doc_title.text()) and pc.doc_icon.pixmap() is not None,
+      f"My PC › VALORANT crashes & error codes says how the last sessions ended ({pc.doc_title.text()[:60]})")
+pc.code_input.setText("van 9003"); pc._explain(); pump(0.05)
+check(pc.code_box.isVisible() and pc.code_title.text().startswith("VAN 9003: Secure Boot")
+      and pc.code_link.isVisible(), "typing an error code shows Riot's meaning, what to do and Riot's guide")
+pc.code_input.setText("hello"); pc._explain(); pump(0.05)
+check(pc.code_box.isVisible() and "for example" in pc.code_title.text() and not pc.code_link.isVisible(),
+      "text without a code asks for one")
+pc.code_input.clear(); pump(0.05)
+check(not pc.code_box.isVisible(), "clearing the box hides the answer")
 heights = [pc.health_box.itemAt(i).widget().height() for i in range(pc.health_box.count())]
 check(len(set(heights)) > 1 or heights[0] < 400, f"health cards aren't all stretched to one size ({heights})")
 real_monitors = displayconfig.monitors

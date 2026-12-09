@@ -15,7 +15,7 @@ from .. import APP_NAME, VERSION, display, hotkeys
 from ..engine import MonitorDriversOn, StretchError
 from ..paths import log, resource_path
 from ..readcache import reads
-from ..system import set_dark_title_bar
+from ..system import plain_error, set_dark_title_bar
 from . import icons, theme
 from .game_page import GamePage
 from .matches_page import MatchesPage
@@ -656,13 +656,13 @@ class MainWindow(QMainWindow):
                                 lambda: self.engine.set_monitor_drivers(False, hwnd), done)
             return
         except StretchError as exc:
-            self._error(str(exc))
+            self._error(plain_error(exc))
             return
         if launch:
             try:
                 self.engine.launch(gid)
             except StretchError as exc:
-                self._error(str(exc))
+                self._error(plain_error(exc))
 
     def test_stretch(self, gid):
         """Stretch the desktop for a few seconds so the player can SEE whether the screen fills edge to edge."""
@@ -673,7 +673,7 @@ class MainWindow(QMainWindow):
         try:
             result = self.engine.stretch_now(gid, "test")
         except StretchError as exc:
-            self._error(str(exc))
+            self._error(plain_error(exc))
             return
         dialog = ConfirmResolutionDialog(self if self.isVisible() else None, result.mode,
                                          self.engine.settings.app["confirm_seconds"], test=True)
@@ -700,7 +700,7 @@ class MainWindow(QMainWindow):
         try:
             self.engine.restore(gid)
         except StretchError as exc:
-            self._error(str(exc))
+            self._error(plain_error(exc))
 
     def is_busy(self):
         return bool(self._busy) or bool(self.pages["optimize"].busy)
@@ -739,7 +739,7 @@ class MainWindow(QMainWindow):
         try:
             undo = item.fix(self)
         except (StretchError, OSError, display.DisplayError) as exc:
-            self._error(str(exc))
+            self._error(plain_error(exc))
             return
         if callable(undo):
             app = self.engine.settings.app
@@ -751,7 +751,7 @@ class MainWindow(QMainWindow):
                         undo()
                         self.engine.notify("info", "Switched back.")
                     except (OSError, display.DisplayError) as exc:
-                        self._error(str(exc))
+                        self._error(plain_error(exc))
         self.engine.changed.emit()
 
     def startup(self):
@@ -895,7 +895,7 @@ class MainWindow(QMainWindow):
             else:
                 self.engine.step_stretch(gid, +1 if action == "more" else -1)
         except StretchError as exc:
-            self.engine.notify("error", str(exc))
+            self.engine.notify("error", plain_error(exc))
 
     def bring_to_front(self):
         self.show()

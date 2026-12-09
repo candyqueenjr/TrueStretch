@@ -3,6 +3,7 @@
 import ctypes
 import os
 import platform
+import re
 import subprocess
 import sys
 import winreg
@@ -85,6 +86,106 @@ def run_elevated(commands, hwnd=None, timeout=60, what="the administrator comman
         return code.value
     finally:
         kernel32.CloseHandle(info.hProcess)
+
+
+# Plain words for the exit codes Windows' own tools (reg.exe, pnputil) give back.
+ADMIN_CODE_WORDS = {1: "Windows refused the change", 2: "Windows couldn't find that setting",
+                    5: "Windows denied access to that setting", 87: "Windows didn't accept the value"}
+OK_CODES = (0, 3010)                    # 3010 = done, takes effect after a restart
+
+
+def code_words(code):
+    """A failed administrator command's exit code in words, for the result card."""
+    if code is None:
+        return "Windows didn't say whether it worked"
+    return ADMIN_CODE_WORDS.get(code, f"Windows reported error {code}")
+
+
+# Windows error numbers players actually meet, in words (instead of "[WinError 5] Access is denied: 'C:\\...'").
+WINERROR_WORDS = {
+    2: "A file TrueStretch needed wasn't there any more. Press Check again.",
+    3: "A folder TrueStretch needed wasn't there any more. Press Check again.",
+    5: "Windows denied access. Another program (or your antivirus) may be holding it, or it needs administrator "
+       "permission.",
+    32: "Another program is using that file right now. Close it (VALORANT, the Riot Client) and try again.",
+    33: "Another program is using that file right now. Close it (VALORANT, the Riot Client) and try again.",
+    112: "Your drive is full. Free some space and try again.",
+    1223: "Administrator permission was declined.",
+    1460: "Windows didn't answer in time. Try again in a moment.",
+}
+
+
+def plain_error(exc):
+    """An exception as one sentence a player can act on. TrueStretch's own errors (StretchError, the worded
+    OSErrors) already read like that and pass through; Windows' raw ones ([WinError N] ... 'C:\\path') don't."""
+    if isinstance(exc, TimeoutError) and not getattr(exc, "winerror", None):
+        return str(exc)
+    code = getattr(exc, "winerror", None)
+    if code in WINERROR_WORDS:
+        return WINERROR_WORDS[code]
+    if isinstance(exc, PermissionError) and getattr(exc, "errno", None) is not None:
+        return WINERROR_WORDS[5]
+    if isinstance(exc, FileNotFoundError):
+        return WINERROR_WORDS[2]
+    text = str(exc).strip()
+    raw = re.match(r"^\[(?:WinError|Errno) (-?\d+)\]\s*(.*)$", text)
+    if raw:                                         # an unlisted Windows error: its own words, without the path
+        words = raw.group(2).split(": '")[0].split(': "')[0].rstrip(". ")
+        return f"Windows said: {words or 'error ' + raw.group(1)}."
+    return text or "Windows reported an error (the details are in the log)."
+
+
+def batch_with_codes(commands, out_file):
+    """The cmd lines for run_elevated with, after each command, a line that appends "index:exit code:" to out_file.
+    cmd.exe on its own only returns the LAST command's code, so one failed change in a batch could pass as done.
+    `call echo %^errorlevel%` expands the code when that line runs, not when the whole line is read."""
+    lines = []
+    for i, command in enumerate(commands):
+        lines += [command, f'call echo {i}:%^errorlevel%:>>"{out_file}"']
+    return lines
+
+
+def read_codes(out_file, count):
+    """[exit code or None] per command from batch_with_codes' file (None = never got there / unreadable)."""
+    codes = [None] * count
+    try:
+        text = Path(out_file).read_text(encoding="mbcs", errors="replace")
+    except OSError:
+        return codes
+    for line in text.splitlines():
+        parts = line.strip().split(":")
+        if len(parts) >= 2:
+            try:
+                i, code = int(parts[0]), int(parts[1])
+            except ValueError:
+                continue
+            if 0 <= i < count:
+                codes[i] = code
+    return codes
+
+
+def run_elevated_each(commands, hwnd=None, timeout=60, what="the administrator command", runner=None):
+    """Like run_elevated (one UAC prompt for all), but returns one exit code per command (None = unknown).
+    Raises like run_elevated. runner: run_elevated (tests pass a fake)."""
+    import shutil
+    import tempfile
+    runner = runner or run_elevated
+    folder = Path(tempfile.mkdtemp(prefix="ts-admin-"))       # fresh, random name: nothing else writes there
+    out_file = folder / "codes.txt"
+    if any(ch in str(out_file) for ch in '%"!^&'):            # a path cmd would mangle: no per-command codes
+        try:
+            last = runner(list(commands), hwnd, timeout, what)
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        return [None] * (len(commands) - 1) + [last] if commands else []
+    try:
+        last = runner(batch_with_codes(commands, out_file), hwnd, timeout, what)
+        codes = read_codes(out_file, len(commands))
+        if commands and all(c is None for c in codes):    # no file (a fake runner, a write that failed)
+            codes[-1] = last
+        return codes
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def running_processes():

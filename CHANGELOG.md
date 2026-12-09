@@ -2,6 +2,28 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.3.1] — 2026-12-09
+
+Wednesday safety pass (roadmap Audit 2 F2, F4, F7, F13, F14, F15) plus plain-language errors.
+
+### Fixed
+- **Administrator batches report one exit code per command (F4).** `system.run_elevated_each` still uses one UAC prompt, but after each command it appends `index:exit code:` to a file in a fresh `mkdtemp` folder (`call echo %^errorlevel%` expands when that line runs). Checked against the real cmd.exe. Before, `cmd /c "a & b"` only gave back the last command's code. `Optimizer.apply` now judges each admin item by its own commands, so a failed earlier change no longer counts as done or stays in "Your changes". `Optimizer.undo` keeps only the entries whose commands failed. If the code file can't be read, the runner's own exit code is used, as before.
+- **Admin timeout keeps the undo entry (F15).** A `TimeoutError` (the elevated command may still finish) is excluded from the phantom-entry cleanup, and the result says to press Check again.
+- **Game Color keyed by the monitor (F2).** `Screen.monitor` holds the DisplayConfig monitor device path, and color.json stores it. `put_back()` finds the screen by that path first. It refuses when the old DISPLAYn now belongs to another monitor, and falls back to the only screen left when the stored one is gone. An original for another screen is never overwritten: it moves to a `waiting` list in color.json, which is retried on every restore.
+- **Windows shutdown / sign-out (F7).** `QGuiApplication.commitDataRequest` → `Engine.session_ending()` turns Game Color and Play Mode off. Their ticks then pause for 60 s, so a cancelled shutdown simply resumes.
+- **Match-report worker (F14).** It no longer calls `notify()` from its thread. A queued `_from_worker` signal adds the message to `engine.history` on the UI thread.
+- **Optimize Max undo of VALORANT graphics rows is byte-identical again.** When a settings file had no `[ScalabilityGroups]` section (VALORANT's default `WindowsClient` file after a fresh start), applying added it, and undo removed the values but left an empty header. This run's `test_optimizer` caught it on a real file. The snapshot now records that the section was missing and how the file ended (`IniFile.trailing`), and undo calls `IniFile.drop_section_if_empty`. Undo also runs newest-first, so the change that added the section goes back last.
+- **Install watcher back-off (F13).** A `quick_installed` round slower than 0.5 s doubles the interval (15 → 120 s max). A fast round resets it.
+
+### Changed
+- **Plain-language errors.** `system.plain_error()` turns raw Windows errors (`[WinError 5] … 'C:\path'`) into one sentence with no file path: access denied, file in use, missing file, disk full, prompt declined. `system.code_words()` does the same for admin exit codes. It's used in Optimize Max results and undo history, Undo everything, the error boxes and the hotkey errors. TrueStretch's own worded errors pass through unchanged.
+
+### Tests
+- `test_gamecolor`: re-plugged monitors (the original goes to the same monitor; the old DISPLAYn on another monitor is left alone; the only screen left gets it back) and the waiting list (kept, then restored once the monitor returns).
+- `test_optimizer_undo`: per-command results for apply and undo, a cmd.exe stand-in, a real cmd.exe run recording 5 / 3010 / 0 / -2, timeout keeps the entry, plain errors.
+- `test_safety`: added-then-undone sections give the same bytes for four file endings (CRLF, blank line at the end, no final newline, empty file); a section still in use is kept.
+- `test_ui`: worker messages land on the UI thread; shutdown puts colour/power back and pauses the ticks; the install check backs off and resets.
+
 ## [3.3.0] — 2026-12-08
 
 Tuesday feature (roadmap C6): Crash & error doctor in Performance › My PC. Read-only.

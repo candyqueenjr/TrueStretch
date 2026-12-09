@@ -17,6 +17,8 @@ from .system import running_processes
 POLL_MS = 500
 SLEEP_GAP_S = 30           # a poll gap this long means the PC slept (the timer fires every POLL_MS when awake)
 INSTALL_CHECK_S = 15          # how often a missing game is looked for again (cheap check, see Game.quick_installed)
+INSTALL_CHECK_MAX_S = 120     # ... at most this rarely when the check keeps being slow
+INSTALL_SLOW_S = 0.5          # a check slower than this backs off
 VENDOR_NAMES = {"nvidia": "NVIDIA", "amd": "AMD", "intel": "Intel"}
 
 
@@ -61,6 +63,7 @@ class Engine(QObject):
     game_state = Signal(str, bool)      # game id, running
     history_changed = Signal()          # a finished match was added to the match history
     ping_changed = Signal()             # new ping measurements were added to the ping history
+    _from_worker = Signal(str, str)     # (level, text) from a background thread -> notify() on the UI thread
 
     def __init__(self, settings):
         super().__init__()
@@ -71,6 +74,8 @@ class Engine(QObject):
         self.info = {}
         self.running = {}
         self.history = []
+        self._ending_until = 0.0            # Windows shutting down: colour/power stay put back until then
+        self._from_worker.connect(self.notify)   # queued: the activity list is only ever changed on the UI thread
         self._launch_started = {}
         self.watchers = {g.id: g.match_watcher() for g in GAMES if hasattr(g, "match_watcher")}
         self.paused = False                 # hotkey can pause auto-stretch for the rest of a match
@@ -928,7 +933,7 @@ class Engine(QObject):
         """A game that wasn't on this PC is looked for again every few seconds, so installing VALORANT while
         TrueStretch is open needs no Rescan. Returns the games that turned up."""
         now = time.monotonic()
-        if not force and now - self._install_check < INSTALL_CHECK_S:
+        if not force and now - self._install_check < getattr(self, "_install_every", INSTALL_CHECK_S):
             return []
         self._install_check = now
         missing = [gid for gid, game in self.games.items()
@@ -945,6 +950,13 @@ class Engine(QObject):
                     launchers.append(gid)
             except Exception:
                 log.exception("Install check failed for %s", gid)
+        # It runs on the UI thread. A slow check (a sleeping hard drive spinning up for the folder test) would freeze
+        # the window every 15 s, so a slow round doubles the wait (up to 2 minutes); a fast one goes back to 15 s.
+        took = time.monotonic() - now
+        every = getattr(self, "_install_every", INSTALL_CHECK_S)
+        self._install_every = (min(INSTALL_CHECK_MAX_S, every * 2) if took > INSTALL_SLOW_S else INSTALL_CHECK_S)
+        if took > INSTALL_SLOW_S:
+            log.info("Install check took %.1f s: next one in %d s", took, self._install_every)
         if not found and not launchers:
             return []
         self.refresh(quiet=True)
@@ -1014,7 +1026,7 @@ class Engine(QObject):
 
     def _tick_color(self):
         gid = self.COLOR_GAME
-        if gid not in self.games:
+        if gid not in self.games or time.monotonic() < self._ending_until:
             return
         enabled, percent = self.color_settings(gid)
         now = time.monotonic()
@@ -1053,6 +1065,8 @@ class Engine(QObject):
         """Every two seconds: follow the charger (the pages show it, the game page warns before Play), raise or
         put back the power mode, and say the few battery things worth saying while the game runs."""
         now = time.monotonic()
+        if now < self._ending_until:                # Windows is shutting down: leave the power mode put back
+            return
         if not force and now - self._power_tick < self.POWER_TICK_S:
             return
         self._power_tick = now
@@ -1197,7 +1211,8 @@ class Engine(QObject):
                 if new:
                     self.history_changed.emit()
                     if self.settings.app.get("match_reports", True):
-                        self.notify("info", history.report_text(new[-1]))
+                        # Not self.notify(): that edits self.history, which the UI reads at the same moment.
+                        self._from_worker.emit("info", history.report_text(new[-1]))
             except Exception:
                 log.exception("Match report failed")
             try:
@@ -1279,6 +1294,25 @@ class Engine(QObject):
 
     def needs_recovery(self):
         return self.state.stretched and not any(self.running.values())
+
+    ENDING_PAUSE_S = 60
+
+    def session_ending(self):
+        """Windows is shutting down / signing out (WM_QUERYENDSESSION -> Qt's commitDataRequest). Windows may end the
+        process without aboutToQuit ever running, so put the colour boost and the power mode back now. The timer keeps
+        running: if the shutdown is cancelled, the next poll simply turns them on again while VALORANT is in front."""
+        log.info("Windows is shutting down or signing out: putting Game Color and Play Mode back")
+        self._ending_until = time.monotonic() + self.ENDING_PAUSE_S   # still running after that = shutdown cancelled
+        try:
+            self.color.preview_until = 0.0
+            self.color.off()
+        except Exception:
+            log.exception("Game Color off at shutdown failed")
+        try:
+            if self.playmode.active:
+                self.playmode.tick(False)
+        except Exception:
+            log.exception("Play Mode off at shutdown failed")
 
     def shutdown(self):
         self.timer.stop()

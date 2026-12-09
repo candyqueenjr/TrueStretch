@@ -27,6 +27,9 @@ when you click them.
 
 - Settings, backups, logs and your match history are stored in `%APPDATA%\TrueStretch`. The program itself unpacks
   into `%LOCALAPPDATA%\TrueStretch\<version>`.
+- While Game Color is on, `color.json` there remembers the screen's previous colour level and which monitor it belongs
+  to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the
+  colour is back.
 - TrueStretch reads VALORANT's own settings files and log (`%LOCALAPPDATA%\VALORANT\Saved`) to set the resolution, to
   know when a match has loaded, and to show your match statistics, ping and account settings side by side. *My PC*
   also checks whether the game's logs closed normally and reads the date and cause of VALORANT's crash reports

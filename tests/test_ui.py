@@ -523,6 +523,15 @@ engine._install_check = 0.0
 check(engine._watch_installs(force=True) == [] and len(calls) == 1, "a missing game is looked for (cheap check)")
 calls.clear()
 check(engine._watch_installs() == [] and not calls, "…but not again before the interval is up")
+val.quick_installed = lambda: (calls.append(1), time.sleep(0.6), installed_now[0])[2]   # a sleeping drive
+engine._watch_installs(force=True)
+_slow_every = engine._install_every
+engine._watch_installs(force=True)
+check(_slow_every == 30 and engine._install_every == 60, "a slow install check backs off (15 -> 30 -> 60 s)")
+val.quick_installed = lambda: (calls.append(1), installed_now[0])[1]
+engine._watch_installs(force=True)
+check(engine._install_every == 15, "a fast one goes back to every 15 s")
+calls.clear()
 installed_now[0] = True
 seen.clear()
 check(engine._watch_installs(force=True) == ["valorant"], "an install is noticed without pressing Rescan")
@@ -1148,6 +1157,57 @@ check(game.avail.isHidden() or "works on" not in game.avail.title.text(),
       "a size that simply works isn't repeated under the tiles (the ready card says it)")
 check(len(game.size_hint.text()) < 90 and game.size_hint.toolTip(),
       "the size intro is one short line, details in the tooltip")
+
+
+# ---- 3.3.1 safety: worker messages reach the activity list on the UI thread; Windows shutdown ------------------
+import threading as _th                                      # noqa: E402
+_n = len(engine.history)
+_wt = _th.Thread(target=lambda: engine._from_worker.emit("info", "worker says hi"))
+_wt.start(); _wt.join()
+check(len(engine.history) == _n, "a background thread's message is not added from that thread")
+pump(0.1)
+check(engine.history and engine.history[-1][2] == "worker says hi",
+      "it is added on the UI thread a moment later (match report, Audit 2 F14)")
+
+
+class _FakeColor:
+    preview_until = 5.0
+    applied = None
+
+    def __init__(self):
+        self.calls = []
+
+    def off(self):
+        self.calls.append("off")
+
+    def tick(self, *a, **k):
+        self.calls.append("tick")
+
+
+class _FakePM:
+    active = True
+
+    def __init__(self):
+        self.calls = []
+
+    def tick(self, running, *a, **k):
+        self.calls.append(running)
+
+
+_real_color, _real_pm = engine.color, engine.playmode
+engine.color, engine.playmode = _FakeColor(), _FakePM()
+try:
+    engine.session_ending()
+    check(engine.color.calls == ["off"] and engine.color.preview_until == 0.0 and engine.playmode.calls == [False],
+          "Windows shutting down puts Game Color and Play Mode back (Audit 2 F7)")
+    engine._tick_color()
+    engine._tick_power(force=True)
+    check(engine.color.calls == ["off"] and engine.playmode.calls == [False],
+          "and the next polls don't turn them on again while Windows shuts down")
+    check(engine._ending_until > 0, "the app keeps running (a shutdown can be cancelled)")
+finally:
+    engine.color, engine.playmode = _real_color, _real_pm
+    engine._ending_until = 0.0
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

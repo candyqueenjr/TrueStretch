@@ -3,7 +3,7 @@
 > Free, open-source (GPL-3.0) Windows 10/11 app that sets up true stretched resolution for VALORANT in one click — no black bars — on NVIDIA, AMD and Intel, plus Optimize Max for FPS and input delay. Made by candyqueenjr. Not affiliated with Riot Games.
 
 ## Facts
-- Latest version: 3.3.0 (2026-12-08). First release: November 2026. One 24 MB TrueStretch.exe, no install, updates itself (SHA-256 checked).
+- Latest version: 3.3.1 (2026-12-09). First release: November 2026. One 24 MB TrueStretch.exe, no install, updates itself (SHA-256 checked).
 - Method: adds the custom resolution (e.g. 1440 × 1080 on a 1920 × 1080 screen) to the graphics driver, sets GPU scaling to full screen, sets VALORANT to Windowed fullscreen + Fill, and switches the desktop to the stretched size only after the match map has loaded (native in menus and agent select).
 - Stretch levels on a 1080p screen: 1568 × 1080 (1.23× wider), 1440 × 1080 (classic 4:3, 1.33×), 1280 × 1080 (1.5×), 1080 × 1080 (1.78×). On 1440p: 2088, 1920, 1704 and 1440 × 1440.
 - Also: Optimize Max (Windows, driver and VALORANT settings that affect FPS and input delay; each change verified and undoable), match history from VALORANT's own statistics, ping to every VALORANT server, Game Color (digital vibrance only while VALORANT is in front), aim check across accounts, crash check and VAN / VAL error-code explainer (Riot's meanings, read-only).

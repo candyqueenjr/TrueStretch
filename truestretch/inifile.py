@@ -94,6 +94,28 @@ class IniFile:
                 if not (start < i < end and line.partition("=")[1] and line.partition("=")[0].strip().lower() in drop)]
         self.text = self.newline.join(kept) + self.newline
 
+    def has_section(self, section):
+        return self._bounds(self.text.splitlines(), section)[0] is not None
+
+    def trailing(self):
+        """The whitespace the file ends with ("\r\n", "\r\n\r\n", "" ...), so a section added at the end can be taken
+        away again byte for byte."""
+        return self.text[len(self.text.rstrip()):]
+
+    def drop_section_if_empty(self, section, tail=None):
+        """Remove [section] when it holds nothing but blank lines (Undo of a section TrueStretch added). When it was
+        the last section, the file ends again exactly with `tail` (see trailing()). Returns True when removed."""
+        lines = self.text.splitlines()
+        start, end = self._bounds(lines, section)
+        if start is None or any(line.strip() for line in lines[start + 1:end]):
+            return False
+        if end == len(lines) and tail is not None:
+            self.text = self.newline.join(lines[:start]).rstrip() + tail
+        else:
+            kept = lines[:start] + lines[end:]
+            self.text = self.newline.join(kept) + (self.newline if kept else "")
+        return True
+
     def save(self):
         """Atomic and crash-safe: a unique temp file next to the original, flushed to disk, then swapped in. A lock
         keeps two writers (the engine and an Optimize Max worker thread) from interleaving. A file whose bytes

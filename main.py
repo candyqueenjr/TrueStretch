@@ -106,6 +106,7 @@ def main():
     engine = Engine(settings)
     window = MainWindow(engine)
     app.aboutToQuit.connect(engine.shutdown)
+    app.commitDataRequest.connect(lambda _manager: engine.session_ending())   # Windows shutdown / sign-out
     from truestretch import watchdog
     watchdog.start_for(os.getpid())          # puts the normal resolution back even if TrueStretch is killed
     from truestretch import VERSION, updater

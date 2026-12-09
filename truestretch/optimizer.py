@@ -16,7 +16,8 @@ from pathlib import Path
 from . import display, pcinfo
 from .inifile import IniFile, set_read_only
 from .paths import DATA_DIR, atomic_write_text, log
-from .system import flag_value, flags_with, reg_delete, reg_get, reg_set, run_elevated, running_processes
+from .system import (OK_CODES, code_words, flag_value, plain_error, flags_with, reg_delete, reg_get, reg_set, run_elevated,
+                     run_elevated_each, running_processes)
 
 UNDO_FILE = DATA_DIR / "optimizer-undo.json"
 GAME_EXE = "VALORANT-Win64-Shipping.exe"
@@ -123,6 +124,9 @@ def _reg_put_back(root, key, data):
 
 
 ROOTS = {"HKCU": HKCU, "HKLM": HKLM}
+
+
+SECTION_ADDED = ""        # key in a VALORANT ini snapshot: the section didn't exist (value: how the file ended)
 
 
 def fallback_backup(item, snapshot):
@@ -677,7 +681,14 @@ def _valorant_items(engine):
     def snap(section, keys):
         def snapshot():          # every account file AND the copies HP OMEN AI keeps, so Undo restores all of them
             files = [t.path for t in targets] + [c for t in targets for c in game.optimizer_copies(t)]
-            return {str(f): {k: IniFile(f).get(section, keys).get(k) for k in keys} for f in files}
+            out = {}
+            for f in files:
+                ini = IniFile(f)
+                out[str(f)] = {k: ini.get(section, keys).get(k) for k in keys}
+                if not ini.has_section(section):
+                    # The section will be added: remember how the file ended so Undo can take it away byte for byte.
+                    out[str(f)][SECTION_ADDED] = ini.trailing()
+            return out
         return snapshot
 
     def restore(section):
@@ -687,12 +698,16 @@ def _valorant_items(engine):
                 if p.exists():
                     set_read_only(p, False)
                     ini = IniFile(p)
+                    values = dict(values)
+                    added = values.pop(SECTION_ADDED, None)     # str: the section didn't exist before this change
                     present = {k: v for k, v in values.items() if v is not None}
                     missing = [k for k, v in values.items() if v is None]
                     if present:
                         ini.set(section, present)
                     if missing:                      # the key didn't exist before: remove it again
                         ini.remove(section, missing)
+                    if added is not None:            # and the section it went into: removed once it's empty
+                        ini.drop_section_if_empty(section, added)
                     ini.save()
         return _restore
 
@@ -955,32 +970,44 @@ class Optimizer:
                 results.append((item, True, ""))
             except Exception as exc:
                 log.exception("Applying %s failed", item.id)
-                results.append((item, False, str(exc)))
+                results.append((item, False, plain_error(exc)))
         fresh_admin = {}                    # admin items with no undo entry before this run: id -> value before
+        still_running = set()               # admin items whose commands timed out (may still finish)
         if admin:
             for item in admin:
                 if item.id not in undo:
                     fresh_admin[item.id] = item.current
                     undo[item.id] = self._entry(item, item._snapshot() if item._snapshot else None, admin=True)
             try:
-                code = run_elevated([c for i in admin for c in i._admin_cmds], hwnd)
-                done = code in (0, 3010)            # 3010 = done, restart needed (the same rule as undo)
-                if done:
-                    for item in admin:
-                        if item.restart or code == 3010:
-                            undo[item.id]["restart"] = True
-                self._save_undo(undo)
+                # One UAC prompt for every admin item, but one exit code PER COMMAND: before 3.3.1 only the last
+                # command's code counted, so a failed change earlier in the batch was reported (and kept) as done.
+                codes = run_elevated_each([c for i in admin for c in i._admin_cmds], hwnd, runner=run_elevated)
+                pos = 0
                 for item in admin:
-                    results.append((item, done, "" if done else f"exit code {code}"))
+                    own = codes[pos:pos + len(item._admin_cmds)]
+                    pos += len(item._admin_cmds)
+                    bad = [c for c in own if c is not None and c not in OK_CODES]
+                    done = not bad
+                    if done and (item.restart or 3010 in own):
+                        undo[item.id]["restart"] = True
+                    results.append((item, done, "" if done else code_words(bad[0])))
+                self._save_undo(undo)
+            except TimeoutError as exc:
+                # The elevated commands may still finish: keep their undo entries (never drop a possible original).
+                for item in admin:
+                    still_running.add(item.id)
+                    results.append((item, False, f"{exc} Press Check again in a minute to see whether it worked."))
+                self._save_undo(undo)
             except (PermissionError, OSError) as exc:
                 for item in admin:
-                    results.append((item, False, str(exc)))
+                    results.append((item, False, plain_error(exc)))
         verified = self._verify(results)
         # An administrator change that failed (UAC declined later, a command's error) and left the value as it was
         # is not a change: before 2.9.0 its entry stayed in the undo file, so "Your changes" listed it, the restart
         # reminder named it and Undo ran its commands. Keep the entry only when the value did move (half done).
         phantom = [after.id for after, ok, _ in verified
-                   if not ok and after.id in fresh_admin and after.current == fresh_admin[after.id]]
+                   if not ok and after.id in fresh_admin and after.id not in still_running
+                   and after.current == fresh_admin[after.id]]
         if phantom:
             current = self._undo_data()
             for iid in phantom:
@@ -1042,11 +1069,13 @@ class Optimizer:
 
     def undo(self, ids=None, hwnd=None):
         data = self._undo_data()
-        ids = list(data) if ids is None else [i for i in ids if i in data]
+        # Newest first: the change that came first (e.g. the one that added a VALORANT ini section) goes back last,
+        # after everything that was built on top of it.
+        ids = list(reversed(data)) if ids is None else [i for i in reversed(data) if i in set(ids)]
         current = {i.id: i for i in (self.items or self.scan())}
         done = []
         failed = []
-        admin_cmds = []
+        admin_cmds = []                     # (item id, cmd line)
         for iid in ids:
             entry = data[iid]
             item = current.get(iid)
@@ -1057,10 +1086,10 @@ class Optimizer:
                     continue
                 if entry.get("admin"):
                     if item and item._admin_undo:
-                        admin_cmds.extend(item._admin_undo(entry.get("data")))
+                        admin_cmds.extend((iid, c) for c in item._admin_undo(entry.get("data")))
                         done.append(iid)
                     elif entry.get("undo_cmds"):            # the scan no longer lists it: commands kept at apply
-                        admin_cmds.extend(entry["undo_cmds"])
+                        admin_cmds.extend((iid, c) for c in entry["undo_cmds"])
                         done.append(iid)
                     else:
                         failed.append(title)
@@ -1077,19 +1106,26 @@ class Optimizer:
                     failed.append(title)     # not on this PC right now (program uninstalled, game not found ...)
             except Exception as exc:
                 log.exception("Undo %s failed", iid)
-                self._record(f"✖ Undo {title} failed: {exc}")
+                self._record(f"✖ Undo {title} failed: {plain_error(exc)}")
                 failed.append(title)
         self.last_undo_failed = tuple(failed)
         if admin_cmds:
             try:
-                code = run_elevated(admin_cmds, hwnd)
-                if code not in (0, 3010):           # 3010 = done, restart needed
-                    raise OSError(f"Windows reported error {code}")
+                codes = run_elevated_each([c for _, c in admin_cmds], hwnd, runner=run_elevated)
+                bad = {}                            # item id -> first failing code: only those stay in the file
+                for (iid, _), code in zip(admin_cmds, codes):
+                    if code is not None and code not in OK_CODES and iid not in bad:
+                        bad[iid] = code
+                for iid in bad:
+                    title = data.get(iid, {}).get("title", iid)
+                    self._record(f"✖ Undo {title} failed: {code_words(bad[iid])}")
+                    self.last_undo_failed += (title,)
+                done = [d for d in done if d not in bad]
                 for iid in ids:
                     if iid in done and data.get(iid, {}).get("admin"):
                         self._record(f"↩ {data[iid].get('title', iid)} put back (restart to finish)")
             except (PermissionError, OSError) as exc:
-                self._record(f"✖ Undoing the administrator changes failed: {exc}")
+                self._record(f"✖ Undoing the administrator changes failed: {plain_error(exc)}")
                 self.last_undo_failed += tuple(data[d].get("title", d) for d in done if data.get(d, {}).get("admin"))
                 done = [d for d in done if not data.get(d, {}).get("admin")]
         for iid in done:

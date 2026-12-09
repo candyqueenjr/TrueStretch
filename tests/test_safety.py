@@ -309,5 +309,29 @@ v = GAMES[0]
 check([(p.width, p.height) for p in v.presets_for(2560, 1440)][1] == (1920, 1440),
       "a 1440p screen gets 1920 × 1440 as Classic 4:3 (not the 1080p sizes)")
 
+# ---- 3.3.1: Undo takes away an ini section that Optimize Max added (it used to leave an empty header) ----------
+_sec_dir = Path(tempfile.mkdtemp(prefix="ts-sec-"))
+for _name, _raw in (("crlf", b"[A]\r\nx=1\r\n"), ("blank-end", b"[A]\r\nx=1\r\n\r\n"), ("no-newline", b"[A]\nx=1"),
+                    ("empty", b"")):
+    _f = _sec_dir / f"{_name}.ini"
+    _f.write_bytes(_raw)
+    _ini = IniFile(_f)
+    _tail, _had = _ini.trailing(), _ini.has_section("ScalabilityGroups")
+    _ini.set("ScalabilityGroups", {"sg.ShadowQuality": "0"})
+    _ini.save()
+    _ini = IniFile(_f)
+    _ini.set("ScalabilityGroups", {"sg.EffectsQuality": "0"})      # a second change into the same section
+    _ini.save()
+    _ini = IniFile(_f)                                               # undo newest first
+    _ini.remove("ScalabilityGroups", ["sg.EffectsQuality"])
+    check(not _ini.drop_section_if_empty("ScalabilityGroups", _tail), f"{_name}: a section still in use is kept")
+    _ini.remove("ScalabilityGroups", ["sg.ShadowQuality"])
+    check(not _had and _ini.drop_section_if_empty("ScalabilityGroups", _tail), f"{_name}: the empty section goes")
+    _ini.save()
+    check(_f.read_bytes() == _raw, f"{_name}: the file is byte-identical after undo ({_f.read_bytes()!r})")
+_f = _sec_dir / "had-empty.ini"
+_f.write_bytes(b"[A]\r\nx=1\r\n\r\n[ScalabilityGroups]\r\n")
+check(IniFile(_f).has_section("ScalabilityGroups"), "an empty section that was already there is seen (and kept)")
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

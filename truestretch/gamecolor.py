@@ -26,6 +26,10 @@ class ColorError(OSError):
     pass
 
 
+class ScreenGone(ColorError):
+    """The screen a level was stored for isn't connected under that name any more (re-plugged, other port)."""
+
+
 @dataclass
 class Screen:
     backend: str          # "nvidia" | "amd"
@@ -35,6 +39,7 @@ class Screen:
     default: int          # the driver's normal value (NVIDIA 50 %, AMD saturation 100)
     minimum: int
     maximum: int
+    monitor: str = ""     # the monitor's own Windows path (stays the same when DISPLAYn numbers change)
 
     @property
     def vendor(self):
@@ -119,7 +124,7 @@ class NvidiaColor:
             if self._get(handle, 0, ctypes.byref(info)) != NVAPI_OK:
                 continue
             out.append(Screen("nvidia", device, device, info.currentLevel, info.defaultLevel, info.minLevel,
-                              info.maxLevel))
+                              info.maxLevel, monitor_path(device)))
         return out
 
     def set_level(self, key, level):
@@ -129,7 +134,7 @@ class NvidiaColor:
                 if rc != NVAPI_OK:
                     raise ColorError(f"NVIDIA refused digital vibrance {level} % (error {rc})")
                 return
-        raise ColorError(f"{key} isn't connected to the NVIDIA graphics any more")
+        raise ScreenGone(f"{key} isn't connected to the NVIDIA graphics any more")
 
 
 # ---- AMD (ADL) -----------------------------------------------------------------------------------------------
@@ -159,7 +164,8 @@ class AmdColor:
                 log.info("AMD saturation unavailable on %s: %s", d.device, exc)
                 continue
             if hi > lo:
-                out.append(Screen("amd", f"{d.adapter}:{d.display}", d.device, cur, default, lo, hi))
+                out.append(Screen("amd", f"{d.adapter}:{d.display}", d.device, cur, default, lo, hi,
+                                  monitor_path(d.device)))
         return out
 
     def set_level(self, key, level):
@@ -168,6 +174,51 @@ class AmdColor:
 
 
 BACKENDS = (NvidiaColor, AmdColor)
+
+
+def monitor_path(device):
+    """The monitor's Windows device path for a DISPLAYn device name, or "" when Windows won't say. The DISPLAYn number and
+    AMD's adapter index can change after a re-plug or a driver update; this path belongs to the monitor itself."""
+    try:
+        from .displayconfig import monitor_for
+        m = monitor_for(device)
+        return (m.device_path or "") if m else ""
+    except Exception:                                # never let a display read stop the colour from going back
+        return ""
+
+
+def same_screen(saved, screen):
+    """Is a color.json entry about this Screen? The monitor path decides when both have one, else the driver key."""
+    if saved.get("backend") != screen.backend:
+        return False
+    if saved.get("monitor") and screen.monitor:
+        return saved["monitor"].lower() == screen.monitor.lower()
+    return str(saved.get("key", "")).lower() == screen.key.lower()
+
+
+def put_back(data, make=None):
+    """Set the stored "previous" level on the screen it belongs to. The screen is found by its monitor path first
+    (the old DISPLAYn name / AMD index may now be another monitor), then by the stored key; if that key is gone and
+    the graphics have only one screen left, that screen gets it. Raises ColorError / ScreenGone when unsure."""
+    api = (make or backend)(data["backend"])
+    level, key = int(data["previous"]), data["key"]
+    screens = None
+    if data.get("monitor") and hasattr(api, "screens"):
+        screens = api.screens()
+        match = [s for s in screens if s.monitor and s.monitor.lower() == data["monitor"].lower()]
+        if match:
+            key = match[0].key
+        elif any(s.key.lower() == str(key).lower() and s.monitor for s in screens):
+            raise ScreenGone(f"{data.get('device', key)} is now another monitor")   # never colour the wrong one
+    try:
+        api.set_level(key, level)
+    except ScreenGone:
+        if screens is None and hasattr(api, "screens"):
+            screens = api.screens()
+        if not screens or len(screens) != 1:
+            raise
+        api.set_level(screens[0].key, level)
+        log.info("Game Color: %s is gone; the only screen left (%s) got its level back", key, screens[0].device)
 
 
 def backend(name):
@@ -262,22 +313,42 @@ def clear_saved():
         pass
 
 
+def _try_put_back(entry, make):
+    try:
+        put_back(entry, make)
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        log.warning("Couldn't put the colour back on %s: %s", entry.get("device"), exc)
+        return False
+    log.info("Game Color: %s back to %s", entry.get("device"), entry.get("previous"))
+    return True
+
+
+def retry_waiting(waiting, make=backend):
+    """Originals of screens that weren't connected when their colour had to go back. Returns those still waiting."""
+    return [w for w in waiting or [] if isinstance(w, dict) and w.get("backend") and not _try_put_back(w, make)]
+
+
 def restore_saved(only_owner=None, make=backend):
     """Put back the level stored in color.json. only_owner: only when that process applied it (the guard).
-    Returns True when something was restored. The file is removed only once the restore worked."""
+    Returns True when something was restored. An entry stays in the file until its restore worked; originals of
+    screens that aren't connected right now stay in its "waiting" list (never overwritten, never dropped)."""
     data = read_saved()
-    if not data.get("backend"):
+    waiting = [w for w in data.get("waiting", []) if isinstance(w, dict)]
+    main = {k: v for k, v in data.items() if k != "waiting"} if data.get("backend") else None
+    if main and only_owner is not None and int(main.get("owner") or 0) != int(only_owner):
         return False
-    if only_owner is not None and int(data.get("owner") or 0) != int(only_owner):
-        return False
-    try:
-        make(data["backend"]).set_level(data["key"], int(data["previous"]))
-    except (OSError, KeyError, ValueError) as exc:
-        log.warning("Couldn't put the colour back on %s: %s", data.get("device"), exc)
-        return False
-    clear_saved()
-    log.info("Game Color: %s back to %s", data.get("device"), data.get("previous"))
-    return True
+    restored = False
+    if main and _try_put_back(main, make):
+        main, restored = None, True
+    still = retry_waiting(waiting, make)
+    restored = restored or len(still) < len(waiting)
+    if main:
+        write_saved(dict(main, waiting=still) if still else main)
+    elif still:
+        write_saved({"waiting": still})
+    else:
+        clear_saved()
+    return restored
 
 
 class GameColor:
@@ -289,6 +360,7 @@ class GameColor:
         self.applied = None           # dict like color.json while the boost is on
         self.failed = None            # (device, reason) after an error: don't retry every half second
         self.preview_until = 0.0
+        self.waiting = []             # originals of other screens still to go back (kept in color.json too)
 
     def recover(self):
         """At start: a boost left behind by a crash or power cut goes back to the stored level."""
@@ -309,7 +381,7 @@ class GameColor:
                 if target != self.applied["target"]:
                     self._make(self.applied["backend"]).set_level(self.applied["key"], target)
                     self.applied.update(target=target, percent=percent)
-                    write_saved(self.applied)
+                    self._save()
             else:
                 self.off()
                 self.on(percent, device)
@@ -328,6 +400,14 @@ class GameColor:
         a = self.applied
         return int(round(a["default"] + (a["maximum"] - a["default"]) * max(0, min(100, int(percent))) / 100))
 
+    def _save(self):
+        if self.applied:
+            write_saved(dict(self.applied, waiting=self.waiting) if self.waiting else self.applied)
+        elif self.waiting:
+            write_saved({"waiting": self.waiting})
+        else:
+            clear_saved()
+
     def on(self, percent, device):
         api, screen, reason = self._find(device)
         if not screen:
@@ -335,12 +415,19 @@ class GameColor:
         target = screen.target(percent)
         previous = screen.level
         saved = read_saved()                        # a restore that failed earlier: the true original is there
-        if saved.get("backend") == screen.backend and saved.get("key") == screen.key and "previous" in saved:
-            previous = int(saved["previous"])
+        waiting = [w for w in saved.get("waiting", []) if isinstance(w, dict)]
+        if saved.get("backend") and "previous" in saved:
+            waiting.append({k: v for k, v in saved.items() if k != "waiting"})
+        for w in list(waiting):
+            if "previous" in w and same_screen(w, screen):
+                previous = int(w["previous"])
+                waiting.remove(w)
+        self.waiting = retry_waiting(waiting, self._make)    # other screens: back now if they can, else kept
         self.applied = {"backend": screen.backend, "key": screen.key, "device": screen.device,
+                        "monitor": screen.monitor,
                         "previous": previous, "default": screen.default, "maximum": screen.maximum,
                         "target": target, "percent": percent, "owner": os.getpid()}
-        write_saved(self.applied)                   # the way back is on disk before anything changes
+        self._save()                                # the way back is on disk before anything changes
         api.set_level(screen.key, target)
         log.info("Game Color on: %s %s %s -> %s", screen.device, screen.setting, screen.level, target)
 
@@ -349,8 +436,10 @@ class GameColor:
             return False
         a, self.applied = self.applied, None
         try:
-            self._make(a["backend"]).set_level(a["key"], a["previous"])
-            clear_saved()
+            put_back(a, self._make)
+            if self.waiting:
+                self.waiting = retry_waiting(self.waiting, self._make)
+            self._save()
             log.info("Game Color off: %s back to %s", a["device"], a["previous"])
         except OSError as exc:
             log.warning("Couldn't put the colour back on %s: %s (kept in color.json for the next try)",

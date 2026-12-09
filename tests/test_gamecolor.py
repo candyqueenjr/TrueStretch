@@ -165,6 +165,86 @@ check(gc2.tick(True, 50, DEV, GAME) == "Intel screen" and drv2.sets == [],
       "an unsupported screen says why and changes nothing")
 gamecolor.clear_saved()
 
+# ---- re-plugged screens (Audit 2 F2): the original goes back to the right monitor ----------
+class MultiDriver:
+    """Several NVIDIA-like screens: device name -> [monitor path, level]. Re-plugging = editing the dict."""
+
+    def __init__(self, wiring):
+        self.wiring = {d: list(v) for d, v in wiring.items()}
+
+    def screens(self):
+        return [Screen("nvidia", d, d, lvl, 50, 0, 100, mon) for d, (mon, lvl) in self.wiring.items()]
+
+    def find(self, device):
+        for sc in self.screens():
+            if sc.device.lower() == (device or "").lower():
+                return self, sc, None
+        return None, None, "not connected"
+
+    def make(self, name):
+        return self
+
+    def set_level(self, key, level):
+        for d in self.wiring:
+            if d.lower() == key.lower():
+                self.wiring[d][1] = level
+                return
+        raise gamecolor.ScreenGone(f"{key} gone")
+
+    def level_of(self, monitor):
+        return next((lvl for mon, lvl in self.wiring.values() if mon == monitor), None)
+
+
+D1, D2, D3 = r"\\.\DISPLAY1", r"\\.\DISPLAY2", r"\\.\DISPLAY3"
+gamecolor.clear_saved()
+md, front = MultiDriver({D1: ["MON-A", 60], D2: ["MON-B", 40]}), Front()
+gc = GameColor(find=md.find, make=md.make, front=front)
+front.exe = "valorant-win64-shipping.exe"
+gc.tick(True, 100, D1, GAME)
+check(md.level_of("MON-A") == 100 and gc.applied["monitor"] == "MON-A", "the monitor's own path is stored")
+md.wiring = {D1: ["MON-B", 40], D2: ["MON-A", 100]}         # unplugged and plugged back the other way round
+check(gc.off() and md.level_of("MON-A") == 60 and md.level_of("MON-B") == 40,
+      "after a re-plug the original goes back to the same monitor, not to whatever is DISPLAY1 now")
+check(not gamecolor.COLOR_FILE.exists(), "and color.json is removed")
+
+gamecolor.write_saved({"backend": "nvidia", "key": D1, "device": D1, "previous": 55, "default": 50,
+                       "maximum": 100, "target": 100, "percent": 100, "owner": 1})
+md = MultiDriver({D3: ["", 100]})
+check(gamecolor.restore_saved(make=md.make) and md.wiring[D3][1] == 55,
+      "a stored screen that's gone, with one screen left: that screen gets its level back")
+
+gamecolor.write_saved({"backend": "nvidia", "key": D1, "device": D1, "monitor": "MON-A", "previous": 55,
+                       "default": 50, "maximum": 100, "target": 100, "percent": 100, "owner": 1})
+md = MultiDriver({D1: ["MON-C", 70]})
+check(not gamecolor.restore_saved(make=md.make) and md.wiring[D1][1] == 70 and gamecolor.COLOR_FILE.exists(),
+      "the old DISPLAY1 is now another monitor: it is left alone and the original is kept")
+
+md = MultiDriver({D1: ["MON-C", 70], D2: ["MON-B", 40]})   # MON-A still unplugged; play on MON-B
+gc = GameColor(find=md.find, make=md.make, front=front)
+gc.tick(True, 100, D2, GAME)
+saved = gamecolor.read_saved()
+check(md.level_of("MON-B") == 100 and saved.get("monitor") == "MON-B"
+      and [w.get("monitor") for w in saved.get("waiting", [])] == ["MON-A"],
+      "another screen's waiting original is never overwritten (kept in the waiting list)")
+gc.off()
+saved = gamecolor.read_saved()
+check(md.level_of("MON-B") == 40 and "backend" not in saved and len(saved.get("waiting", [])) == 1,
+      "turning off restores this screen and still keeps the other one waiting")
+md.wiring[D3] = ["MON-A", 100]                              # MON-A is back
+check(gamecolor.restore_saved(make=md.make) and md.level_of("MON-A") == 55
+      and not gamecolor.COLOR_FILE.exists(), "once that monitor is back its original goes back and the file is gone")
+
+gamecolor.write_saved({"backend": "nvidia", "key": D1, "device": D1, "monitor": "MON-A", "previous": 45,
+                       "default": 50, "maximum": 100, "target": 100, "percent": 100, "owner": 1})
+md = MultiDriver({D2: ["MON-A", 100]})
+gc = GameColor(find=md.find, make=md.make, front=front)
+gc.tick(True, 50, D2, GAME)
+check(gc.applied["previous"] == 45 and not gc.waiting,
+      "turning on a re-plugged monitor keeps its true original from the file")
+gc.off()
+check(md.level_of("MON-A") == 45, "and puts that back")
+gamecolor.clear_saved()
+
 # ---- the real window-in-front reader ---------------------------------------------
 fg = gamecolor.foreground_exe()
 check(fg is None or (isinstance(fg, str) and fg.endswith(".exe")), f"foreground window read ({fg})")

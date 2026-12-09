@@ -156,7 +156,7 @@ o.scan = lambda *a: o.items
 real = opt_mod.run_elevated
 for code, kept in ((1, True), (0, False), (3010, False)):
     o._save_undo({"svc": {"admin": True, "title": "Service", "undo_cmds": ["x"], "data": None}})
-    opt_mod.run_elevated = lambda cmds, hwnd, code=code: code
+    opt_mod.run_elevated = lambda cmds, hwnd, *a, code=code, **k: code
     done = o.undo(None)
     check((o.changed_ids() == {"svc"}) == kept and (done == []) == kept,
           f"exit code {code}: originals {'kept' if kept else 'cleared'}")

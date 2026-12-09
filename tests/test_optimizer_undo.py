@@ -114,6 +114,11 @@ check(o.last_undo_failed == ("Old change",) and "old" in o.changed_ids(),
 o._save_undo({})
 
 # Admin changes: the undo commands are stored when the change is made.
+def real_cmds(cmds):
+    """The player's commands without the per-command exit-code lines run_elevated_each adds (3.3.1)."""
+    return [c for c in cmds if not c.startswith("call echo ")]
+
+
 ran = []
 opt.run_elevated = lambda cmds, hwnd=None, *a, **k: ran.append(list(cmds)) or 0
 admin_item = Item("t_admin", "Network", "Admin test", "", "A", "B", IMPROVE, "Stable ping", 2, admin=True,
@@ -124,7 +129,7 @@ o.items = [admin_item]
 o.scan = lambda progress=None: o.items
 o.apply(["t_admin"])
 e2 = o._undo_data().get("t_admin", {})
-check(ran and ran[0] == ["cmd-apply"], "admin change runs its command elevated")
+check(ran and real_cmds(ran[0]) == ["cmd-apply"], "admin change runs its command elevated")
 check(e2.get("undo_cmds") == ["cmd-undo-8"] and e2.get("restart") is True,
       "admin entry keeps its undo commands and the restart flag")
 check(o.restart_pending() == ["Admin test"], "a restart-needing change is reminded until Windows restarts")
@@ -136,7 +141,7 @@ o.items = []
 o.scan = lambda progress=None: []
 ran.clear()
 o.undo()
-check(ran == [["cmd-undo-8"]], f"admin undo uses the stored commands when the item is gone ({ran})")
+check([real_cmds(r) for r in ran] == [["cmd-undo-8"]], f"admin undo uses the stored commands when the item is gone ({ran})")
 
 # A failed admin change that left the value alone is not listed as a change (2.9.0).
 opt.run_elevated = lambda cmds, hwnd=None, *a, **k: 1
@@ -168,6 +173,104 @@ check(res and res[0][1], "an admin change that ends with 'restart needed' (3010)
 check(o._undo_data().get("t_admin_3010", {}).get("restart") is True, "…and is remembered as waiting for a restart")
 o._save_undo({})
 opt.run_elevated = lambda cmds, hwnd=None, *a, **k: ran.append(list(cmds)) or 0
+
+# ---- One exit code per administrator command (3.3.1, Audit 2 F4) --------------------------------------------
+import re                                                         # noqa: E402
+import subprocess                                                 # noqa: E402
+from truestretch import system                                    # noqa: E402
+
+
+def fake_cmd(codes_by_cmd):
+    """A run_elevated stand-in that behaves like cmd.exe: runs each line, writes the per-command code lines."""
+    def run(cmds, hwnd=None, *a, **k):
+        last = 0
+        for line in cmds:
+            m = re.match(r'call echo (\d+):%\^errorlevel%:>>"(.+)"$', line)
+            if m:
+                with open(m.group(2), "a", encoding="ascii") as f:
+                    f.write(f"{m.group(1)}:{last}: \n")
+                last = 0
+            else:
+                last = codes_by_cmd.get(line, 0)
+        return last
+    return run
+
+
+check(system.code_words(5) == "Windows denied access to that setting" and system.code_words(1234).endswith("1234"),
+      "exit codes are said in words")
+opt.run_elevated = fake_cmd({"cmd-a": 5, "cmd-b": 0})
+item_a = Item("t_a", "Network", "First admin", "", "A", "B", IMPROVE, "Stable ping", 2, admin=True, restart=True,
+              _admin_cmds=["cmd-a"], _snapshot=lambda: 1, _admin_undo=lambda d: ["undo-a"])
+item_b = Item("t_b", "Network", "Second admin", "", "A", "B", IMPROVE, "Stable ping", 2, admin=True, restart=True,
+              _admin_cmds=["cmd-b"], _snapshot=lambda: 1, _admin_undo=lambda d: ["undo-b"])
+o._save_undo({})
+o.items = [item_a, item_b]
+o.scan = lambda progress=None: o.items           # restart items: the re-scan still says "A"
+res = {r[0].id: r for r in o.apply(["t_a", "t_b"])}
+check(not res["t_a"][1] and "denied access" in res["t_a"][2],
+      f"the FIRST command failing is reported for its own item, in words ({res['t_a'][2]!r})")
+check(res["t_b"][1], "the second item, whose command worked, is done")
+check(set(o._undo_data()) == {"t_b"}, "only the change that worked is in Your changes (no phantom first one)")
+o._save_undo({"t_a": {"admin": True, "title": "First admin", "undo_cmds": ["undo-a"], "data": 1},
+              "t_b": {"admin": True, "title": "Second admin", "undo_cmds": ["undo-b"], "data": 1}})
+o.items = []
+o.scan = lambda progress=None: []
+opt.run_elevated = fake_cmd({"undo-a": 0, "undo-b": 2})
+done = o.undo()
+check(done == ["t_a"] and set(o._undo_data()) == {"t_b"} and o.last_undo_failed == ("Second admin",),
+      "undo keeps only the change whose command failed (it used to keep or drop all of them)")
+o._save_undo({})
+
+
+def timeout_runner(cmds, hwnd=None, *a, **k):
+    raise TimeoutError("The administrator command is still running after 60 seconds.")
+
+
+opt.run_elevated = timeout_runner
+o.items = [item_a]
+o.scan = lambda progress=None: o.items
+res = o.apply(["t_a"])
+check(res and not res[0][1] and "Check again" in res[0][2], "a timed-out admin change says to check again")
+check("t_a" in o._undo_data(), "and keeps its undo entry (the command may still finish)")
+o._save_undo({})
+opt.run_elevated = lambda cmds, hwnd=None, *a, **k: ran.append(list(cmds)) or 0
+
+# Raw Windows errors reach the player in words (3.3.1).
+pe = system.plain_error
+check(pe(PermissionError(13, "Access is denied", "C:/Users/someone/f.ini", 5)).startswith("Windows denied access")
+      and "someone" not in pe(PermissionError(13, "Access is denied", "C:/Users/someone/f.ini", 5)),
+      "access denied in words, without the file path")
+check("Another program is using" in pe(OSError(22, "The process cannot access the file", "f", 32)),
+      "a file in use says to close the program")
+check(pe(OSError(22, "Something odd", "C:/x", 4321)) == "Windows said: Something odd.",
+      "an unlisted Windows error keeps its words but drops the path")
+check(pe(OSError("Couldn't start pnputil (error 2).")) == "Couldn't start pnputil (error 2).",
+      "TrueStretch's own worded errors pass through")
+check(pe(OSError()).endswith("in the log)."), "an empty error still says something")
+
+
+def denied():
+    raise PermissionError(13, "Access is denied", "C:/Users/someone/Documents/x.ini", 5)
+
+
+plain_item = Item("t_plain", "Windows", "Plain test", "", "A", "B", IMPROVE, "x", 1, _apply=denied,
+                  _snapshot=lambda: 1, _restore=lambda d: None)
+o._save_undo({})
+o.items = [plain_item]
+o.scan = lambda progress=None: o.items
+res = o.apply(["t_plain"])
+check(res and not res[0][1] and res[0][2].startswith("Windows denied access"),
+      f"a failed Optimize change says why in words ({res[0][2]!r})")
+o._save_undo({})
+
+# The real cmd.exe (not elevated): the code lines really record each command's own exit code.
+folder = Path(tempfile.mkdtemp(prefix="ts-codes-"))
+out = folder / "codes.txt"
+lines = system.batch_with_codes(["cmd /c exit 5", "cmd /c exit 3010", "cmd /c exit 0", "cmd /c exit -2"], out)
+subprocess.run('cmd.exe /c "' + " & ".join(lines) + '"', capture_output=True, timeout=30)
+got = system.read_codes(out, 4)
+check(got == [5, 3010, 0, -2], f"real cmd.exe records every command's own exit code ({got})")
+check(system.read_codes(folder / "missing.txt", 2) == [None, None], "no file -> unknown, never a guess")
 
 # Power-plan and power-mode fallbacks.
 writes = []

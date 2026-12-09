@@ -150,7 +150,8 @@ def run_step(step, hwnd=None):
         step.run(hwnd)
     except Exception as exc:            # StretchError, OSError, PermissionError (prompt declined), driver errors
         log.warning("Undo everything: %s failed: %s", step.key, exc)
-        return Result(step, False, str(exc))
+        from .system import plain_error
+        return Result(step, False, plain_error(exc))
     try:
         if step.left():
             note = ("Restart your PC to finish." if step.key == "monitors" else "Not all of it could be put back.")

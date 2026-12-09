@@ -419,7 +419,8 @@ class OptimizePage(Page):
         try:
             restart_windows()
         except OSError as exc:
-            self.window.toast.show_message("error", f"Windows didn't restart: {exc}")
+            from ..system import plain_error
+            self.window.toast.show_message("error", f"Windows didn't restart: {plain_error(exc)}")
 
     def _applicable_selected(self):
         return [i.id for i in self.opt.items if i.can_apply and i.id in self.selected]

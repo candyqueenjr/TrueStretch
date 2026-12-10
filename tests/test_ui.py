@@ -209,6 +209,10 @@ perf = win.pages["performance"]
 check(win._current == "performance" and perf.tabs.tabText(perf.tabs.currentIndex()) == "Servers",
       "Servers lives on the Performance page")
 servers = win.pages["servers"].servers
+for _ in range(80):                       # the board loads in a thread; big real logs take more than 0.3 s
+    if servers.board.isVisible():
+        break
+    pump(0.1)
 check(servers.isVisible() and servers.board.isVisible(), "the Servers page shows the ping board")
 demo = []
 base = {"aws-euc1-prod.eu-gp-frankfurt-1": 24, "aws-euw3-prod.eu-gp-paris-1": 31, "aws-ksa1-prod.eu-gp-riyadh-1": 98,
@@ -742,7 +746,7 @@ qu.release = qu.pending_exe = None
 settings.app["auto_update"] = False
 sp = win.pages["settings"].general
 sp.refresh(); pump(0.05)
-check(not sp.t_quiet.isEnabled(), "the quiet-update toggle is greyed out when update checks are off")
+check(sp.update_seg.value() == "off", "update checks off: Keep TrueStretch updated shows Off")
 check(not quits and not restarts, "no stray restarts")
 
 # ---- 2.7.0: the card lives on the Stretch tab, stretch figures, toggles, update notes, welcome ----------------
@@ -1048,7 +1052,8 @@ check(pt.state.text() == "Ready — turns on in game" and pt.source.text() == "P
 check("Balanced" in pt.mode_line.text() and "Best performance" in pt.mode_line.text(),
       "the tab says which mode it raises from and to")
 check(pt.toggle.isChecked() and pt.warn_toggle.isChecked() and pt.limit_value.text() == "Off"
-      and pt.warn_row.isVisible() and pt.limit_row.isVisible(), "both switches on by default; VALORANT's own limit shown")
+      and pt.warn_row.isVisible() and not pt.limit_row.isVisible(),
+      "both switches on by default; VALORANT's own battery limit hidden while it's off (3.4.0)")
 check(len(pt.rows) == 2 and pt.rows[0].pick is None and pt.rows[1].pick is not None
       and "fastest there" in pt.screens_summary.text(), "the screen wired to the card offers Play on this screen")
 _before_display = engine.gs("valorant").get("display", "primary")
@@ -1065,7 +1070,8 @@ pt.set_demo(_fp.state, _pm.screens([_panel, _ext_slow], _gpus, _ext_slow.device)
 game.refresh(); pump(0.1)
 check(pt.state.text() == "Plug in to play" and pt.state.property("badge") == "warning"
       and pt.source.text() == "On battery · 54% · about 1 h 20 min left", "on battery: the tab says plug in")
-check(pt.limit_value.text().startswith("On") and pt.needs_attention(), "VALORANT's battery cap is shown as on")
+check(pt.limit_value.text().startswith("On") and pt.limit_row.isVisible() and pt.needs_attention(),
+      "VALORANT's battery cap is shown when it's on")
 check(pt.rows[1].note.level == "warn" and "isn't connected to your graphics card" in pt.screens_summary.text(),
       "a screen through the built-in chip is a warning")
 check(game.tabs.tabIcon(1).isNull(), "on battery: no warning icon on the tab (the laptop section says it)")
@@ -1078,7 +1084,8 @@ check(not [c for c in engine.checks("valorant") if c.key == "battery"], "plugged
 pt.set_demo(_pm.Power(False), _pm.screens([_ext_slow], _gpus, _ext_slow.device, laptop=False), _BAL, None); pump(0.1)
 check(pt.source.text().startswith("Desktop PC") and not pt.warn_row.isVisible() and not pt.limit_row.isVisible(),
       "desktop PC: no battery rows")
-check("motherboard" in pt.rows[0].headline.text() and "Windows saves" in pt.intro.text(),
+check("motherboard" in pt.rows[0].headline.text() and "your PC" in pt.intro.text()
+      and "Windows saves" in pt.intro.toolTip(),
       "desktop PC with the monitor in the motherboard port is told so")
 pt.set_demo(_pm.Power(False), [], _BAL, None); pump(0.1)
 check(not pt.screens_card.isVisible(), "one graphics card: no screens card")
@@ -1208,6 +1215,47 @@ try:
 finally:
     engine.color, engine.playmode = _real_color, _real_pm
     engine._ending_until = 0.0
+
+# ---- 3.4.0: Thursday simplify - fewer rows, one sentence + tooltip ----------------------------------------------
+from truestretch.ui import pages as _pages                       # noqa: E402
+sp = win.pages["settings"].general
+win.navigate("settings"); pump(0.1)
+_app = engine.settings.app
+_saved_upd = (_app.get("auto_update", True), _app.get("quiet_update", True))
+for mode, want in (("ask", (True, False)), ("off", (False, False)), ("auto", (True, True))):
+    sp.update_seg.set_value(mode); sp._update_mode(mode); pump(0.02)
+    check((_app["auto_update"], _app["quiet_update"]) == want and sp.update_seg.value() == mode
+          and sp.update_hint.text() == _pages.UPDATE_HINTS[mode], f"Keep TrueStretch updated: {mode} sets both switches")
+for a, q, mode in ((True, True, "auto"), (True, False, "ask"), (False, True, "off"), (False, False, "off")):
+    check(_pages.update_mode({"auto_update": a, "quiet_update": q}) == mode, f"saved switches {a}/{q} read as {mode}")
+_app["auto_update"], _app["quiet_update"] = _saved_upd
+sp.refresh()
+_sw = _words(sp)
+check(not hasattr(sp, "t_minimized") and "Start minimized" not in _sw, "Settings: no Start minimized row")
+check(not hasattr(sp, "confirm_secs") and not hasattr(sp, "keep") and "Switch back after" not in _sw
+      and "backups to keep" not in _sw, "Settings: no Switch back after / backups-to-keep combos")
+check("Support file" not in [lb.text() for lb in sp.findChildren(QLabel)] and "Report a problem" in _sw,
+      "Settings: support file and the bug form share one row")
+check(len(sp.t_reports.row.findChildren(QLabel)[-1].text()) < 60 and sp.t_reports.row.toolTip(),
+      "Match report: one short sentence, details in the tooltip")
+check(sp.t_status.row.toolTip() and "region code" in sp.t_status.row.toolTip(), "Riot status: privacy detail kept in the tooltip")
+win.navigate("game:valorant"); game.show_tab("color"); pump(0.2)
+for name, tab in (("Color", game.color), ("Power", game.power), ("Aim", game.aim)):
+    check(not any(lb.text().startswith("Fair play") or "Does someone else" in lb.text()
+                  for lb in tab.findChildren(QLabel)), f"{name}: no footnote under the tab (3.4.0)")
+check("Fair play" in " ".join(lb.toolTip() for lb in game.color.findChildren(QLabel)), "Color: fair play moved into the intro tooltip")
+check("Fair play" in game.power.intro.toolTip(), "Power: fair play moved into the intro tooltip")
+check(not hasattr(game, "timeout_combo") and "Give up waiting" not in _words(game), "Launch: no Give up waiting row")
+check("identity" not in game.gpu_line.text().lower() and "scaling now" not in game.gpu_line.text(),
+      "Your graphics: plain words, no driver jargon")
+
+win.resize(1280, 800); win.navigate("game:valorant")
+_tails = {}
+for _name in ("resolution", "color", "launch"):
+    game.show_tab(_name); pump(0.3)
+    _open = game.tabs.currentWidget()
+    _tails[_name] = _open.height() - _open.sizeHint().height()
+check(all(t < 120 for t in _tails.values()), f"every VALORANT tab ends where its content ends, no empty scroll ({_tails})")
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

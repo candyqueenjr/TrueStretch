@@ -64,6 +64,10 @@ class ColorPreview(QWidget):
         painter.end()
 
 
+FAIR_PLAY = ("Fair play: this is the same screen setting NVIDIA Control Panel (Digital vibrance) and AMD Software "
+             "(Saturation) offer. Nothing reads or changes the game, its files or Vanguard.")
+
+
 class ColorTab(QWidget):
     def __init__(self, engine, gid, window):
         super().__init__()
@@ -74,9 +78,9 @@ class ColorTab(QWidget):
         self.setLayout(layout)
 
         self.state = Badge("", "info")
-        intro = label("Brighter, more saturated colours make enemy outlines and abilities easier to spot. Game "
-                      "Color turns them on only while VALORANT is the window in front — alt-tab and your desktop, "
-                      "videos and other apps look normal again at once.", "Muted", wrap=True)
+        intro = label("Brighter colours in VALORANT make enemy outlines easier to spot.", "Muted", wrap=True)
+        intro.setToolTip("Game Color turns them on only while VALORANT is the window in front — alt-tab and your "
+                         "desktop, videos and other apps look normal again at once.\n\n" + FAIR_PLAY)
         self.preview = ColorPreview()
         self.screen_line = label("", "Muted", wrap=True)
         head = hbox(label("Game Color", "H1"), self.state, None, spacing=12)
@@ -85,19 +89,17 @@ class ColorTab(QWidget):
         group = SettingsGroup("Settings")
         self.toggle = ToggleSwitch()
         self.toggle.toggled.connect(lambda on: self._changed(enabled=on))
-        group.add_row("Vivid colours in VALORANT", "Turns on when VALORANT is in front, off when it isn't, and "
-                      "always off when the game or TrueStretch closes.", self.toggle, "sparkle")
+        vivid = group.add_row("Vivid colours in VALORANT", "Only while VALORANT is in front.", self.toggle,
+                              "sparkle")
+        vivid.setToolTip("Turns on when VALORANT is in front, off when it isn't, and always off when the game or "
+                         "TrueStretch closes.")
         self.level = Segmented([(k, t) for k, t, _ in gamecolor.LEVELS], "medium")
         self.level.changed.connect(lambda k: self._changed(level=k))
         group.add_row("Strength", None, self.level, "sliders")
         self.try_btn = button("Preview 4 s", "play", None, self._preview,
                               "Shows the chosen strength on your desktop for 4 seconds")
-        group.add_row("Try it", "See the strength on your desktop for 4 seconds before you play.", self.try_btn,
-                      "monitor")
+        group.add_row("Try it", None, self.try_btn, "monitor")
         layout.addWidget(group)
-        layout.addWidget(label("Fair play: this is the same screen setting NVIDIA Control Panel (Digital vibrance) "
-                               "and AMD Software (Saturation) offer. Nothing reads or changes the game, its files "
-                               "or Vanguard.", "Faint", wrap=True))
 
     def _changed(self, enabled=None, level=None):
         self.engine.set_color(enabled=enabled, level=level, gid=self.gid)

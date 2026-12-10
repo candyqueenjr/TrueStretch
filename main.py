@@ -121,7 +121,7 @@ def main():
 
     server.newConnection.connect(on_second_launch)
 
-    minimized = "--minimized" in sys.argv or settings.app["start_minimized"]
+    minimized = "--minimized" in sys.argv     # start with Windows / quiet-update restarts (3.4.0: no setting)
     if not (minimized and QSystemTrayIcon.isSystemTrayAvailable()):
         window.show()
     from PySide6.QtCore import QTimer

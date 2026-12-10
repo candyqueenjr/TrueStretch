@@ -4,6 +4,7 @@
     SHOT_THEMES  dark                                dark, light or dark,light
     SHOT_PAGES   see ALL_PAGES                       pages, tabs and dialogs to capture
     SHOT_OUT     tests/out                           where the PNGs go
+    SHOT_SCROLL  0                                   0.5 / 1: scroll long pages to the middle / bottom
 
 Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
@@ -38,6 +39,7 @@ ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valor
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:2,welcome:3,welcome:4,"
              "update,troubleshoot,confirm,report")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
+SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
 settings = Settings({g.id: g.default_settings() for g in GAMES})
 settings.app["onboarded"] = True
 settings.app["auto_update"] = False
@@ -277,7 +279,14 @@ def shoot_page(page, w, h, prefix):
     win.resize(w, h)
     pump(0.4)
     win.toast.hide()
-    name = f"{prefix}{page.replace(':', '-')}-{w}x{h}.png"
+    if SCROLL:                                  # SHOT_SCROLL=0.5 / 1: the middle / bottom of long pages
+        from PySide6.QtWidgets import QScrollArea
+        for area in win.findChildren(QScrollArea):
+            if area.isVisible():
+                bar = area.verticalScrollBar()
+                bar.setValue(int(bar.maximum() * SCROLL))
+        pump(0.2)
+    name = f"{prefix}{page.replace(':', '-')}-{w}x{h}{'-s%d' % int(SCROLL * 100) if SCROLL else ''}.png"
     win.grab().save(str(OUT / name))
     print("saved", name)
 

@@ -13,7 +13,7 @@ request contains (your IP address, seen by the server).
    checksum is checked before it replaces the old one. By default this happens by itself while TrueStretch sits in
    the tray and no game is running; if the new version doesn't start, the previous one is put back.
    See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-   Turn it off in **Settings → Updates**.
+   Turn it off in **Settings › Keep TrueStretch updated › Off**.
 2. **Riot server status — Riot Games.** When you open **Performance → Servers**, TrueStretch reads Riot's public
    VALORANT status feed for your region (for example
    `https://valorant.secure.dyn.riotcdn.net/channels/public/x/status/eu.json`), at most every 10 minutes, to show
@@ -39,7 +39,7 @@ when you click them.
 
 ## Support file
 
-**Settings → Support file** creates a zip on *your* Desktop with TrueStretch's logs and settings, a summary of your
+**Settings › Report a problem › Support file** creates a zip on *your* Desktop with TrueStretch's logs and settings, a summary of your
 screens and graphics card, and only the display-related lines of VALORANT's log, with account IDs and web addresses
 removed. Nothing is uploaded: you decide whether to attach it to a bug report.
 

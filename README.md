@@ -54,7 +54,7 @@ Doing it by hand instead? Read the step-by-step
 | **Technical report** | Every value read and every change made, one click away in Optimize Max — copy it into a bug report. |
 | **Knows your PC** | *Performance › My PC* explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. It also tells you whether your PC is ready for Riot's TPM 2.0 + Secure Boot rule (VALORANT 13.11) and opens Riot's own guide if something is off — read-only, TrueStretch never changes security settings. **Crashes & error codes:** see whether VALORANT closed properly lately (and the cause of any crash report), or type an error code like *VAN 9003* or *VAL 29* to get Riot's meaning in plain words and what to try. |
 | **Safe by design** | Backups before every change. The stretched resolution is never saved into Windows, so a crash or power cut can't leave your PC stretched, and a guard process puts your normal resolution back even if TrueStretch is killed. Crash-safe writes for every file it changes. Never touches the game while it runs. |
-| **Updates itself** | Checks GitHub for new versions and verifies the download (SHA-256). While TrueStretch sits in the tray and VALORANT is closed, it installs the update by itself and restarts in the tray — or press *Update now*. Your settings stay. |
+| **Updates itself** | Checks GitHub for new versions and verifies the download (SHA-256). While TrueStretch sits in the tray and VALORANT is closed, it installs the update by itself and restarts in the tray. Prefer to choose? *Settings › Keep TrueStretch updated › Ask me*. Your settings stay. |
 
 ## Get started
 
@@ -158,7 +158,7 @@ interacts with Vanguard. Riot doesn't officially support true stretched resoluti
 <li>Make sure TrueStretch is running (tray icon) and you started VALORANT with <b>Play stretched</b>.</li>
 <li>The stretch only switches on <i>after</i> the map has loaded — menus and agent select stay normal on purpose.</li>
 <li>If VALORANT locked itself to the wrong size, TrueStretch tells you. Restart VALORANT with <b>Play stretched</b>.</li>
-<li>Still stuck? <b>Settings → Support file</b> creates a zip on your Desktop — attach it to a
+<li>Still stuck? <b>Settings › Report a problem › Support file</b> creates a zip on your Desktop — attach it to a
 <a href="https://github.com/candyqueenjr/TrueStretch/issues/new?template=bug_report.yml">bug report</a>.</li>
 </ol>
 </details>
@@ -244,7 +244,7 @@ GitHub and Riot's public server status for your region, both of which can be tur
 
 ## Support
 
-- [Report a bug](https://github.com/candyqueenjr/TrueStretch/issues/new?template=bug_report.yml) — attach the support file from *Settings → Support file*
+- [Report a bug](https://github.com/candyqueenjr/TrueStretch/issues/new?template=bug_report.yml) — attach the support file from *Settings › Report a problem › Support file*
 - [Suggest a feature](https://github.com/candyqueenjr/TrueStretch/issues/new?template=feature_request.yml)
 - [Discussions](https://github.com/candyqueenjr/TrueStretch/discussions) — questions, tips, setups
 

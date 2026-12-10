@@ -1,6 +1,6 @@
 """The per-game page: what you'll play at (stretch size) first, everything else in tabs below."""
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHeaderView, QLabel,
                                QMessageBox, QScrollArea, QSizePolicy, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
@@ -105,6 +105,38 @@ def tab_page():
     return w, layout
 
 
+class FitTabs(QTabWidget):
+    """A QTabWidget as tall as its OPEN tab. Qt's own sizes itself to the tallest tab, so the short Stretch and
+    Advanced tabs ended in a long empty scroll (Game setup holds three sections)."""
+
+    def _fit(self, hint):
+        w = self.currentWidget()
+        if w is None:
+            return hint
+        bar = self.tabBar().sizeHint().height() if self.tabBar().isVisible() else 0
+        return QSize(hint.width(), bar + w.sizeHint().height() + 4)
+
+    def sizeHint(self):
+        return self._fit(super().sizeHint())
+
+    def heightForWidth(self, width):
+        # Wrapped labels make the page lay out height-for-width, and Qt's version takes the tallest tab too.
+        w = self.currentWidget()
+        if w is None:
+            return super().heightForWidth(width)
+        bar = self.tabBar().sizeHint().height() if self.tabBar().isVisible() else 0
+        h = w.heightForWidth(width) if w.hasHeightForWidth() else -1
+        return bar + (h if h >= 0 else w.sizeHint().height()) + 4
+
+    def minimumSizeHint(self):
+        hint = super().minimumSizeHint()
+        w = self.currentWidget()
+        if w is None:
+            return hint
+        bar = self.tabBar().sizeHint().height() if self.tabBar().isVisible() else 0
+        return QSize(hint.width(), min(hint.height(), bar + w.minimumSizeHint().height() + 4))
+
+
 class GamePage(Page):
     def __init__(self, engine, window, game_id):
         super().__init__(engine, window)
@@ -113,7 +145,7 @@ class GamePage(Page):
         self._checks_open = False
         self._tree_key = None
         self._build_header()
-        self.tabs = QTabWidget()
+        self.tabs = FitTabs()
         from .theme import button_font
         self.tabs.tabBar().setFont(button_font(10.5, spacing=1.6))
         self.tabs.setDocumentMode(True)
@@ -139,10 +171,21 @@ class GamePage(Page):
         self.finish()
         self.refresh()
         self.tabs.currentChanged.connect(self._tab_switched)
+        self._fit_tab(self.tabs.currentIndex())
 
-    def _tab_switched(self, _index):
+    def _fit_tab(self, _index):
+        """Re-measure after a tab switch: FitTabs is as tall as the open tab (see there)."""
+        w = self.tabs
+        while w is not None and w is not self.viewport():  # each parent caches its size; refresh the chain
+            w.updateGeometry()
+            if w.layout() is not None:
+                w.layout().invalidate()
+            w = w.parentWidget()
+
+    def _tab_switched(self, index):
         """Each tab fills itself only while it's on screen, so opening one must refresh it (Accounts, Display and
         Launch used to show what they had at the last engine change until something else happened)."""
+        self._fit_tab(index)
         refresh = getattr(self.window, "_refresh_page", None)
         if refresh and self.isVisible():
             refresh(self)
@@ -570,12 +613,8 @@ class GamePage(Page):
         self.patch_combo.currentIndexChanged.connect(lambda _: self._set("patchline", self.patch_combo.currentData()))
         launch.add_row("Game version", "Which VALORANT the Riot Client starts (Live unless you test on the PBE).",
                        self.patch_combo, "gamepad")
-        self.timeout_combo = QComboBox()
-        self.timeout_combo.setMinimumWidth(200)
-        self.timeout_combo.currentIndexChanged.connect(
-            lambda _: self._set("launch_timeout_min", self.timeout_combo.currentData()))
-        launch.add_row("Give up waiting after", "If the game hasn't started by then (for example you closed the Riot "
-                       "Client), your normal resolution comes back.", self.timeout_combo, "pulse")
+        # 3.4.0: no "Give up waiting after" combo - 10 minutes (sleep doesn't count) is right for everyone; a value
+        # saved earlier still applies.
         layout.addWidget(launch)
 
         self.tweak_group = SettingsGroup("Windows tweaks", "Optional settings that help stretched res work "
@@ -799,16 +838,15 @@ class GamePage(Page):
             self.revert_app.setChecked(bool(gs.get("revert_on_app_exit")))
             self.auto_scaling_toggle.setChecked(bool(gs.get("auto_scaling", True)))
         mon = engine.monitor(self.gid)
-        line = f"{d.title} (Display {d.number}) runs on {d.gpu}" if d else "Unknown"
+        line = f"{d.title} runs on {d.gpu}" if d else "Unknown"
         if mon:
-            line += f"  ·  scaling now: {mon.scaling_name.lower()}"
+            line += "  ·  " + ("stretching now" if mon.stretches else "stretch is set when you play")
+            self.gpu_line.setToolTip(f"Display {d.number if d else '?'} · Windows scaling: {mon.scaling_name}")
         self.gpu_line.setText(line)
 
     def _refresh_launch_tab(self, info):
         gs = self.gs
         fill_combo(self.patch_combo, [(v, k) for k, v in self.game.patchlines.items()], gs.get("patchline", "live"))
-        fill_combo(self.timeout_combo, [(f"{m} minutes", m) for m in (5, 10, 15, 30)],
-                   gs.get("launch_timeout_min", 10))
         for tweak in self.game.tweaks(info):
             toggle = self.tweak_toggles.get(tweak.id)
             if toggle:

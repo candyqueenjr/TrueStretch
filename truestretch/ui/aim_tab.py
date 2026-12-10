@@ -141,9 +141,11 @@ class AimTab(QWidget):
         self.setLayout(layout)
 
         self.state = Badge("", "info")
-        intro = label("Your muscle memory only works when every account aims the same. TrueStretch reads the aim "
-                      "settings VALORANT keeps for each account on this PC and tells you which one is the odd one "
-                      "out.", "Muted", wrap=True)
+        intro = label("Every account on this PC should aim the same — the odd one out is shown here.", "Muted",
+                      wrap=True)
+        intro.setToolTip("Your muscle memory only works when every account aims the same. TrueStretch reads the aim "
+                         "settings VALORANT keeps for each account (read-only) and compares them. Fair play: nothing "
+                         "changes the game, its files or Vanguard.")
         self.findings = vbox(spacing=10)
         layout.addWidget(Card().add(hbox(label("Aim", "H1"), self.state, None, spacing=12), intro, self.findings))
 
@@ -258,9 +260,9 @@ class AimTab(QWidget):
             row = CheckRow()
             row.set(f.title, LEVELS[f.level], f.text, auto=f.level == "info")
             self.findings.addWidget(row)
-        if warnings:                            # a brother's or a friend's account is supposed to be different
-            self.findings.addWidget(label("Does someone else play on this PC too? Then their account is meant to "
-                                          "be different and there is nothing to fix.", "Faint", wrap=True))
+        # A brother's or a friend's account is supposed to be different: said once, in the badge's tooltip.
+        self.state.setToolTip("Does someone else play on this PC too? Then their account is meant to be different "
+                              "and there is nothing to fix." if warnings else "")
 
     def _fill_accounts(self, dpi):
         clear_layout(self.list)

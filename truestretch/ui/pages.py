@@ -130,6 +130,19 @@ class BackupsPage(Page):
 # Settings
 # ---------------------------------------------------------------------------
 
+UPDATE_CHOICES = [("auto", "Automatic"), ("ask", "Ask me"), ("off", "Off")]
+UPDATE_HINTS = {"auto": "Updates install by themselves while VALORANT is closed.",
+                "ask": "You're told about a new version and choose when to install it.",
+                "off": "TrueStretch doesn't look for new versions."}
+
+
+def update_mode(app):
+    """The two saved switches as one choice: auto / ask / off."""
+    if not app.get("auto_update", True):
+        return "off"
+    return "auto" if app.get("quiet_update", True) else "ask"
+
+
 class SettingsPage(Page):
     def __init__(self, engine, window):
         super().__init__(engine, window)
@@ -141,24 +154,25 @@ class SettingsPage(Page):
         self.content.addWidget(look)
 
         behaviour = SettingsGroup("Behaviour")
-        self.t_startup = self._toggle(behaviour, "Start with Windows", "Sits in the tray, ready when you want to play.",
-                                      "power", self._startup)
-        self.t_minimized = self._toggle(behaviour, "Start minimized to the tray",
-                                        "Opens quietly in the background instead of showing the window.", "minimize",
-                                        lambda on: self._set("start_minimized", on))
+        # 3.4.0: "Start minimized" is gone - starting with Windows always opens in the tray (--minimized in the Run
+        # key), and opening TrueStretch yourself shows the window.
+        self.t_startup = self._toggle(behaviour, "Start with Windows", "Starts quietly in the tray, ready when you "
+                                      "want to play.", "power", self._startup)
         self.t_tray = self._toggle(behaviour, "Closing the window keeps TrueStretch in the tray",
                                    "So it can still switch your resolution back when the game closes.", "tray",
                                    lambda on: self._set("close_to_tray", on))
         self.t_notify = self._toggle(behaviour, "Notifications", "Show a notification when the resolution changes "
                                      "while the window is hidden.", "bell", lambda on: self._set("notifications", on))
         self.t_reports = self._toggle(behaviour, "Match report after every match",
-                                      "A short note with your average FPS, slow frames and what held the FPS back. "
-                                      "Every match is also saved under Performance › Matches.", "chart",
+                                      "Your average FPS and what held it back.", "chart",
                                       lambda on: self._set("match_reports", on))
+        self.t_reports.row.setToolTip("A short note with your average FPS, slow frames and what held the "
+                                                 "FPS back. Every match is also saved under Performance › Matches.")
         self.t_status = self._toggle(behaviour, "Riot server status",
-                                     "Performance › Servers asks Riot's public status feed for your region (only the "
-                                     "region code is sent). Off: no request to Riot at all.", "pulse",
+                                     "Shows Riot's outages for your region in Performance › Servers.", "pulse",
                                      lambda on: self._set("riot_status", on))
+        self.t_status.row.setToolTip("Asks Riot's public status feed; only your region code is sent. "
+                                                "Off: no request to Riot at all.")
         self.content.addWidget(behaviour)
 
         keys = SettingsGroup("Hotkeys")
@@ -171,27 +185,22 @@ class SettingsPage(Page):
         self.hotkeys_group = keys
 
         safety = SettingsGroup("Safety")
+        # 3.4.0: the "Switch back after" and "backups to keep" combos are gone; the saved values still apply.
         self.t_confirm = self._toggle(safety, "Ask before keeping a new resolution",
                                       "Like Windows does: if you can't see the screen, it switches back by itself.",
                                       "shield", lambda on: self._set("confirm_display_change", on))
-        self.confirm_secs = QComboBox()
-        self.confirm_secs.currentIndexChanged.connect(
-            lambda _: self._set("confirm_seconds", self.confirm_secs.currentData()))
-        safety.add_row("Switch back after", "How long you have to press “Keep it”.", self.confirm_secs, "clock")
-        self.keep = QComboBox()
-        self.keep.currentIndexChanged.connect(self._keep_changed)
-        safety.add_row("Automatic backups to keep (per file)", "The original backup is always kept on top of these.",
-                       self.keep, "archive")
         self.content.addWidget(safety)
 
         updates = SettingsGroup("Updates")
-        self.t_update = self._toggle(updates, "Check for updates automatically",
-                                     "Asks GitHub for a newer version when TrueStretch starts. Nothing about you or "
-                                     "your PC is sent.", "download", lambda on: (self._set("auto_update", on), self.refresh()))
-        self.t_quiet = self._toggle(updates, "Install updates by itself",
-                                    "While TrueStretch is in the tray and VALORANT is closed, a new version installs "
-                                    "quietly and TrueStretch restarts in the tray. Off: you choose with Update now.",
-                                    "sparkle", lambda on: self._set("quiet_update", on))
+        # 3.4.0: one row instead of two toggles (check / install by itself).
+        self.update_seg = Segmented(UPDATE_CHOICES)
+        self.update_seg.changed.connect(self._update_mode)
+        update_row = updates.add_row("Keep TrueStretch updated", "Updates install by themselves while VALORANT is "
+                                     "closed.", self.update_seg, "download")
+        update_row.setToolTip("Automatic: a new version installs quietly while TrueStretch is in the tray and "
+                              "VALORANT is closed, then TrueStretch restarts in the tray. Ask me: you choose with "
+                              "Update now. Off: GitHub isn't asked at all. Nothing about you or your PC is sent.")
+        self.update_hint = next((w for w in update_row.findChildren(QLabel) if w.text().startswith("Updates ")), None)
         updates.add_row(f"Version {VERSION}", "Updates are checked (SHA-256) before they replace this version.",
                         hbox(button("Check now", "refresh", None, lambda: self.window.open_update()),
                              button("Release notes", "external", None, self._release_notes), spacing=8), "sparkle")
@@ -202,11 +211,13 @@ class SettingsPage(Page):
                            button("Show again", "sparkle", None, lambda: self.window.show_welcome()), "book")
         help_group.add_row("Troubleshooting", "Black bars, no stretch, hotkeys not working - the common problems "
                            "and their fixes.", button("Open", "lifebuoy", None, self._troubleshoot), "lifebuoy")
-        help_group.add_row("Support file", "Something not working? Creates a zip on your Desktop with TrueStretch's "
-                           "logs to attach to a bug report. No passwords or account details.",
-                           button("Create", "lifebuoy", None, self._support_file), "lifebuoy")
-        help_group.add_row("Report a problem", "Opens the bug report form on GitHub.",
-                           button("Open", "external", None, self._report), "external")
+        report = help_group.add_row("Report a problem", "Attach the support file to the form on GitHub.",
+                                    hbox(button("Support file", "lifebuoy", None, self._support_file,
+                                                "Creates a zip of TrueStretch's logs on your Desktop"),
+                                         button("Open form", "external", None, self._report), spacing=8),
+                                    "external")
+        report.setToolTip("The support file is a zip on your Desktop with TrueStretch's logs. No passwords or "
+                          "account details.")
         help_group.add_row("Like TrueStretch?", "It's free and open source. A star on GitHub helps other players "
                            "find it.", button("Star on GitHub", "star", None, open_github), "star")
         self.content.addWidget(help_group)
@@ -226,7 +237,7 @@ class SettingsPage(Page):
     def _toggle(self, group, title, desc, icon_name, handler):
         t = ToggleSwitch()
         t.toggled.connect(handler)
-        group.add_row(title, desc, t, icon_name)
+        t.row = group.add_row(title, desc, t, icon_name)
         return t
 
     def _set(self, key, value):
@@ -288,9 +299,12 @@ class SettingsPage(Page):
             text += " Note: Ctrl+Shift+↑/↓ also select text in other programs while TrueStretch runs."
         return text, (None if state.ok else "warning")
 
-    def _keep_changed(self, _):
-        self._set("keep_backups", self.keep.currentData())
-        self.engine.backups.keep = self.keep.currentData()
+    def _update_mode(self, mode):
+        app = self.engine.settings.app
+        app["auto_update"] = mode != "off"
+        app["quiet_update"] = mode == "auto"
+        self.engine.save()
+        self.refresh()
 
     def _reset(self):
         box = QMessageBox(self)
@@ -310,23 +324,20 @@ class SettingsPage(Page):
 
     def refresh(self):
         app = self.engine.settings.app
-        with quiet(self.t_update, self.t_quiet):
-            self.t_update.setChecked(bool(app.get("auto_update", True)))
-            self.t_quiet.setChecked(bool(app.get("quiet_update", True)))
-            self.t_quiet.setEnabled(bool(app.get("auto_update", True)))     # nothing to install without the check
+        mode = update_mode(app)
+        with quiet(self.update_seg):
+            self.update_seg.set_value(mode)
+        if self.update_hint is not None:
+            self.update_hint.setText(UPDATE_HINTS[mode])
         with quiet(self.t_reports, self.t_status):
             self.t_reports.setChecked(bool(app.get("match_reports", True)))
             self.t_status.setChecked(bool(app.get("riot_status", True)))
-        with quiet(self.theme_seg, self.t_startup, self.t_minimized, self.t_tray, self.t_notify, self.t_confirm):
+        with quiet(self.theme_seg, self.t_startup, self.t_tray, self.t_notify, self.t_confirm):
             self.theme_seg.set_value(app["theme"])
             self.t_startup.setChecked(startup_enabled())
-            self.t_minimized.setChecked(app["start_minimized"])
             self.t_tray.setChecked(app["close_to_tray"])
             self.t_notify.setChecked(app["notifications"])
             self.t_confirm.setChecked(app["confirm_display_change"])
-        fill_combo(self.confirm_secs, [(f"{s} seconds", s) for s in (10, 15, 20, 30)], app["confirm_seconds"])
-        fill_combo(self.keep, [(str(n), n) for n in (5, 10, 15, 30, 50)], app["keep_backups"])
-        self.confirm_secs.setEnabled(app["confirm_display_change"])
         active = hotkeys.current()
         fill_combo(self.hotkey_combo, [(f"{name} ({hotkeys.set_name(active.active)})" if key == "auto"
                                         and active.choice == "auto" else name, key)

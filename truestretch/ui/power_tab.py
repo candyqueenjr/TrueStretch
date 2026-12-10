@@ -64,14 +64,16 @@ class PowerTab(QWidget):
         group = SettingsGroup("Settings")
         self.toggle = ToggleSwitch()
         self.toggle.toggled.connect(self.engine.set_play_mode)
-        group.add_row("Full power while VALORANT runs", "Windows' power mode goes to Best performance when "
-                      "VALORANT starts and back to your own mode when it closes. Only while plugged in: battery "
-                      "settings are never changed.", self.toggle, "power")
+        full = group.add_row("Full power while VALORANT runs", "Best performance in game, your own mode after.",
+                             self.toggle, "power")
+        full.setToolTip("Windows' power mode goes to Best performance when VALORANT starts and back to your own "
+                        "mode when it closes. Only while plugged in: battery settings are never changed.")
         self.warn_toggle = ToggleSwitch()
         self.warn_toggle.toggled.connect(self._set_warnings)
-        self.warn_row = group.add_row("Battery warnings", "Tells you when VALORANT starts on battery, the charger "
-                                      "comes out mid-game or the battery runs low — before your FPS drops, not "
-                                      "after.", self.warn_toggle, "bell")
+        self.warn_row = group.add_row("Battery warnings", "Before your FPS drops, not after.", self.warn_toggle,
+                                      "bell")
+        self.warn_row.setToolTip("Tells you when VALORANT starts on battery, the charger comes out mid-game or the "
+                                 "battery runs low.")
         self.limit_value = label("", "H3")
         self.limit_row = group.add_row("VALORANT's own battery limit", "VALORANT can cap its FPS while on battery. "
                                        f"Change it in the game: {playmode.WHERE_BATTERY_LIMIT}.", self.limit_value,
@@ -84,9 +86,6 @@ class PowerTab(QWidget):
         self.screens_card.add(label("Your screens", "H2"), self.screens_summary, divider(), self.screens_box)
         self.rows = []
         layout.addWidget(self.screens_card)
-        layout.addWidget(label("Fair play: Play Mode moves the same power mode slider you find in Windows Settings "
-                               "→ System → Power. Nothing reads or changes the game, its files or Vanguard.",
-                               "Faint", wrap=True))
 
     # ---- data -------------------------------------------------------------------------------------------------
 
@@ -138,10 +137,12 @@ class PowerTab(QWidget):
             self.warn_toggle.setChecked(bool(e.settings.app.get("battery_warnings", True)))
 
         pc = "laptop" if power.laptop else "PC"
-        self.intro.setText(("Laptops save" if power.laptop else "Windows saves") + " power by holding back the "
-                           "processor and the graphics card. Play Mode gives VALORANT full power while it runs and "
-                           f"hands your {pc} back the way it was when you close the game — quiet and cool for "
-                           "everything else.")
+        self.intro.setText(f"Full power for VALORANT while it runs, your {pc} back to normal after.")
+        self.intro.setToolTip(("Laptops save" if power.laptop else "Windows saves") + " power by holding back the "
+                              "processor and the graphics card. Play Mode gives VALORANT full power while it runs "
+                              f"and hands your {pc} back the way it was when you close the game.\n\nFair play: "
+                              "Play Mode moves the same power mode slider you find in Windows Settings → System → "
+                              "Power. Nothing reads or changes the game, its files or Vanguard.")
         self.source.setText(playmode.battery_text(power))
         warn = power.laptop and power.on_battery
         self.source_icon.setPixmap(icons.pixmap("alert" if warn else "power", p["warning" if warn else "success"],
@@ -180,7 +181,7 @@ class PowerTab(QWidget):
         self.state.set(*badge)
 
         self.warn_row.setVisible(power.laptop)
-        self.limit_row.setVisible(power.laptop)
+        self.limit_row.setVisible(power.laptop and limit is True)     # 3.4.0: only when it actually caps FPS
         self.limit_value.setText("On — FPS capped on battery" if limit is True else "Off" if limit is False
                                  else riotsettings.GAME_DEFAULT)
 

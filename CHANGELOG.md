@@ -2,6 +2,26 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.4.0] — 2026-12-10
+
+Thursday simplify pass (roadmap Audit 2 "UI cuts"): fewer rows, one sentence + tooltip, no empty scroll on the VALORANT page.
+
+### Added
+- **Settings › Keep TrueStretch updated** (`Segmented` Automatic / Ask me / Off). It writes the existing `auto_update` + `quiet_update` keys, and `pages.update_mode()` reads them back, so saved choices carry over (check off → Off; check on + quiet off → Ask me).
+- **Settings › Report a problem** holds *Support file* and *Open form* side by side (was two rows).
+
+### Changed
+- **VALORANT page tab height.** New `FitTabs(QTabWidget)`: `sizeHint`, `minimumSizeHint` and `heightForWidth` follow the open tab. Qt's own `QTabWidget`/`QStackedLayout` take the tallest page, and wrapped labels make the page lay out height-for-width. So the Stretch tab scrolled 1,548 px past its content at 1280×800 (now 104 px), and Advanced 1,548 px (now 878 px).
+- **Settings › General.** Removed *Start minimized to the tray*: the Run key already passes `--minimized`, and `main.py` no longer reads `start_minimized`, so a manual start shows the window. Also removed *Switch back after* and *Automatic backups to keep*; `confirm_seconds` / `keep_backups` keep their saved values. Match report and Riot server status are one sentence, with the detail (incl. "only the region code is sent") in the row tooltip.
+- **Game Color / Play Mode / Aim.** The intro is one sentence, with the long text in its tooltip. The three "Fair play" / "someone else plays on this PC" footnotes moved into tooltips (Color and Power intro, Aim badge). *Try it* lost its repeated description.
+- **Play Mode.** The *VALORANT's own battery limit* row only shows when the limit is on (it's the only state with something to do).
+- **Advanced › Launching.** No *Give up waiting after* combo; `launch_timeout_min` (default 10) still applies. *Your graphics* says "stretching now" / "stretch is set when you play". The display number and Windows scaling name are in the tooltip.
+- README, website and PRIVACY name the new places (Settings › Report a problem › Support file, Settings › Keep TrueStretch updated).
+
+### Tests
+- `test_ui`: update choice ↔ both keys (all three choices and the four saved combinations); the removed rows are gone; the support file and form share one row; short descriptions with tooltips; no footnotes under Color/Power/Aim; no Give up waiting row or driver jargon; every VALORANT tab is as tall as its own content. The Servers ping-board check waits for its loader thread (big real logs took more than 0.3 s).
+- `tests/shots3.py`: `SHOT_SCROLL=0.5|1` captures the middle or bottom of long pages.
+
 ## [3.3.1] — 2026-12-09
 
 Wednesday safety pass (roadmap Audit 2 F2, F4, F7, F13, F14, F15) plus plain-language errors.

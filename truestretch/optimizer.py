@@ -6,7 +6,6 @@ Only real, reversible settings are included - no "FPS boost" placebo, no securit
 
 import ctypes
 import json
-import os
 import subprocess
 import winreg
 from dataclasses import dataclass, field
@@ -45,6 +44,7 @@ class Item:
     restart: bool = False
     debug: list = field(default_factory=list)       # technical details for the diagnostics view
     link: str = ""                    # for info items that point somewhere (driver download)
+    group_note: str = ""              # one sentence shown once under the group's heading (not per row)
     blocked: str = ""                 # why it can't be applied right now
     _apply: object = None             # callable() - does the change
     _snapshot: object = None          # callable() -> json-able undo data
@@ -143,6 +143,8 @@ def fallback_backup(item, snapshot):
             return {"kind": "power", "sub": spec["sub"], "setting": spec["setting"], "value": snapshot}
         if kind == "overlay":
             return {"kind": "overlay", "value": snapshot}
+        if kind == "hotkeys":
+            return {"kind": "hotkeys", "value": snapshot}
     except Exception:                       # the item's own snapshot is still there; never block the change
         log.exception("fallback backup for %s failed", item.id)
     return None
@@ -161,6 +163,9 @@ def run_fallback(fb):
         _power_restore(fb["sub"], fb["setting"], fb["value"])
     elif kind == "overlay":
         _overlay_set(fb["value"])
+    elif kind == "hotkeys":
+        from .optimizer_more import _hotkeys_restore
+        _hotkeys_restore(fb["value"])
     else:
         raise ValueError(f"unknown undo kind {kind!r}")
 
@@ -879,7 +884,7 @@ class Optimizer:
         vendor = d.vendor if d else ""
         return [
             ("Windows power mode", lambda: _power(pc, e)),
-            ("Power plan: processor, USB, PCI Express, Wi-Fi", lambda: more.power_items(pc)),
+            ("Power plan: processor, graphics, USB, PCI Express, Wi-Fi", lambda: more.power_items(pc)),
             ("Game Mode", _game_mode),
             ("Xbox Game Bar recording", _game_dvr),
             ("GPU scheduling", lambda: _hags(pc)),
@@ -1102,6 +1107,12 @@ class Optimizer:
                     run_fallback(entry["fallback"])
                     done.append(iid)
                     self._record(f"↩ {title} put back (from the saved original)")
+                elif iid.startswith("hotkey_") and isinstance(entry.get("data"), dict) and "live" in entry["data"]:
+                    # Entries written before 3.5.0, when each shortcut was its own row (hotkey_sticky, ...).
+                    from . import accesskeys
+                    accesskeys.restore(accesskeys.feature(iid[len("hotkey_"):]), entry["data"])
+                    done.append(iid)
+                    self._record(f"↩ {title} put back")
                 else:
                     failed.append(title)     # not on this PC right now (program uninstalled, game not found ...)
             except Exception as exc:
@@ -1172,5 +1183,4 @@ def is_game_running():
     return GAME_EXE.lower() in running_processes()
 
 
-__all__ = ["Optimizer", "Item", "GROUPS", "DONE", "IMPROVE", "INFO", "UNAVAILABLE", "IN_GAME", "is_game_running",
-           "os"]
+__all__ = ["Optimizer", "Item", "GROUPS", "DONE", "IMPROVE", "INFO", "UNAVAILABLE", "IN_GAME", "is_game_running"]

@@ -38,6 +38,14 @@ FEATURES = [
 ]
 
 
+def feature(fid):
+    """The Feature with this id ("sticky", "filter", "toggle"); KeyError for anything else."""
+    for f in FEATURES:
+        if f.id == fid:
+            return f
+    raise KeyError(fid)
+
+
 def _spi(action, struct, flags=0):
     size = ctypes.sizeof(struct)
     struct.cbSize = size

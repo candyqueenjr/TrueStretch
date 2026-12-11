@@ -426,7 +426,13 @@ check(len(cards) == 1, "after Optimize a result card is shown on the To do view"
 txt = " ".join(lb.text() for lb in cards[0].findChildren(QLabel)) if cards else ""
 check("4 of 5 changes worked" in txt and "Fake broken" in txt and "Windows still reports Off" in txt
       and "after a restart" in txt, "it says what worked, what didn't (with the reason) and that a restart is needed")
-check("MORE FPS · 2" in txt, "it counts what the changes improve")
+check("MORE FPS" in txt and "Fake 0, Fake 1" in txt and "LOWER INPUT DELAY" in txt and "Fake 2" in txt,
+      "it names the changes under what each one improves")
+check(not any(b.text() == "Technical details" for b in op.findChildren(QPushButton)),
+      "rows have no per-row Technical details button (the report has every value)")
+_notes = [lb.text() for lb in op.findChildren(QLabel) if "last VALORANT session" in lb.text()]
+check(len(_notes) <= 1 and all("read from" not in r.item.note for r in op.rows if r.item.group == "Inside VALORANT"),
+      "the Inside VALORANT sentence is shown once under the heading, not per row")
 win.resize(900, 620); pump(0.3)
 card = cards[0] if cards else None
 check(card is not None and card.width() <= op.viewport().width() and all(

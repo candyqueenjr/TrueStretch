@@ -18,10 +18,19 @@ from .system import running_processes
 
 # ---- Windows power plan internals (the active plan, "plugged in" values only) ------------------------------
 
+# Power-setting GUIDs the graphics drivers register (seen in `powercfg /q` on an Intel + NVIDIA laptop and in AMD
+# laptop dumps; the names below are the ones Windows shows for them).
+INTEL_GFX_SUB, INTEL_GFX_SETTING = "44f3beca-a7c0-460e-9df2-bb8b99e0cba6", "3619c3f2-afb2-4afc-b0e9-e7fef372de36"
+AMD_GFX_SUB, AMD_GFX_SETTING = "e276e160-7cb0-43c6-b20b-73f5dce39954", "a1662ab2-9d34-4e53-ba8b-2639b9e20857"
+
 POWER = [  # id, title, subgroup, setting, target, names, why, impact, level, laptop_note
     ("cpu_min", "Processor minimum state (plugged in)", "SUB_PROCESSOR", "PROCTHROTTLEMIN", 100, None,
      "How slow Windows lets the processor run between frames. At 100% the CPU never clocks down while you play, "
      "which removes frame-time spikes in VALORANT (it's very CPU-heavy).", "Steadier FPS", 3, True),
+    ("cpu_max", "Processor maximum state (plugged in)", "SUB_PROCESSOR", "PROCTHROTTLEMAX", 100, None,
+     "How fast Windows lets the processor run at most. Anything under 100% caps the clock speed (99% even switches "
+     "turbo off on many PCs), and VALORANT's FPS depends on the processor more than on anything else.", "More FPS", 3,
+     True),
     ("cpu_boost", "Processor boost mode (plugged in)", "SUB_PROCESSOR", "PERFBOOSTMODE", 2,
      {0: "Disabled", 1: "Enabled", 2: "Aggressive", 3: "Efficient enabled", 4: "Efficient aggressive",
       5: "Aggressive at guaranteed", 6: "Efficient aggressive at guaranteed"},
@@ -41,7 +50,22 @@ POWER = [  # id, title, subgroup, setting, target, names, why, impact, level, la
      "12bbebe6-58d6-4636-95bb-3217ef867c1a", 0,
      {0: "Maximum performance", 1: "Low power saving", 2: "Medium power saving", 3: "Maximum power saving"},
      "Wi-Fi power saving sleeps the adapter between packets, which causes ping spikes.", "Stable ping", 2, False),
+    # The graphics drivers add their own power settings to every plan (Intel: "Intel(R) Graphics Settings ›
+    # Intel(R) Graphics Power Plan"; AMD: "Switchable Dynamic Graphics › Global Settings"). They only exist on PCs
+    # with that graphics chip, so a missing one is skipped, not shown as unavailable.
+    ("intel_gfx", "Intel graphics power plan (plugged in)", INTEL_GFX_SUB, INTEL_GFX_SETTING, 2,
+     {0: "Maximum battery life", 1: "Balanced", 2: "Maximum performance"},
+     "Lets the Intel graphics chip run at full speed while plugged in. On a laptop with two graphics chips the Intel "
+     "one still puts every frame on the screen, so it matters there too.", "More FPS", 2, True),
+    ("amd_gfx", "AMD switchable graphics (plugged in)", AMD_GFX_SUB, AMD_GFX_SETTING, 2,
+     {0: "Force power-saving graphics", 1: "Optimize power savings", 2: "Optimize performance",
+      3: "Maximize performance"},
+     "Which graphics chip a laptop with AMD switchable graphics uses, and how hard. 'Optimize performance' (or "
+     "'Maximize') puts VALORANT on the fast chip at full speed while plugged in.", "More FPS", 2, True),
 ]
+# Vendor settings that simply aren't there on other PCs (no row at all, instead of "Not in this power plan").
+SKIP_WHEN_ABSENT = {"wifi_power", "intel_gfx", "amd_gfx"}
+ALSO_FINE = {"amd_gfx": {3}}        # values other than the target that are just as good (shown as Optimized)
 
 
 def _power_value(sub, setting):
@@ -73,8 +97,8 @@ def power_items(pc):
     for iid, title, sub, setting, want, names, why, impact, level, laptop_note in POWER:
         value = _power_value(sub, setting)
         if value is None:
-            if iid == "wifi_power":
-                continue                     # no Wi-Fi adapter on this PC
+            if iid in SKIP_WHEN_ABSENT:
+                continue                     # no Wi-Fi adapter / no Intel or AMD graphics on this PC
             items.append(Item(iid, "Windows power", title, why, "Not in this power plan", "—", UNAVAILABLE, impact,
                               level, debug=[f"powrprof PowerReadACValueIndex {sub} {setting} → not in the active plan"]))
             continue
@@ -83,7 +107,8 @@ def power_items(pc):
         note = "Only the 'plugged in' value changes; battery life is untouched."
         if laptop_note and pc.laptop:
             note += " Laptops run a little warmer while gaming."
-        items.append(Item(iid, "Windows power", title, why, shown, target, DONE if value == want else IMPROVE,
+        fine = value == want or value in ALSO_FINE.get(iid, ())
+        items.append(Item(iid, "Windows power", title, why, shown, target, DONE if fine else IMPROVE,
                           impact, level, note=note,
                           debug=[f"powrprof PowerReadACValueIndex {sub} {setting}: AC index = {value:#x}"],
                           _apply=lambda s=sub, st=setting, w=want: _power_set(s, st, w),
@@ -138,47 +163,65 @@ def page_file_item(pc=None, entries=..., live_mb=...):
 
 # ---- Windows accessibility keyboard shortcuts (the prompts that pop over the game) ---------------------------------
 
-HOTKEY_WHY = {
-    "sticky": "Tapping Shift five times - easy to do while walking - pops the Sticky Keys prompt over the game. In "
-              "windowed fullscreen that takes the focus away from VALORANT mid-round.",
-    "filter": "Holding the right Shift key for 8 seconds (walking!) can switch Filter Keys on, which makes Windows "
-              "ignore quick or repeated key presses - and shows a prompt over the game.",
-    "toggle": "Holding Num Lock for 5 seconds shows the Toggle Keys prompt over the game and starts beeping on Caps "
-              "Lock and Num Lock.",
-}
+HOTKEYS_TITLE = "Keyboard shortcut pop-ups (Sticky, Filter, Toggle Keys)"
+HOTKEYS_WHY = ("Pressing Shift five times, holding the right Shift key 8 seconds or Num Lock 5 seconds - all easy to do "
+               "while walking - pops a Windows prompt over the game and takes the focus away from VALORANT mid-round.")
+HOTKEYS_NOTE = "Sticky, Filter and Toggle Keys themselves stay available in Windows Settings > Accessibility > Keyboard."
+
+
+def _hotkeys_restore(data):
+    """Puts every shortcut in the snapshot back ({feature id: accesskeys snapshot})."""
+    for fid, snap in (data or {}).items():
+        accesskeys.restore(accesskeys.feature(fid), snap)
 
 
 def accessibility_hotkey_items():
-    """One item per shortcut. Only the shortcut is turned off; the feature itself stays available in Settings. If the
-    player actually uses the feature (it is on), it is left alone and shown as information."""
-    items = []
+    """One row for the three accessibility shortcuts (until 3.5.0 they were three rows saying the same thing). Only the
+    shortcuts are turned off; the features stay available in Settings. A feature the player actually uses (it is on)
+    is left alone, shortcut included, and the row says so."""
+    live, stored, in_use, errors, debug = {}, {}, [], [], []
     for f in accesskeys.FEATURES:
-        iid, title = f"hotkey_{f.id}", f"{f.title} shortcut ({f.shortcut})"
         try:
-            live_flags = accesskeys.read(f).dwFlags
-            stored = accesskeys.registry_flags(f)
+            flags = accesskeys.read(f).dwFlags
+            reg = accesskeys.registry_flags(f)
         except OSError as exc:
-            items.append(Item(iid, "Windows", title, "", "Couldn't read", "—", UNAVAILABLE,
-                              note=f"Windows didn't answer ({exc}).", debug=[repr(exc)]))
+            errors.append(f"{f.title}: {exc}")
+            debug.append(repr(exc))
             continue
-        live = bool(live_flags & accesskeys.HOTKEY)
-        comes_back = stored is not None and bool(stored & accesskeys.HOTKEY)   # loaded again at the next sign-in
-        debug = [f"SystemParametersInfo dwFlags = {live_flags:#x} (shortcut {'on' if live else 'off'}, feature "
-                 f"{'on' if live_flags & accesskeys.ON else 'off'})", _dbg(HKCU, f.reg_key, "Flags", stored)]
-        level = 1 if f.id == "toggle" else 2
-        if live_flags & accesskeys.ON:
-            items.append(Item(iid, "Windows", title, HOTKEY_WHY[f.id], "In use", "Off", INFO, "No pop-ups", level,
-                              note=f"You use {f.title}, so TrueStretch leaves it and its shortcut alone.", debug=debug))
+        debug += [f"{f.title}: SystemParametersInfo dwFlags = {flags:#x} (shortcut "
+                  f"{'on' if flags & accesskeys.HOTKEY else 'off'}, feature {'on' if flags & accesskeys.ON else 'off'})",
+                  _dbg(HKCU, f.reg_key, "Flags", reg)]
+        if flags & accesskeys.ON:
+            in_use.append(f)
             continue
-        current = "On" if live else ("Off until the next sign-in" if comes_back else "Off")
-        items.append(Item(iid, "Windows", title, HOTKEY_WHY[f.id], current, "Off",
-                          IMPROVE if (live or comes_back) else DONE, "No pop-ups", level,
-                          note=f"{f.title} itself stays available in Windows Settings > Accessibility > Keyboard.",
-                          debug=debug,
-                          _apply=lambda f=f: accesskeys.set_hotkey(f, False),
-                          _snapshot=lambda f=f: accesskeys.snapshot(f),
-                          _restore=lambda d, f=f: accesskeys.restore(f, d)))
-    return items
+        live[f.id] = bool(flags & accesskeys.HOTKEY)
+        stored[f.id] = reg is not None and bool(reg & accesskeys.HOTKEY)   # loaded again at the next sign-in
+    if errors and not live and not in_use:
+        return [Item("hotkeys", "Windows", HOTKEYS_TITLE, "", "Couldn't read", "—", UNAVAILABLE,
+                     note=f"Windows didn't answer ({errors[0]}).", debug=debug)]
+    note = HOTKEYS_NOTE
+    if in_use:
+        names = " and ".join(f.title for f in in_use)
+        note = (f"You use {names}, so TrueStretch leaves {'it' if len(in_use) == 1 else 'them'} and "
+                f"{'its' if len(in_use) == 1 else 'their'} shortcut alone. " + note)
+    if not live:                                 # every feature is in use: nothing to turn off
+        return [Item("hotkeys", "Windows", HOTKEYS_TITLE, HOTKEYS_WHY, "In use", "Off", INFO, "No pop-ups", 2,
+                     note=note, debug=debug)]
+    todo = [f for f in accesskeys.FEATURES if f.id in live and (live[f.id] or stored[f.id])]
+    on_now = [f for f in todo if live[f.id]]
+    if not todo:
+        current = "Off"
+    elif len(on_now) == len(live):
+        current = "On"
+    elif on_now:
+        current = f"{len(on_now)} of {len(live)} on"
+    else:
+        current = "Off until the next sign-in"
+    return [Item("hotkeys", "Windows", HOTKEYS_TITLE, HOTKEYS_WHY, current, "Off", IMPROVE if todo else DONE,
+                 "No pop-ups", 2, note=note, debug=debug, fallback={"kind": "hotkeys"},
+                 _apply=lambda fs=tuple(todo): [accesskeys.set_hotkey(f, False) for f in fs],
+                 _snapshot=lambda fs=tuple(todo): {f.id: accesskeys.snapshot(f) for f in fs},
+                 _restore=_hotkeys_restore)]
 
 
 def pending_restart_item():
@@ -537,16 +580,23 @@ INTEL_PANEL = [
 ]
 
 
+PANEL_NOTE = ("These settings can only be changed inside that program. Set each one as shown - TrueStretch can't do "
+              "it for you safely.")
+
+
 def panel_items(vendor):
     rows = AMD_PANEL if vendor == "amd" else INTEL_PANEL if vendor == "intel" else []
+    if vendor == "intel" and _power_value(INTEL_GFX_SUB, INTEL_GFX_SETTING) is not None:
+        rows = [r for r in rows if r[0] != "Power plan for graphics"]      # the "Windows power" row does it
     where = ("AMD Software: Adrenalin → Gaming → Games → VALORANT" if vendor == "amd"
              else "Intel Graphics Software → Gaming → VALORANT")
     group = "Inside AMD Software" if vendor == "amd" else "Inside Intel Graphics"
-    return [Item(f"{vendor}_panel_{i}", group, name, why, "Set in panel", want, IN_GAME, "", level, note=where)
+    return [Item(f"{vendor}_panel_{i}", group, name, why, "Set in panel", want, IN_GAME, "", level, note=where,
+                 group_note=PANEL_NOTE)
             for i, (name, want, why, level) in enumerate(rows)]
 
 
-__all__ = ["power_items", "transparency_item", "accessibility_hotkey_items", "pending_restart_item", "page_file_item", "startup_items",
-           "overlay_items",
+__all__ = ["power_items", "transparency_item", "accessibility_hotkey_items", "pending_restart_item", "page_file_item",
+           "startup_items", "overlay_items", "POWER", "SKIP_WHEN_ABSENT", "ALSO_FINE",
            "memory_hog_items", "memory_items", "storage_item", "network_item", "nvidia_extra_specs", "MORE_VALORANT",
            "panel_items", "GAME_EXE", "UNAVAILABLE", "IN_GAME", "INFO", "OPTIONAL"]

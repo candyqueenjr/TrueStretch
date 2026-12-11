@@ -65,8 +65,10 @@ check(items["ingame_reflex"].current == "On + Boost" and items["ingame_af"].curr
 check(items["ingame_vignette"].current == "Off" and items["ingame_clarity"].current == "Off",
       "Vignette / Improve Clarity are read from VignetteEnabled / ImproveClarity")
 check(not any(i.current == "Set in game" for i in items.values()), "every row has a real key now")
-check(all("Account 1111" in i.note and "VALORANT \u2192 Settings \u2192 Video" in i.note for i in items.values()),
-      "every row says which account it was read from and where to change it")
+check(all("Account 1111" not in i.note and "VALORANT \u2192 Settings \u2192 Video" in i.note for i in items.values()),
+      "every row says where to change it, and nothing more (the account isn't repeated per row)")
+check(all("Account 1111" in i.group_note for i in items.values()) and len({i.group_note for i in items.values()}) == 1,
+      "the account is named once, in the sentence under the group heading")
 check(not any(i.can_apply for i in items.values()), "nothing is applicable - read-only")
 
 items = by_id(rs.ingame_items(rs.riot_settings_path(account("a", UNTUNED)), 144))

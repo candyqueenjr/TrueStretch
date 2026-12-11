@@ -18,7 +18,7 @@ from ..system import restart_windows
 from . import icons
 from .base_page import Page
 from .responsive import Reflow
-from .theme import button_font, palette
+from .theme import palette
 from .widgets import Badge, Card, Segmented, button, clear_layout, divider, hbox, label, vbox
 
 STATE_BADGE = {
@@ -73,15 +73,8 @@ class ItemRow(QFrame):
             r.setStyleSheet(f"color:{p['success'] if ok else p['danger']};")
             r.setWordWrap(True)
             text.addWidget(r)
-        toggle = None
-        if item.debug:
-            details = label("\n".join(item.debug), "Mono", selectable=True)
-            details.setWordWrap(True)
-            details.hide()
-            toggle = button("Technical details", None, "Subtle", lambda: details.setVisible(not details.isVisible()))
-            toggle.setFont(button_font(9, spacing=1.4))
-            text.addWidget(details)
-
+        # (The per-row "Technical details" toggle is gone since 3.5.0: every value it showed is in the Technical
+        # report, and 75 rows each with a hidden block made the list heavier than it needed to be.)
         text.addStretch(1)
         values = hbox(spacing=18)
         for caption, value, color in (("NOW", item.current, p["text"]),
@@ -103,8 +96,6 @@ class ItemRow(QFrame):
                                      lambda: QDesktopServices.openUrl(QUrl(item.link))))
         actions.addStretch(1)
         side = vbox(values, actions, spacing=10)
-        if toggle is not None:                             # under the values, not on a line of its own per row
-            side.addWidget(toggle, 0, Qt.AlignLeft)
         side.addStretch(1)
 
         body = Reflow(breakpoint=700, spacing=18)
@@ -324,12 +315,9 @@ class OptimizePage(Page):
                         label(f"{todo} to do" if todo else ("All good" if all_good else ""), "Caption"),
                         margins=(20, 16, 20, 14))
             card.body.addLayout(head)
-            if group == "Inside VALORANT":
-                card.body.addWidget(_note("Read from your last VALORANT session. These live in your Riot account, "
-                                          "so only the game can change them — set each one as shown."))
-            elif group.startswith("Inside"):
-                card.body.addWidget(_note("These settings can only be changed inside that program. Set each one "
-                                          "as shown — TrueStretch can't do it for you safely."))
+            group_note = next((i.group_note for i in group_items if i.group_note), "")
+            if group_note:                       # said once here, so the rows don't repeat it
+                card.body.addWidget(_note(group_note))
             for item in group_items:
                 card.body.addWidget(divider())
                 row = ItemRow(self, item, changed, self.results.get(item.id))
@@ -518,15 +506,16 @@ class OptimizePage(Page):
 
 def summarize(results):
     """What the result card shows: [(item, ok, msg)] -> {done: [item], failed: [(item, msg)], restart: [title],
-    impacts: [(impact, count)] most common first, time}."""
+    impacts: [(impact, count)] most common first, by_impact: [(impact, [titles])] in the same order, time}."""
     done = [item for item, ok, _ in results if ok]
     failed = [(item, msg) for item, ok, msg in results if not ok]
-    impacts = {}
+    groups = {}
     for item in done:
-        if item.impact:
-            impacts[item.impact] = impacts.get(item.impact, 0) + 1
+        groups.setdefault(item.impact or "Other", []).append(item.title)
+    order = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0] == "Other", kv[0]))
     return {"done": done, "failed": failed, "restart": [i.title for i in done if i.restart],
-            "impacts": sorted(impacts.items(), key=lambda kv: (-kv[1], kv[0])), "time": datetime.now()}
+            "impacts": [(impact, len(titles)) for impact, titles in order], "by_impact": order,
+            "time": datetime.now()}
 
 
 class ResultCard(QFrame):
@@ -551,16 +540,18 @@ class ResultCard(QFrame):
                     button("Dismiss", None, "Subtle", page.dismiss_result), spacing=12)
         body = vbox(head, spacing=8, margins=(20, 16, 20, 16))
         if done:
-            body.addWidget(label("TrueStretch read every setting back after changing it — these are in place now:",
-                                 "Muted", wrap=True))
-            if run["impacts"]:
-                tags = hbox(spacing=8)
-                for impact, count in run["impacts"][:4]:          # 4 fit in one line at 900 px
-                    tags.addWidget(Badge(f"{impact.upper()} · {count}", "success"))
-                tags.addStretch(1)
-                body.addLayout(tags)
-            names = ", ".join(i.title for i in done[:6]) + (f" and {len(done) - 6} more" if len(done) > 6 else "")
-            body.addWidget(label(names, "Faint", wrap=True))
+            body.addWidget(label("TrueStretch read every setting back after changing it. What each change does for "
+                                 "you:", "Muted", wrap=True))
+            # One line per effect: the badge says what it improves, the text names the changes that do it (until
+            # 3.5.0 the badges only carried a count and the names were one long list).
+            for impact, titles in run.get("by_impact", []):
+                names = ", ".join(titles[:5]) + (f" and {len(titles) - 5} more" if len(titles) > 5 else "")
+                tag = Badge(impact.upper(), "success")
+                tag.setMinimumWidth(140)
+                line = hbox(tag, label(names, "Muted", wrap=True), spacing=10)
+                line.setAlignment(tag, Qt.AlignTop)
+                line.setStretch(1, 1)
+                body.addLayout(line)
         for item, msg in failed[:5]:
             r = label(f"✖  {item.title} — {msg or 'Windows did not accept the change'}", "Muted", wrap=True)
             r.setStyleSheet(f"color:{p['danger']};")

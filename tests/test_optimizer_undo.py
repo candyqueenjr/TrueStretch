@@ -327,7 +327,148 @@ s = summarize([(a, True, ""), (b, True, ""), (c, True, ""), (d, False, "Windows 
 check([i.title for i in s["done"]] == ["A", "B", "C"] and s["failed"][0][1].startswith("Windows"),
       "summary splits done and failed")
 check(s["impacts"] == [("More FPS", 2), ("Lower input delay", 1)], "summary counts what improves, most first")
+check(s["by_impact"] == [("More FPS", ["A", "B"]), ("Lower input delay", ["C"])],
+      "summary names the changes under what they improve")
 check(s["restart"] == ["B"], "summary lists what needs a restart")
+
+# ---- 3.5.0: new power-plan rows (processor maximum state, Intel / AMD graphics power plan), with a fake plan ------
+plan = {}
+orig_read = powerplan.read_ac
+powerplan.read_ac = lambda sub, setting, scheme=None: plan.get((powerplan.as_uuid(sub), powerplan.as_uuid(setting)))
+
+
+def _set(sub, setting, value):
+    plan[(powerplan.as_uuid(sub), powerplan.as_uuid(setting))] = value
+
+
+try:
+    by_id = {i.id: i for i in more.power_items(type("PC", (), {"laptop": True})())}
+    check("intel_gfx" not in by_id and "amd_gfx" not in by_id and "wifi_power" not in by_id,
+          "no Intel / AMD graphics power setting in the plan: no row at all")
+    check(by_id["cpu_max"].state == "unavailable", "processor maximum state missing from the plan: shown as unavailable")
+    _set("SUB_PROCESSOR", "PROCTHROTTLEMAX", 99)
+    _set(more.INTEL_GFX_SUB, more.INTEL_GFX_SETTING, 1)
+    _set(more.AMD_GFX_SUB, more.AMD_GFX_SETTING, 0)
+    by_id = {i.id: i for i in more.power_items(type("PC", (), {"laptop": True})())}
+    cm = by_id["cpu_max"]
+    check(cm.state == IMPROVE and cm.current == "99%" and cm.target == "100%" and cm.level == 3 and cm.can_apply,
+          "processor maximum state 99% -> to do, target 100%, high impact")
+    check("warmer" in cm.note, "laptop note on the processor row")
+    ig = by_id["intel_gfx"]
+    check(ig.state == IMPROVE and ig.current == "Balanced" and ig.target == "Maximum performance",
+          "Intel graphics power plan Balanced -> to do, target Maximum performance")
+    ag = by_id["amd_gfx"]
+    check(ag.state == IMPROVE and ag.current == "Force power-saving graphics" and ag.target == "Optimize performance",
+          "AMD switchable graphics on power saving -> to do")
+    check(all(by_id[k].fallback == {"kind": "power", "sub": s, "setting": st} for k, s, st in
+              (("cpu_max", "SUB_PROCESSOR", "PROCTHROTTLEMAX"), ("intel_gfx", more.INTEL_GFX_SUB, more.INTEL_GFX_SETTING),
+               ("amd_gfx", more.AMD_GFX_SUB, more.AMD_GFX_SETTING))), "the new rows carry a power fallback for Undo")
+    writes = []
+    orig_write = powerplan.write_ac
+    powerplan.write_ac = lambda sub, setting, value, scheme=None: writes.append((sub, setting, value, scheme))
+    try:
+        cm._apply(); ig._apply(); ag._apply()
+    finally:
+        powerplan.write_ac = orig_write
+    check([w[:3] for w in writes] == [("SUB_PROCESSOR", "PROCTHROTTLEMAX", 100),
+                                      (more.INTEL_GFX_SUB, more.INTEL_GFX_SETTING, 2),
+                                      (more.AMD_GFX_SUB, more.AMD_GFX_SETTING, 2)],
+          "apply writes 100% / Maximum performance / Optimize performance into the plugged-in values")
+    _set("SUB_PROCESSOR", "PROCTHROTTLEMAX", 100)
+    _set(more.INTEL_GFX_SUB, more.INTEL_GFX_SETTING, 2)
+    _set(more.AMD_GFX_SUB, more.AMD_GFX_SETTING, 3)
+    by_id = {i.id: i for i in more.power_items(type("PC", (), {"laptop": False})())}
+    check(by_id["cpu_max"].state == DONE and by_id["intel_gfx"].state == DONE, "100% / Maximum performance -> optimized")
+    check(by_id["amd_gfx"].state == DONE and by_id["amd_gfx"].current == "Maximize performance",
+          "AMD 'Maximize performance' counts as optimized too (never pushed down to 'Optimize')")
+    check(all("powrprof" in i.debug[0] for i in by_id.values()), "the new rows name the API in the technical report")
+    check(powerplan.as_uuid("PROCTHROTTLEMAX") == powerplan.as_uuid("bc5038f7-23e0-4960-96da-33abaf5935ec"),
+          "PROCTHROTTLEMAX is powercfg's alias for Maximum processor state")
+    check(len([r for r in more.panel_items("intel") if r.title == "Power plan for graphics"]) == 0,
+          "Intel panel list drops 'Power plan for graphics' when the power plan has the Intel setting")
+    plan.clear()
+    check(any(r.title == "Power plan for graphics" for r in more.panel_items("intel")),
+          "...and keeps it when the plan hasn't got it")
+    check(all(r.group_note for r in more.panel_items("amd")), "panel rows carry the group's one-sentence note")
+finally:
+    powerplan.read_ac = orig_read
+
+# ---- 3.5.0: one row for the three accessibility shortcuts, with fake Windows answers ------------------------------
+from truestretch import accesskeys as ak                      # noqa: E402
+
+fake = {}            # feature id -> (live dwFlags, registry Flags or None)
+calls = []
+
+
+class _Live:
+    def __init__(self, flags):
+        self.dwFlags = flags
+
+
+orig_ak = (ak.read, ak.registry_flags, ak.set_hotkey, ak.snapshot, ak.restore)
+ak.read = lambda f: _Live(fake[f.id][0])
+ak.registry_flags = lambda f: fake[f.id][1]
+ak.set_hotkey = lambda f, on: calls.append(("set", f.id, on)) or fake.__setitem__(
+    f.id, ((fake[f.id][0] | ak.HOTKEY) if on else (fake[f.id][0] & ~ak.HOTKEY), 0 if not on else ak.HOTKEY))
+ak.snapshot = lambda f: {"live": {"dwFlags": fake[f.id][0]}, "registry": {"Flags": [str(fake[f.id][1]), 1]}}
+ak.restore = lambda f, d: calls.append(("restore", f.id, d["live"]["dwFlags"]))
+try:
+    fake.update({"sticky": (ak.HOTKEY, ak.HOTKEY), "filter": (ak.HOTKEY, ak.HOTKEY), "toggle": (ak.HOTKEY, ak.HOTKEY)})
+    rows = more.accessibility_hotkey_items()
+    check(len(rows) == 1 and rows[0].id == "hotkeys", "the three shortcuts are one row")
+    hk = rows[0]
+    check(hk.state == IMPROVE and hk.current == "On" and hk.target == "Off" and hk.can_apply,
+          "all three shortcuts on (fresh Windows): On -> Off")
+    check(hk.fallback == {"kind": "hotkeys"}, "the row carries a hotkeys fallback")
+    snap = hk._snapshot()
+    check(set(snap) == {"sticky", "filter", "toggle"} and all("live" in v for v in snap.values()),
+          "the snapshot keeps every shortcut's own original")
+    hk._apply()
+    check([c for c in calls if c[0] == "set"] == [("set", "sticky", False), ("set", "filter", False),
+                                                   ("set", "toggle", False)], "apply turns each shortcut off")
+    hk2 = more.accessibility_hotkey_items()[0]
+    check(hk2.state == DONE and hk2.current == "Off", "re-scan: Off -> optimized")
+    calls.clear()
+    hk._restore(snap)
+    check(sorted(c[1] for c in calls) == ["filter", "sticky", "toggle"] and all(c[2] & ak.HOTKEY for c in calls),
+          "undo puts all three originals back")
+    calls.clear()
+    opt.run_fallback({"kind": "hotkeys", "value": {"toggle": snap["toggle"]}})
+    check(calls == [("restore", "toggle", snap["toggle"]["live"]["dwFlags"])],
+          "the undo file alone can put a shortcut back (fallback)")
+
+    fake.update({"sticky": (ak.ON | ak.HOTKEY, ak.ON | ak.HOTKEY), "filter": (0, ak.HOTKEY), "toggle": (ak.HOTKEY, 0)})
+    hk = more.accessibility_hotkey_items()[0]
+    check(hk.state == IMPROVE and hk.current == "1 of 2 on" and "You use Sticky Keys" in hk.note,
+          f"a feature in use is left alone and named; the others are counted ({hk.current})")
+    calls.clear()
+    hk._apply()
+    check(sorted(c[1] for c in calls) == ["filter", "toggle"], "apply never touches the feature in use")
+    fake.update({"sticky": (0, 0), "filter": (0, 0), "toggle": (0, ak.HOTKEY)})
+    hk = more.accessibility_hotkey_items()[0]
+    check(hk.state == IMPROVE and hk.current == "Off until the next sign-in",
+          "a shortcut stored for the next sign-in still counts")
+    fake.update({"sticky": (0, 0), "filter": (0, 0), "toggle": (0, 0)})
+    check(more.accessibility_hotkey_items()[0].state == DONE, "all off: optimized")
+    fake.update({"sticky": (ak.ON, ak.ON), "filter": (ak.ON, ak.ON), "toggle": (ak.ON, ak.ON)})
+    hk = more.accessibility_hotkey_items()[0]
+    check(hk.state == "info" and hk.current == "In use" and not hk.can_apply, "every feature in use: info only")
+
+    # Undo entries written before 3.5.0 (one per shortcut) are still put back.
+    calls.clear()
+    o.items = more.accessibility_hotkey_items()
+    o._save_undo({"hotkey_sticky": {"time": "2026-12-01T10:00:00", "title": "Sticky Keys shortcut (Shift × 5)",
+                                    "data": {"live": {"dwFlags": 0x1F}, "registry": {}}}})
+    real_scan = o.scan
+    o.scan = lambda progress=None: o.items
+    try:
+        done = o.undo()
+    finally:
+        o.scan = real_scan
+    check(done == ["hotkey_sticky"] and calls == [("restore", "sticky", 0x1F)] and not o.changed_ids(),
+          "an old per-shortcut undo entry restores that shortcut and leaves the file")
+finally:
+    ak.read, ak.registry_flags, ak.set_hotkey, ak.snapshot, ak.restore = orig_ak
 
 wipe()
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED: {fails}")

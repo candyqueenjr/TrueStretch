@@ -2,6 +2,29 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.5.0] — 2026-12-11
+
+Friday Optimize Max pass: three real power-plan settings, one row instead of three for the keyboard shortcuts, the result card says what each change does, lighter rows.
+
+### Added
+- **Optimize Max › Windows power › Processor maximum state (plugged in).** `PROCTHROTTLEMAX` (Maximum processor state) read and written through powrprof like the other plan rows; target 100 %. Anything lower caps the clock (99 % switches turbo off on many PCs). High impact.
+- **Optimize Max › Windows power › Intel graphics power plan (plugged in).** The Intel driver's own power setting (`Intel(R) Graphics Settings › Intel(R) Graphics Power Plan`, GUIDs `44f3beca…` / `3619c3f2…`): Maximum battery life / Balanced / **Maximum performance**. Skipped when the plan hasn't got it (no Intel graphics). When it exists, the *Inside Intel Graphics* list no longer shows its read-only "Power plan for graphics" row: TrueStretch sets it.
+- **Optimize Max › Windows power › AMD switchable graphics (plugged in).** `Switchable Dynamic Graphics › Global Settings` (`e276e160…` / `a1662ab2…`): target **Optimize performance**; *Maximize performance* counts as optimized too (`ALSO_FINE`). Skipped when absent. Not verified on AMD hardware (see the journal); a wrong GUID can only mean "no row".
+- `powerplan.ALIASES`: `PROCTHROTTLEMAX`. `optimizer_more.SKIP_WHEN_ABSENT` / `ALSO_FINE`.
+
+### Changed
+- **One row for the keyboard shortcut pop-ups.** `accessibility_hotkey_items()` returns one `hotkeys` row (was `hotkey_sticky` / `hotkey_filter` / `hotkey_toggle`, three rows with the same sentence). Its value says *On*, *2 of 3 on*, *Off until the next sign-in* or *Off*; a feature in use is named in the note and never touched; apply turns off every shortcut that is on or stored for the next sign-in; the snapshot keeps each shortcut's own original; a `hotkeys` fallback kind puts them back from the undo file alone. Undo entries written by older versions (`hotkey_<id>`) are still restored (`Optimizer.undo`, `accesskeys.feature`).
+- **Result card by effect.** After Optimize, one line per effect: the badge says what it improves (MORE FPS, LOWER INPUT DELAY …) and the text names the changes that do it. `summarize()` adds `by_impact`; the badges no longer carry only a count with one long list of names under them.
+- **Group notes come from the rows.** `Item.group_note`: one sentence under the group heading. *Inside VALORANT* names the account there once ("Read from Account 1's last VALORANT session …") instead of "(read from Account 1)" on all 14 rows (`riotsettings.group_sentence`). The AMD / Intel panel rows carry the "only inside that program" sentence the same way; the page has no hard-coded group texts any more.
+- **No per-row "Technical details".** The hidden block and its toggle are gone from every row (75 rows carried one); every value is in the Technical report, unchanged.
+- Scan step label: "Power plan: processor, graphics, USB, PCI Express, Wi-Fi". Dead `os` import / `__all__` entry removed from optimizer.py.
+
+### Tests
+- `test_optimizer_undo`: the three new rows with a fake plan (absent → no row / unavailable; 99 % → to do; apply writes; 100 % / Maximum performance / Maximize performance → optimized; power fallbacks; the Intel panel row disappears when the plan has the setting); the merged shortcut row with fake Windows answers (On, 1 of 2 on with a feature in use, stored-for-sign-in, all off, all in use; apply / snapshot / restore / fallback; an old `hotkey_sticky` undo entry).
+- `test_accesskeys` (real PC): one row; every free shortcut on → apply → off (live + registry), only the shortcut bit changed, a feature in use untouched, undo identical.
+- `test_ingame`: the account is in the group note once, not in the row notes. `test_ui`: the result card names the changes under each effect; no Technical details buttons; the Inside VALORANT sentence appears once.
+- `test_powerplan` compares the new rows with `powercfg` (8 of 9 on this PC; AMD absent).
+
 ## [3.4.0] — 2026-12-10
 
 Thursday simplify pass (roadmap Audit 2 "UI cuts"): fewer rows, one sentence + tooltip, no empty scroll on the VALORANT page.

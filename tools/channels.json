@@ -15,16 +15,20 @@
   },
   "bio": {
     "short": "Free true stretched res + FPS boost for VALORANT 🎯 Open source",
+    "tiktok": "True stretched res + FPS boost for VALORANT 🎯 Free → truestretch.pro",
+    "instagram": "True stretched res for VALORANT, no black bars 🎯 + Optimize Max for FPS & input delay. Free, open source, Windows.\n⬇️ truestretch.pro",
+    "facebook": "True stretched res for VALORANT, no black bars 🎯 + FPS boost. Free & open source. Plus Optimize Max for lower input delay. Windows 10/11. ⬇️ truestretch.pro",
+    "x": "True stretched res for VALORANT, no black bars 🎯 + Optimize Max for more FPS & lower input delay. Free, open source, Windows 10/11. Updated daily.",
     "medium": "True stretched resolution for VALORANT, no black bars 🎯 Plus Optimize Max for FPS & input delay. Free, open source, Windows.",
     "long": "TrueStretch gives VALORANT true stretched resolution in one click, with no black bars, on NVIDIA, AMD and Intel. Optimize Max tunes Windows and VALORANT settings for more FPS and less input delay, and every change can be undone.\n\nFree and open source (GPL-3.0) for Windows 10/11, updated every day.\n\nDownload: {website}\nSource code: {github}\nFeedback: {feedback}\nBusiness: {business}\n\nTrueStretch isn't endorsed by Riot Games."
   },
   "channels": [
     {"id": "github",    "name": "GitHub",    "status": "live",    "url": "https://github.com/candyqueenjr/TrueStretch", "bio": "medium", "bio_limit": 350,  "max_links": 1},
     {"id": "youtube",   "name": "YouTube",   "status": "live",    "url": "https://www.youtube.com/@truestretchapp", "bio": "long",   "bio_limit": 1000, "max_links": 14},
-    {"id": "tiktok",    "name": "TikTok",    "status": "live",    "url": "https://www.tiktok.com/@truestretchapp", "bio": "short",  "bio_limit": 80,   "max_links": 1},
-    {"id": "instagram", "name": "Instagram", "status": "live",    "url": "https://www.instagram.com/truestretchapp", "bio": "medium", "bio_limit": 150,  "max_links": 5},
-    {"id": "facebook",  "name": "Facebook",  "status": "live",    "url": "https://www.facebook.com/truestretchapp", "bio": "short",  "bio_limit": 101,  "max_links": 5},
-    {"id": "x",         "name": "X",         "status": "live",    "url": "https://x.com/truestretchapp", "bio": "medium", "bio_limit": 160,  "max_links": 1},
+    {"id": "tiktok",    "name": "TikTok",    "status": "live",    "url": "https://www.tiktok.com/@truestretchapp", "bio": "tiktok",  "bio_limit": 80,   "max_links": 1},
+    {"id": "instagram", "name": "Instagram", "status": "live",    "url": "https://www.instagram.com/truestretchapp", "bio": "instagram", "bio_limit": 150,  "max_links": 5},
+    {"id": "facebook",  "name": "Facebook",  "status": "live",    "url": "https://www.facebook.com/truestretchapp", "bio": "facebook",  "bio_limit": 255,  "max_links": 5},
+    {"id": "x",         "name": "X",         "status": "live",    "url": "https://x.com/truestretchapp", "bio": "x", "bio_limit": 160,  "max_links": 1},
     {"id": "threads",   "name": "Threads",   "status": "planned", "url": "", "bio": "medium", "bio_limit": 150,  "max_links": 5}
   ]
 }

@@ -7,6 +7,7 @@ About box. This tool writes that into every place that shows it:
   docs/index.html      footer links + the JSON-LD "sameAs" list (search engines link the profiles together)
   docs/*/index.html    guide-page footers
   docs/llms.txt        "Channels and contact" section
+  generated pages      About, guides and llms-full.txt (rebuilt by tools/make_site_pages.py)
   GitHub repo page     description, website and topics (with --github, needs gh)
 
 Channel profiles (YouTube, TikTok, ...) can't all be written from here, so the tool keeps a fingerprint of the
@@ -236,6 +237,9 @@ def main(argv=None):
         return 0
 
     file_problems(data, write=True)
+    if ROOT == Path(__file__).resolve().parent.parent:  # not when a test points ROOT at a temporary copy
+        import make_site_pages  # the generated pages (About, guides, llms-full.txt) show the channels too
+        make_site_pages.main([])
     gh_ok = github_sync(data, apply=a.github)
     state = read_state()
     if gh_ok and a.github:

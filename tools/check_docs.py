@@ -152,6 +152,11 @@ def main():
         problems.append(f"docs/sitemap.xml: lastmod {lastmod.group(1)} is older than the newest release "
                         f"({newest.group(1)})")
 
+    # ---- channels & contacts: tools/channels.json is the single source (tools/sync_channels.py) -------------
+    sys.path.insert(0, str(ROOT / "tools"))
+    import sync_channels
+    problems += sync_channels.file_problems(sync_channels.load(), write=False)
+
     if problems:
         print("\n".join("PROBLEM  " + p for p in problems))
         print(f"\n{len(problems)} problem(s) — fix them before releasing")

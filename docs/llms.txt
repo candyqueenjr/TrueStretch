@@ -19,3 +19,11 @@
 - [Download the latest release](https://github.com/candyqueenjr/TrueStretch/releases/latest)
 - [Changelog](https://github.com/candyqueenjr/TrueStretch/blob/main/CHANGELOG.md)
 - [Privacy](https://github.com/candyqueenjr/TrueStretch/blob/main/PRIVACY.md)
+
+<!-- channels:start -->
+## Channels and contact
+- [GitHub](https://github.com/candyqueenjr/TrueStretch)
+- Feedback: truestretchapp+feedback@gmail.com
+- Bug reports: truestretchapp+bugs@gmail.com
+- Business: truestretchapp+business@gmail.com
+<!-- channels:end -->

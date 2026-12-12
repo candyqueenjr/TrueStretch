@@ -1,0 +1,30 @@
+{
+  "_readme": "The ONLY place to edit TrueStretch's public channels, contact addresses, bios and the GitHub About box. Then run: python tools/sync_channels.py --github  (it rewrites README, website, llms.txt, JSON-LD and the repo page, and lists every channel profile that must be updated).",
+  "brand": "TrueStretch",
+  "website": "https://candyqueenjr.github.io/TrueStretch/",
+  "github": "https://github.com/candyqueenjr/TrueStretch",
+  "email": {
+    "main": "truestretchapp@gmail.com",
+    "feedback": "truestretchapp+feedback@gmail.com",
+    "bugs": "truestretchapp+bugs@gmail.com",
+    "business": "truestretchapp+business@gmail.com"
+  },
+  "github_about": {
+    "description": "True stretched resolution for VALORANT in one click, plus Optimize Max (FPS & input delay), match history, server ping and Game Color. Free, open source (GPL-3.0), fully automatic on NVIDIA, AMD and Intel.",
+    "topics": ["4-3", "amd", "fps", "gaming", "intel", "nvidia", "stretched-resolution", "true-stretched", "valorant", "windows", "fps-boost", "input-lag", "open-source", "optimizer", "pyside6", "stretched-res", "valorant-tools", "windows-11", "digital-vibrance", "ping"]
+  },
+  "bio": {
+    "short": "Free true stretched res + FPS boost for VALORANT 🎯 Open source",
+    "medium": "True stretched resolution for VALORANT, no black bars 🎯 Plus Optimize Max for FPS & input delay. Free, open source, Windows.",
+    "long": "TrueStretch gives VALORANT true stretched resolution in one click, with no black bars, on NVIDIA, AMD and Intel. Optimize Max tunes Windows and VALORANT settings for more FPS and less input delay, and every change can be undone.\n\nFree and open source (GPL-3.0) for Windows 10/11, updated every day.\n\nDownload: {website}\nSource code: {github}\nFeedback: {feedback}\nBusiness: {business}\n\nTrueStretch isn't endorsed by Riot Games."
+  },
+  "channels": [
+    {"id": "github",    "name": "GitHub",    "status": "live",    "url": "https://github.com/candyqueenjr/TrueStretch", "bio": "medium", "bio_limit": 350,  "max_links": 1},
+    {"id": "youtube",   "name": "YouTube",   "status": "planned", "url": "", "bio": "long",   "bio_limit": 1000, "max_links": 14},
+    {"id": "tiktok",    "name": "TikTok",    "status": "planned", "url": "", "bio": "short",  "bio_limit": 80,   "max_links": 1},
+    {"id": "instagram", "name": "Instagram", "status": "planned", "url": "", "bio": "medium", "bio_limit": 150,  "max_links": 5},
+    {"id": "facebook",  "name": "Facebook",  "status": "planned", "url": "", "bio": "short",  "bio_limit": 101,  "max_links": 5},
+    {"id": "x",         "name": "X",         "status": "planned", "url": "", "bio": "medium", "bio_limit": 160,  "max_links": 1},
+    {"id": "threads",   "name": "Threads",   "status": "planned", "url": "", "bio": "medium", "bio_limit": 150,  "max_links": 5}
+  ]
+}

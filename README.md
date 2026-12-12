@@ -250,6 +250,9 @@ GitHub and Riot's public server status for your region, both of which can be tur
 - [Report a bug](https://github.com/candyqueenjr/TrueStretch/issues/new?template=bug_report.yml) — attach the support file from *Settings › Report a problem › Support file*
 - [Suggest a feature](https://github.com/candyqueenjr/TrueStretch/issues/new?template=feature_request.yml)
 - [Discussions](https://github.com/candyqueenjr/TrueStretch/discussions) — questions, tips, setups
+<!-- channels:start -->
+- Email: feedback [truestretchapp+feedback@gmail.com](mailto:truestretchapp+feedback@gmail.com) · business [truestretchapp+business@gmail.com](mailto:truestretchapp+business@gmail.com)
+<!-- channels:end -->
 
 ---
 

@@ -12,9 +12,9 @@
 - Code signing: applied for with SignPath Foundation; releases are currently unsigned and verifiable by SHA-256. A one-command install exists for PCs with Smart App Control.
 
 ## Links
-- [Website](https://candyqueenjr.github.io/TrueStretch/)
-- [Guide: how to get true stretched in VALORANT (2026)](https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/)
-- [Guide: VALORANT black bars fix — find the cause from where the bars are](https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/)
+- [Website](https://truestretch.pro/)
+- [Guide: how to get true stretched in VALORANT (2026)](https://truestretch.pro/valorant-true-stretched/)
+- [Guide: VALORANT black bars fix — find the cause from where the bars are](https://truestretch.pro/valorant-black-bars-fix/)
 - [Source code and README](https://github.com/candyqueenjr/TrueStretch)
 - [Download the latest release](https://github.com/candyqueenjr/TrueStretch/releases/latest)
 - [Changelog](https://github.com/candyqueenjr/TrueStretch/blob/main/CHANGELOG.md)

@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://candyqueenjr.github.io/TrueStretch/</loc>
+    <loc>https://truestretch.pro/</loc>
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
-    <loc>https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/</loc>
+    <loc>https://truestretch.pro/valorant-true-stretched/</loc>
     <lastmod>2026-12-06</lastmod>
   </url>
   <url>
-    <loc>https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/</loc>
+    <loc>https://truestretch.pro/valorant-black-bars-fix/</loc>
     <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://truestretch.pro/privacy/</loc>
+    <lastmod>2026-12-12</lastmod>
   </url>
 </urlset>

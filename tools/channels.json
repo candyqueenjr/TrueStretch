@@ -1,7 +1,7 @@
 {
   "_readme": "The ONLY place to edit TrueStretch's public channels, contact addresses, bios and the GitHub About box. Then run: python tools/sync_channels.py --github  (it rewrites README, website, llms.txt, JSON-LD and the repo page, and lists every channel profile that must be updated).",
   "brand": "TrueStretch",
-  "website": "https://candyqueenjr.github.io/TrueStretch/",
+  "website": "https://truestretch.pro/",
   "github": "https://github.com/candyqueenjr/TrueStretch",
   "email": {
     "main": "truestretchapp@gmail.com",

@@ -89,7 +89,7 @@ def main(argv):
     if not os.path.isfile(cmd[0]) or not os.path.isfile(cmd[1]):
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, "TrueStretch isn't fully installed. Run the install command from "
-                                         "https://candyqueenjr.github.io/TrueStretch/ again.", "TrueStretch", 0x10)
+                                         "https://truestretch.pro/ again.", "TrueStretch", 0x10)
         return 1
     subprocess.Popen(cmd, cwd=os.path.dirname(cmd[1]), close_fds=True)
     return 0

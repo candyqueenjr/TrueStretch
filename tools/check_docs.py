@@ -124,7 +124,7 @@ def main():
             problems.append(f"docs/llms.txt: 'Latest version: {version}' missing")
     for page in sorted((ROOT / "docs").glob("*/index.html")):
         rel = page.relative_to(ROOT).as_posix()
-        url = f"https://candyqueenjr.github.io/TrueStretch/{page.parent.name}/"
+        url = f"https://truestretch.pro/{page.parent.name}/"
         if url not in read("docs/sitemap.xml"):
             problems.append(f"docs/sitemap.xml doesn't list {url}")
         text = page.read_text(encoding="utf-8")
@@ -156,6 +156,12 @@ def main():
     sys.path.insert(0, str(ROOT / "tools"))
     import sync_channels
     problems += sync_channels.file_problems(sync_channels.load(), write=False)
+
+    # ---- the website's privacy page is generated from PRIVACY.md (tools/make_privacy_page.py) --------------
+    import make_privacy_page
+    page = make_privacy_page.PAGE.read_text(encoding="utf-8") if make_privacy_page.PAGE.exists() else ""
+    if page != make_privacy_page.render():
+        problems.append("docs/privacy/index.html is out of date with PRIVACY.md - run python tools/make_privacy_page.py")
 
     if problems:
         print("\n".join("PROBLEM  " + p for p in problems))

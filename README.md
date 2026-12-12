@@ -9,7 +9,7 @@
 [![Windows](https://img.shields.io/badge/WINDOWS-10%20%2F%2011-34495c?style=flat-square&labelColor=0f1923)](#requirements)
 [![Free](https://img.shields.io/badge/PRICE-FREE-34495c?style=flat-square&labelColor=0f1923)](#faq)
 
-**[DOWNLOAD TRUESTRETCH.EXE](https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe)** &nbsp;/&nbsp; [WEBSITE & VALORANT TRUE STRETCHED GUIDE](https://candyqueenjr.github.io/TrueStretch/) &nbsp;/&nbsp; [CHANGELOG](CHANGELOG.md) &nbsp;/&nbsp; [REPORT A PROBLEM](https://github.com/candyqueenjr/TrueStretch/issues/new/choose)
+**[DOWNLOAD TRUESTRETCH.EXE](https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe)** &nbsp;/&nbsp; [WEBSITE & VALORANT TRUE STRETCHED GUIDE](https://truestretch.pro/) &nbsp;/&nbsp; [CHANGELOG](CHANGELOG.md) &nbsp;/&nbsp; [REPORT A PROBLEM](https://github.com/candyqueenjr/TrueStretch/issues/new/choose)
 
 <sub>Free and open source. If TrueStretch helps you, press <b>⭐ Star</b> at the top of this page — it helps other players find it.</sub>
 
@@ -35,7 +35,7 @@ press Optimize, and everything can be undone.
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440 |
 
 Doing it by hand instead? Read the step-by-step
-**[guide to true stretched in VALORANT (2026)](https://candyqueenjr.github.io/TrueStretch/valorant-true-stretched/)**
+**[guide to true stretched in VALORANT (2026)](https://truestretch.pro/valorant-true-stretched/)**
 — including how to fix black bars.
 
 ## Features
@@ -134,7 +134,7 @@ Smart App Control (Windows 11) blocks every program that isn't code-signed or wi
 <i>Run anyway</i> button. TrueStretch.exe isn't code-signed yet, so use the <b>one-command install</b> instead: it runs
 TrueStretch from its open-source code with the official Python and Qt, which are signed by their makers, so Smart
 App Control allows them. Open <b>PowerShell</b> (Start menu → type <i>PowerShell</i> → Enter) and paste:
-<pre>irm https://candyqueenjr.github.io/TrueStretch/install.ps1 | iex</pre>
+<pre>irm https://truestretch.pro/install.ps1 | iex</pre>
 It installs Python for your Windows user if needed, puts TrueStretch on your Desktop and in the Start menu, starts
 it, and updates itself like the normal version. It changes no Windows security setting. You can
 <a href="docs/install.ps1">read exactly what it does</a> first. To remove it, delete the
@@ -173,7 +173,7 @@ TrueStretch tells you once you've signed in — close VALORANT and press <b>Play
 (NVIDIA), <b>Full panel</b> (AMD) or <b>Stretch</b> (Intel). <b>Black bars top and bottom in a match:</b> VALORANT
 letterboxed itself because the desktop was stretched too early or the game could read the monitor's real shape.
 TrueStretch sets the scaling, turns the monitor drivers off before launch and switches only after the map has loaded,
-so neither happens. Every kind of black bars and its fix: <a href="https://candyqueenjr.github.io/TrueStretch/valorant-black-bars-fix/">VALORANT black bars fix</a>.
+so neither happens. Every kind of black bars and its fix: <a href="https://truestretch.pro/valorant-black-bars-fix/">VALORANT black bars fix</a>.
 </details>
 
 <details>

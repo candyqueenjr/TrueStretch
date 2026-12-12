@@ -1,7 +1,7 @@
 # TrueStretch - one-command install, for PCs where Windows "Smart App Control" blocks TrueStretch.exe.
 #
 #   Open PowerShell (Start menu -> type "PowerShell" -> Enter) and paste:
-#       irm https://candyqueenjr.github.io/TrueStretch/install.ps1 | iex
+#       irm https://truestretch.pro/install.ps1 | iex
 #
 # What it does (nothing else):
 #   1. Uses Python 3.12 if it's installed, otherwise downloads the official installer from python.org (signed by the

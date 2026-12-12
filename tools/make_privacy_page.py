@@ -1,7 +1,8 @@
-"""Build docs/privacy/index.html (https://truestretch.pro/privacy/) from PRIVACY.md, so the two never drift.
+"""Build the legal pages from their Markdown sources, so the two never drift:
+docs/privacy/index.html from PRIVACY.md and docs/terms/index.html from TERMS.md.
 
-    python tools/make_privacy_page.py           write the page
-    python tools/make_privacy_page.py --check   exit 1 if the page is out of date (check_docs runs this)
+    python tools/make_privacy_page.py           write the pages
+    python tools/make_privacy_page.py --check   exit 1 if a page is out of date (check_docs runs this)
 """
 import html
 import pathlib
@@ -12,6 +13,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "PRIVACY.md"
 PAGE = ROOT / "docs" / "privacy" / "index.html"
 SITE = "https://truestretch.pro/"
+# slug: (source, <title>, og:title, label, h1)
+PAGES = {
+    "privacy": (SOURCE, "TrueStretch Privacy: No Account, No Telemetry, No Ads", "TrueStretch privacy", "Privacy", "Privacy"),
+    "terms": (ROOT / "TERMS.md", "TrueStretch Terms of Service: Free, Open Source, As Is", "TrueStretch terms of service",
+              "Terms", "Terms of Service"),
+}
 
 
 def inline(text):
@@ -59,20 +66,21 @@ def body(md):
     return "\n".join(blocks)
 
 
-def render():
-    md = SOURCE.read_text(encoding="utf-8")
+def render(slug="privacy"):
+    source, title, og_title, label, h1 = PAGES[slug]
+    md = source.read_text(encoding="utf-8")
     intro = next(l for l in md.splitlines()[1:] if l.strip())
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrueStretch Privacy: No Account, No Telemetry, No Ads</title>
+<title>{title}</title>
 <meta name="description" content="{html.escape(intro)}">
-<link rel="canonical" href="{SITE}privacy/">
-<meta property="og:title" content="TrueStretch privacy">
+<link rel="canonical" href="{SITE}{slug}/">
+<meta property="og:title" content="{og_title}">
 <meta property="og:description" content="{html.escape(intro)}">
-<meta property="og:url" content="{SITE}privacy/">
+<meta property="og:url" content="{SITE}{slug}/">
 <meta property="og:type" content="article">
 <meta property="og:image" content="{SITE}assets/banner.png">
 <meta name="theme-color" content="#0f1923">
@@ -86,7 +94,7 @@ def render():
 <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
-<!-- generated from PRIVACY.md by tools/make_privacy_page.py - edit PRIVACY.md, not this file -->
+<!-- generated from {source.name} by tools/make_privacy_page.py - edit {source.name}, not this file -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
@@ -102,8 +110,8 @@ def render():
 <main id="main" class="guide">
   <div class="wrap">
     <article>
-      <p class="label"><span class="sq"></span>// Privacy</p>
-      <h1>Privacy</h1>
+      <p class="label"><span class="sq"></span>// {label}</p>
+      <h1>{h1}</h1>
       <p class="tldr">{inline(intro)}</p>
 {body(md.replace(intro, "", 1))}
     </article>
@@ -112,7 +120,7 @@ def render():
 
 <footer class="foot">
   <div class="wrap">
-    <p class="legal">TrueStretch is free and open source under the GNU GPL v3, made by <a href="https://github.com/candyqueenjr">candyqueenjr</a>. <a href="../">Home</a> · <a href="https://github.com/candyqueenjr/TrueStretch">Source code</a> · <a href="./" aria-current="page">Privacy</a></p>
+    <p class="legal">TrueStretch is free and open source under the GNU GPL v3, made by <a href="https://github.com/candyqueenjr">candyqueenjr</a>. <a href="../">Home</a> · <a href="https://github.com/candyqueenjr/TrueStretch">Source code</a> · {legal_links(slug)}</p>
     <p class="legal">TrueStretch isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, VALORANT, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
   </div>
 </footer>
@@ -121,19 +129,31 @@ def render():
 """
 
 
+def legal_links(slug):
+    return " · ".join(f'<a href="./" aria-current="page">{PAGES[s][3]}</a>' if s == slug else f'<a href="../{s}/">{PAGES[s][3]}</a>'
+                      for s in PAGES)
+
+
+def page_path(slug):
+    return ROOT / "docs" / slug / "index.html"
+
+
 def main(argv):
-    page = render()
-    current = PAGE.read_text(encoding="utf-8") if PAGE.exists() else ""
-    if "--check" in argv:
-        if current != page:
-            print("docs/privacy/index.html is out of date with PRIVACY.md - run python tools/make_privacy_page.py")
-            return 1
-        print("OK - privacy page matches PRIVACY.md")
-        return 0
-    PAGE.parent.mkdir(parents=True, exist_ok=True)
-    PAGE.write_text(page, encoding="utf-8", newline="\n")
-    print("wrote docs/privacy/index.html")
-    return 0
+    bad = 0
+    for slug, (source, *_rest) in PAGES.items():
+        page, path = render(slug), page_path(slug)
+        current = path.read_text(encoding="utf-8") if path.exists() else ""
+        if "--check" in argv:
+            if current != page:
+                print(f"docs/{slug}/index.html is out of date with {source.name} - run python tools/make_privacy_page.py")
+                bad = 1
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(page, encoding="utf-8", newline="\n")
+        print(f"wrote docs/{slug}/index.html")
+    if "--check" in argv and not bad:
+        print("OK - legal pages match PRIVACY.md and TERMS.md")
+    return bad
 
 
 if __name__ == "__main__":

@@ -284,8 +284,35 @@ Buttons such as Report a problem, Get VALORANT or Get the latest driver open a w
 - TrueStretch reads VALORANT's own settings files and log (%LOCALAPPDATA%\VALORANT\Saved) to set the resolution, to know when a match has loaded, and to show your match statistics, ping and account settings side by side. My PC also checks whether the game's logs closed normally and reads the date and cause of VALORANT's crash reports (Saved\Crashes); the raw crash text is never shown, stored or sent. Account IDs found in the log are never stored or shown in reports. It never reads game memory and never sends any of it anywhere.
 ## Support file
 Settings › Report a problem › Support file creates a zip on your Desktop with TrueStretch's logs and settings, a summary of your screens and graphics card, and only the display-related lines of VALORANT's log, with account IDs and web addresses removed. Nothing is uploaded: you decide whether to attach it to a bug report.
+## TrueStretch Social (our posting tool)
+The TrueStretch team publishes its own update videos with a small tool called TrueStretch Social. It is used only for TrueStretch's own TikTok and YouTube accounts and is never offered to other people.
+- It asks TikTok and YouTube only for the account's basic profile (name, avatar, ID) and permission to upload videos to that same account. It never reads followers, messages, comments or anyone else's data.
+- The sign-in tokens are stored only on the maintainer's PC, never in the repository or on any server, and are deleted when access is revoked (TikTok: Settings › Security › Apps and services; Google: account permissions).
+- Nothing it receives is sold, shared or used for ads or tracking.
 ## Statement
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it, except the anonymous update check and the Riot server status request described above, both of which can be turned off.
+
+---
+Source: https://truestretch.pro/terms/
+
+// Terms
+# Terms of Service
+TrueStretch is free, open-source software for Windows; by downloading or using it you agree to these short terms.
+## The software
+- TrueStretch is licensed under the GNU General Public License v3. You may use, study, share and change it under that licence.
+- It is provided as is, without any warranty, as the GPL says. You use it at your own risk. Every change TrueStretch makes to Windows, your graphics driver or VALORANT's settings can be undone from the app.
+- TrueStretch only changes settings files, display settings and Windows options. It never reads or changes game memory and never touches Riot Vanguard.
+- TrueStretch isn't endorsed by Riot Games. You are responsible for following the terms of the games you play.
+## The website and channels
+- truestretch.pro and the official TrueStretch channels (listed on the About page) share guides and update videos. Guides describe settings as they were on the date shown; games and drivers change.
+- The only official download is the latest release on GitHub. Copies from anywhere else aren't ours.
+## TrueStretch Social (our posting tool)
+- TrueStretch Social is the small tool the TrueStretch team uses to publish its own update videos to its own TikTok and YouTube accounts. It isn't offered to other users and never posts for anyone else.
+- It asks each platform only for the permissions it needs to publish TrueStretch's videos to TrueStretch's own account, and it follows each platform's terms (for TikTok, the TikTok Terms of Service and Developer Terms).
+- What it stores is described in the Privacy page.
+## Changes and contact
+- These terms may change with new versions; the date of the latest change is in the repository's history.
+- Questions: GitHub issues or truestretchapp+feedback@gmail.com.
 
 ---
 Source: https://truestretch.pro/best-valorant-settings/

@@ -168,6 +168,10 @@ def main():
     page = make_privacy_page.PAGE.read_text(encoding="utf-8") if make_privacy_page.PAGE.exists() else ""
     if page != make_privacy_page.render():
         problems.append("docs/privacy/index.html is out of date with PRIVACY.md - run python tools/make_privacy_page.py")
+    for slug in make_privacy_page.PAGES:
+        path = make_privacy_page.page_path(slug)
+        if slug != "privacy" and (not path.exists() or path.read_text(encoding="utf-8") != make_privacy_page.render(slug)):
+            problems.append(f"docs/{slug}/index.html is out of date - run python tools/make_privacy_page.py")
 
     # ---- security.txt must not expire (RFC 9116) and the web manifest must point at real icons ---------------
     import datetime

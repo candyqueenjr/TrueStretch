@@ -43,6 +43,17 @@ when you click them.
 screens and graphics card, and only the display-related lines of VALORANT's log, with account IDs and web addresses
 removed. Nothing is uploaded: you decide whether to attach it to a bug report.
 
+## TrueStretch Social (our posting tool)
+
+The TrueStretch team publishes its own update videos with a small tool called TrueStretch Social. It is used only for
+TrueStretch's own TikTok and YouTube accounts and is never offered to other people.
+
+- It asks TikTok and YouTube only for the account's basic profile (name, avatar, ID) and permission to upload videos
+  to that same account. It never reads followers, messages, comments or anyone else's data.
+- The sign-in tokens are stored only on the maintainer's PC, never in the repository or on any server, and are
+  deleted when access is revoked (TikTok: Settings › Security › Apps and services; Google: account permissions).
+- Nothing it receives is sold, shared or used for ads or tracking.
+
 ## Statement
 
 This program will not transfer any information to other networked systems unless specifically requested by the user

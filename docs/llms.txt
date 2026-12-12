@@ -23,6 +23,7 @@
 - [Download the latest release](https://github.com/candyqueenjr/TrueStretch/releases/latest)
 - [Changelog](https://github.com/candyqueenjr/TrueStretch/blob/main/CHANGELOG.md)
 - [Privacy](https://truestretch.pro/privacy/)
+- [Terms of Service](https://truestretch.pro/terms/)
 
 <!-- channels:start -->
 ## Channels and contact

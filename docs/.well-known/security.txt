@@ -1,0 +1,6 @@
+# TrueStretch security contact. Please don't report vulnerabilities in public issues.
+Contact: https://github.com/candyqueenjr/TrueStretch/security/advisories/new
+Policy: https://github.com/candyqueenjr/TrueStretch/blob/main/SECURITY.md
+Canonical: https://truestretch.pro/.well-known/security.txt
+Preferred-Languages: en
+Expires: 2027-12-12T00:00:00.000Z

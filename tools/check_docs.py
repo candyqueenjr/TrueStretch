@@ -163,6 +163,22 @@ def main():
     if page != make_privacy_page.render():
         problems.append("docs/privacy/index.html is out of date with PRIVACY.md - run python tools/make_privacy_page.py")
 
+    # ---- security.txt must not expire (RFC 9116) and the web manifest must point at real icons ---------------
+    import datetime
+    sec = ROOT / "docs" / ".well-known" / "security.txt"
+    m = re.search(r"^Expires: (\d{4}-\d\d-\d\d)", sec.read_text(encoding="utf-8"), re.M) if sec.exists() else None
+    if not m:
+        problems.append("docs/.well-known/security.txt is missing or has no Expires line")
+    elif datetime.date.fromisoformat(m.group(1)) - datetime.date.today() < datetime.timedelta(days=30):
+        problems.append(f"docs/.well-known/security.txt expires {m.group(1)} - move Expires a year ahead")
+    try:
+        manifest = json.loads((ROOT / "docs" / "site.webmanifest").read_text(encoding="utf-8"))
+        for icon in manifest.get("icons", []):
+            if not (ROOT / "docs" / icon["src"].lstrip("/")).exists():
+                problems.append(f"docs/site.webmanifest: icon {icon['src']} doesn't exist")
+    except (OSError, ValueError) as e:
+        problems.append(f"docs/site.webmanifest: {e}")
+
     if problems:
         print("\n".join("PROBLEM  " + p for p in problems))
         print(f"\n{len(problems)} problem(s) — fix them before releasing")

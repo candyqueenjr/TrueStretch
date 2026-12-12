@@ -589,7 +589,12 @@ kbd { display: inline-block; font: 600 14px/1.3 var(--disp); letter-spacing: .06
 .guide h3 { font-size: 18px; margin: 24px 0 8px; }
 .guide p, .guide li { line-height: 1.65; color: var(--muted); }
 .guide p b, .guide li b, .guide strong { color: var(--cream); }
-.guide ol, .guide ul { padding-left: 1.3em; }
+.guide ol, .guide ul { padding-left: 1.4em; margin: 10px 0 14px; }
+.guide ol { list-style: decimal; }
+.guide ul { list-style: square; }
+.guide li { padding-left: .25em; }
+.guide li + li { margin-top: 8px; }
+.guide li::marker { color: var(--red); font-weight: 600; }
 .guide .tldr { border-left: 3px solid var(--red); padding: 4px 0 4px 18px; color: var(--cream); font-size: 18px; }
 .guide .updated { color: var(--faint); font-size: 13px; }
 .guide a { color: var(--red); }

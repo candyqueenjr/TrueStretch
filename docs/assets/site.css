@@ -602,3 +602,16 @@ kbd { display: inline-block; font: 600 14px/1.3 var(--disp); letter-spacing: .06
 /* text tables (black bars causes): let cells wrap so the first column isn't squeezed */
 .res.text td { white-space: normal; font-variant-numeric: normal; }
 .res.text tbody th { width: 34%; }
+
+.guide .more { margin-top: 40px; padding-top: 18px; border-top: 1px solid rgba(236, 232, 225, .14); }
+/* long three-column tables (error codes, best settings): a card per row on phones */
+.res.stack tbody th { width: 22%; }
+@media (max-width: 639px) {
+  .res.stack, .res.stack tbody, .res.stack tr, .res.stack th, .res.stack td { display: block; width: auto; }
+  .res.stack thead { display: none; }
+  .res.stack caption { display: block; width: auto; }
+  .res.stack tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .res.stack th, .res.stack td { padding: 2px 0; border: 0; }
+  .res.stack tbody th { width: auto; font-size: 16px; }
+  .res.stack td + td { color: var(--muted); }
+}

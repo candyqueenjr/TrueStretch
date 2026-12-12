@@ -158,6 +158,12 @@ def main():
     problems += sync_channels.file_problems(sync_channels.load(), write=False)
 
     # ---- the website's privacy page is generated from PRIVACY.md (tools/make_privacy_page.py) --------------
+    import make_site_pages
+    import seo_check
+    for path, text in make_site_pages.build().items():
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            problems.append(f"{path.relative_to(ROOT).as_posix()} is out of date - run python tools/make_site_pages.py")
+    problems += [f"website (search/answer engines): {p}" for p in seo_check.problems()]
     import make_privacy_page
     page = make_privacy_page.PAGE.read_text(encoding="utf-8") if make_privacy_page.PAGE.exists() else ""
     if page != make_privacy_page.render():

@@ -96,6 +96,9 @@ TARGETS = [  # (file, builder of the text between the channels:start and channel
     ("docs/index.html", site_footer_block),
     ("docs/valorant-true-stretched/index.html", guide_footer_block),
     ("docs/valorant-black-bars-fix/index.html", guide_footer_block),
+    ("docs/best-valorant-settings/index.html", guide_footer_block),
+    ("docs/valorant-error-codes/index.html", guide_footer_block),
+    ("docs/about/index.html", guide_footer_block),
     ("docs/llms.txt", llms_block),
 ]
 

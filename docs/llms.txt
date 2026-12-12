@@ -15,10 +15,14 @@
 - [Website](https://truestretch.pro/)
 - [Guide: how to get true stretched in VALORANT (2026)](https://truestretch.pro/valorant-true-stretched/)
 - [Guide: VALORANT black bars fix — find the cause from where the bars are](https://truestretch.pro/valorant-black-bars-fix/)
+- [Guide: best VALORANT settings for FPS and low input delay (generated from Optimize Max's own list)](https://truestretch.pro/best-valorant-settings/)
+- [VALORANT error codes: every VAN and VAL code with Riot's fix](https://truestretch.pro/valorant-error-codes/)
+- [About: who makes TrueStretch, how it's tested, sources](https://truestretch.pro/about/)
+- [Full text of every page](https://truestretch.pro/llms-full.txt)
 - [Source code and README](https://github.com/candyqueenjr/TrueStretch)
 - [Download the latest release](https://github.com/candyqueenjr/TrueStretch/releases/latest)
 - [Changelog](https://github.com/candyqueenjr/TrueStretch/blob/main/CHANGELOG.md)
-- [Privacy](https://github.com/candyqueenjr/TrueStretch/blob/main/PRIVACY.md)
+- [Privacy](https://truestretch.pro/privacy/)
 
 <!-- channels:start -->
 ## Channels and contact

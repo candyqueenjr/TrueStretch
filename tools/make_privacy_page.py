@@ -67,7 +67,7 @@ def render():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy · TrueStretch</title>
+<title>TrueStretch Privacy: No Account, No Telemetry, No Ads</title>
 <meta name="description" content="{html.escape(intro)}">
 <link rel="canonical" href="{SITE}privacy/">
 <meta property="og:title" content="TrueStretch privacy">

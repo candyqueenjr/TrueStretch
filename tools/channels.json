@@ -20,7 +20,7 @@
   },
   "channels": [
     {"id": "github",    "name": "GitHub",    "status": "live",    "url": "https://github.com/candyqueenjr/TrueStretch", "bio": "medium", "bio_limit": 350,  "max_links": 1},
-    {"id": "youtube",   "name": "YouTube",   "status": "planned", "url": "", "bio": "long",   "bio_limit": 1000, "max_links": 14},
+    {"id": "youtube",   "name": "YouTube",   "status": "live",    "url": "https://www.youtube.com/@truestretchapp", "bio": "long",   "bio_limit": 1000, "max_links": 14},
     {"id": "tiktok",    "name": "TikTok",    "status": "planned", "url": "", "bio": "short",  "bio_limit": 80,   "max_links": 1},
     {"id": "instagram", "name": "Instagram", "status": "planned", "url": "", "bio": "medium", "bio_limit": 150,  "max_links": 5},
     {"id": "facebook",  "name": "Facebook",  "status": "planned", "url": "", "bio": "short",  "bio_limit": 101,  "max_links": 5},

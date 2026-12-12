@@ -55,7 +55,13 @@ def channel(d, cid):
     return next(c for c in d["channels"] if c["id"] == cid)
 
 
+# start from "only GitHub is live", whatever is live in the real repo today, so the story below always holds
+for c in data["channels"]:
+    if c["id"] != "github":
+        c.update(status="planned", url="")
 save(data)
+run()
+sc.STATE.unlink(missing_ok=True)
 check(run("--check")[0] == 0, "a fresh copy starts in step")
 
 # a channel goes live

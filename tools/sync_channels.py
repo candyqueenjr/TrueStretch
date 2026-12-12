@@ -197,6 +197,8 @@ def github_sync(data, apply):
 
 
 def main(argv=None):
+    if hasattr(sys.stdout, "reconfigure"):  # bios contain emoji; a Windows console defaults to cp1252
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--github", action="store_true")

@@ -252,7 +252,7 @@ GitHub and Riot's public server status for your region, both of which can be tur
 - [Discussions](https://github.com/candyqueenjr/TrueStretch/discussions) — questions, tips, setups
 <!-- channels:start -->
 - Email: feedback [truestretchapp+feedback@gmail.com](mailto:truestretchapp+feedback@gmail.com) · business [truestretchapp+business@gmail.com](mailto:truestretchapp+business@gmail.com)
-- Follow TrueStretch: [YouTube](https://www.youtube.com/@truestretchapp) · [TikTok](https://www.tiktok.com/@truestretchapp) · [Instagram](https://www.instagram.com/truestretchapp)
+- Follow TrueStretch: [YouTube](https://www.youtube.com/@truestretchapp) · [TikTok](https://www.tiktok.com/@truestretchapp) · [Instagram](https://www.instagram.com/truestretchapp) · [Facebook](https://www.facebook.com/truestretchapp)
 <!-- channels:end -->
 
 ---

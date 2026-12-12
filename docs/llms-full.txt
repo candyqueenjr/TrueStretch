@@ -536,5 +536,5 @@ TrueStretch is made by candyqueenjr, an independent developer who plays VALORANT
 - Bug reports: truestretchapp+bugs@gmail.com or GitHub issues
 - Business and press: truestretchapp+business@gmail.com
 - Security: report privately on GitHub
-- Follow: GitHub · YouTube · TikTok · Instagram
+- Follow: GitHub · YouTube · TikTok · Instagram · Facebook
 More guides: True stretched in VALORANT · Black bars fix · Best settings for FPS · VAN / VAL error codes

@@ -124,6 +124,8 @@ def main():
     minimized = "--minimized" in sys.argv     # start with Windows / quiet-update restarts (3.4.0: no setting)
     if not (minimized and QSystemTrayIcon.isSystemTrayAvailable()):
         window.show()
+    else:
+        window.started_in_tray = True       # its start-up notices wait until the window is first opened
     from PySide6.QtCore import QTimer
     QTimer.singleShot(500, window.startup if window.isVisible() else window.check_recovery)
     QTimer.singleShot(20000, updater.cleanup_after_update)     # the old copy may still be closing at first

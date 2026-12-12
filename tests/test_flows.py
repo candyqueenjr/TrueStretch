@@ -2,7 +2,9 @@
 the welcome scan uses calm "handled for you" rows instead of warnings and shows Riot's TPM 2.0 / Secure Boot rule,
 a stretch size the driver saved but Windows lists only after a restart is explained as such (not "can't add"),
 time the PC spends asleep doesn't count toward "VALORANT didn't start in time", and Optimize doesn't pre-tick
-changes that need a restart."""
+changes that need a restart.
+3.6.0: VALORANT started outside Play stretched is explained once (and a not-set-up session doesn't flicker the
+desktop), a first session notices the sign-in, and an unplugged chosen screen falls back to the main one out loud."""
 import os
 import sys
 import tempfile
@@ -133,6 +135,99 @@ check(page.selected == {"a", "c"}, "after a scan: everything ticked except the c
 page.selected.add("b")
 OptimizePage._sync_selection(page)
 check("b" in page.selected, "...a restart change the player ticked stays ticked")
+
+# ---- 3.6.0: VALORANT started outside Play stretched (Riot Client, a shortcut) -----------------------------------
+def start_stub(prepared=True, undone=False, drivers_on=False, ready=True, accounts=("a",), last=None, first=False,
+               outside_seen=False):
+    s = types.SimpleNamespace()
+    s.messages = []
+    s.notify = lambda level, text, routine=False: s.messages.append((level, text, routine))
+    gs = {"prepared": prepared, "width": 1440, "height": 1080}
+    if undone:
+        gs["undone"] = True
+    s.gs = lambda gid: gs
+    s.settings = types.SimpleNamespace(app={"outside_hint_shown": outside_seen}, save=lambda: None)
+    s.games = {"valorant": types.SimpleNamespace(name="VALORANT", target_ready=lambda t, w, h, g: ready)}
+    s._first_run = {"valorant"} if first else set()
+    s._not_set_up, s._signed_in_seen, s._sign_in_check = set(), set(), 0.0
+    s.SIGN_IN_CHECK_S = eng.Engine.SIGN_IN_CHECK_S
+    s.monitor_drivers_on = lambda gid=None: drivers_on
+    s.native_mode = lambda gid, modes=None: NATIVE
+    s.targets_list = [types.SimpleNamespace(key=k, is_default=False, last_signed_in=(k == last),
+                                            path=Path(__file__)) for k in accounts]
+    s.selected_targets = lambda gid: [types.SimpleNamespace(key="_default", is_default=True,
+                                                            path=Path(__file__))] + s.targets_list
+    for name in ("start_check", "_session_target", "_watch_first_sign_in"):
+        setattr(s, name, types.MethodType(getattr(eng.Engine, name), s))
+    return s
+
+
+s = start_stub()
+check(s.start_check("valorant", launched=False) is None and not s.messages,
+      "set up and started from the Riot Client: nothing to say, it stretches by itself")
+s = start_stub(prepared=False)
+check(s.start_check("valorant", launched=False) == "not_prepared" and len(s.messages) == 1
+      and "Play stretched" in s.messages[0][1] and s.messages[0][2] is False,
+      "never set up, started outside: one sentence, as a real notification the first time")
+check(s.settings.app["outside_hint_shown"], "...remembered")
+s = start_stub(prepared=False, outside_seen=True)
+s.start_check("valorant", launched=False)
+check(s.messages and s.messages[0][2] is True, "...after that it's a routine line in the window, never a pop-up")
+s = start_stub(prepared=False, undone=True)
+check(s.start_check("valorant", launched=False) is None and not s.messages,
+      "the player turned stretching off (Restore): silence")
+s = start_stub(drivers_on=True)
+check(s.start_check("valorant", launched=False) == "drivers_on" and "monitor drivers" in s.messages[0][1],
+      "Windows turned the monitor drivers back on: said at start, with what fixes it")
+s = start_stub(ready=False)
+check(s.start_check("valorant", launched=False) == "not_ready" and "valorant" in s._not_set_up
+      and "sets them back when you close" in s.messages[0][1],
+      "VALORANT changed its own settings: this session isn't stretched (no flicker), fixed on close")
+s = start_stub(ready=False, first=True)
+check(s.start_check("valorant", launched=True) is None and not s.messages,
+      "first session: already explained by Play stretched, nothing twice")
+s = start_stub(accounts=("old", "new"), last="new")
+check(s._session_target("valorant").key == "new", "the account signed in last is the one checked")
+s = start_stub(accounts=())
+check(s._session_target("valorant") is None and s.start_check("valorant", launched=False) is None,
+      "no account yet (only the default file): nothing to judge, nothing said")
+
+# _follow_match skips stretching while the session isn't set up
+w = types.SimpleNamespace(poll=lambda: True, in_match=True, map="Ascent")
+f = types.SimpleNamespace(watchers={"valorant": w}, _first_run=set(), _not_set_up={"valorant"},
+                          _check_locked=lambda gid, wt: None, gs=lambda gid: {}, paused=False,
+                          is_stretched=lambda gid=None: False, changed=types.SimpleNamespace(emit=lambda: None))
+f.stretch_now = lambda gid, reason="": f.__dict__.setdefault("stretched", True)
+eng.Engine._follow_match(f, "valorant")
+check(not getattr(f, "stretched", False), "a match in a not-set-up session doesn't switch the desktop")
+f._not_set_up = set()
+eng.Engine._follow_match(f, "valorant")
+check(getattr(f, "stretched", False), "...a set-up session still does")
+
+# ---- 3.6.0: first session, the player signs in ----------------------------------------------------------------------
+s = start_stub(accounts=(), first=True)
+check(not s._watch_first_sign_in("valorant", now=10.0), "first session, not signed in yet: nothing")
+s.targets_list.append(types.SimpleNamespace(key="new", is_default=False, last_signed_in=False, path=Path(__file__)))
+check(not s._watch_first_sign_in("valorant", now=12.0), "looked again only every few seconds")
+check(s._watch_first_sign_in("valorant", now=16.0) and "Close VALORANT and press Play stretched" in s.messages[-1][1],
+      "signed in: one note that a restart now gives a stretched game")
+check(not s._watch_first_sign_in("valorant", now=30.0) and len(s.messages) == 1, "...said once")
+s = start_stub(first=False)
+check(not s._watch_first_sign_in("valorant", now=99.0), "not a first session: never looks")
+
+# ---- 3.6.0: the chosen screen isn't connected -------------------------------------------------------------------
+c = types.SimpleNamespace(gs=lambda gid: {"display": r"\\.\DISPLAY3"})
+real_list = eng.display.list_displays
+try:
+    eng.display.list_displays = lambda: [types.SimpleNamespace(device=r"\\.\DISPLAY1")]
+    check(eng.Engine.chosen_screen_missing(c, "valorant"), "second screen chosen but unplugged: noticed")
+    eng.display.list_displays = lambda: [types.SimpleNamespace(device=r"\\.\DISPLAY1"),
+                                         types.SimpleNamespace(device=r"\\.\DISPLAY3")]
+    check(not eng.Engine.chosen_screen_missing(c, "valorant"), "...plugged in: fine")
+    c.gs = lambda gid: {"display": "primary"}
+    check(not eng.Engine.chosen_screen_missing(c, "valorant"), "main display chosen: never missing")
+finally:
+    eng.display.list_displays = real_list
 
 print("ALL PASSED" if not fails else f"FAILED: {len(fails)}")
 sys.exit(1 if fails else 0)

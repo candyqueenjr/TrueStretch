@@ -84,6 +84,9 @@ class Engine(QObject):
         self._needs_restart = set()         # sizes the driver saved that Windows lists only after a restart
         self._gpu_scaling_done = set()      # displays whose driver scaling was checked this session
         self._first_run = set()             # games started before they had any settings file
+        self._not_set_up = set()            # games started (Riot Client, shortcut) with files that aren't ready
+        self._signed_in_seen = set()        # first sessions where the new account's folder has turned up
+        self._sign_in_check = 0.0           # last look for that folder (every few seconds, not every poll)
         self._lock_warned = {}              # gid -> resolution we already warned about
         self._revert_retry = None           # (reason, monotonic time) when switching back failed and must be retried
         self._revert_error_shown = False
@@ -168,6 +171,14 @@ class Engine(QObject):
     def display_for(self, gid):
         device = self.gs(gid).get("display", "primary")
         return display.find_display(None if device == "primary" else device)
+
+    def chosen_screen_missing(self, gid):
+        """True when the player picked a second screen that isn't connected now (a laptop away from its desk):
+        everything then falls back to the main screen."""
+        device = self.gs(gid).get("display", "primary")
+        if device == "primary":
+            return False
+        return all(d.device != device for d in display.list_displays())
 
     def modes_for(self, gid):
         d = self.display_for(gid)
@@ -338,6 +349,9 @@ class Engine(QObject):
                 "screen keeps working, and they can be turned back on any time.")
         if "windowed_fullscreen" in getattr(game, "window_modes", {}):
             gs["window_mode"] = "windowed_fullscreen"     # the only mode that follows the desktop mid-match
+        if self.chosen_screen_missing(gid):
+            self.notify("info", "The screen you picked for VALORANT isn't connected, so TrueStretch stretches your "
+                                "main screen this time. It goes back to your choice when that screen is plugged in.")
         mode = self.ensure_stretch_mode(gid)
         # VALORANT reads the desktop size when it starts: if anything left it stretched (a driver adding the custom
         # resolution, another program), VALORANT locks to that size. Put it back first.
@@ -1145,7 +1159,7 @@ class Engine(QObject):
                 self.running[gid] = now
                 self.game_state.emit(gid, now)
                 if now:
-                    self._launch_started.pop(gid, None)
+                    launched = self._launch_started.pop(gid, None) is not None
                     self.notify("info", f"{game.name} started.")
                     if not (self.info.get(gid) and self.info[gid].installed):
                         self._install_check = 0.0     # running means installed: look again on this poll
@@ -1154,7 +1168,12 @@ class Engine(QObject):
                         self.watchers[gid].arm()          # the log still holds the last session until replaced
                     if self.is_stretched(gid):
                         self.revert_display(f"{game.name} is starting")   # it must start on the native desktop
+                    try:
+                        self.start_check(gid, launched)
+                    except Exception:
+                        log.exception("Checking the game's settings at start failed")
                 else:
+                    self._not_set_up.discard(gid)
                     self.notify("info", f"{game.name} closed.")
                     if gid in self.watchers:
                         self.watchers[gid].reset()
@@ -1164,6 +1183,7 @@ class Engine(QObject):
                         self.revert_display(f"{game.name} closed")
                 self.changed.emit()
             if now and gid in self.watchers:
+                self._watch_first_sign_in(gid)
                 self._follow_match(gid)
             elif gid in self._launch_started:
                 if time.monotonic() - self._launch_started[gid] > int(gs.get("launch_timeout_min", 10)) * 60:
@@ -1182,8 +1202,9 @@ class Engine(QObject):
             return
         gs = self.gs(gid)
         if watcher.in_match:
-            if gid in self._first_run:
-                return                      # this session still runs on VALORANT's own first-time settings
+            if gid in self._first_run or gid in self._not_set_up:
+                return                      # this session runs on settings TrueStretch didn't set: stretching the
+                                            # desktop would only flicker the screen
             if gs.get("auto_match", True) and not gs.get("undone") and not self.paused and not self.is_stretched(gid):
                 try:
                     self.stretch_now(gid, f"{watcher.map} loaded")
@@ -1196,6 +1217,65 @@ class Engine(QObject):
             # VALORANT writes the last round's statistics a moment after the match ends.
             QTimer.singleShot(15000, lambda g=gid: self.report_match(g))
         self.changed.emit()
+
+    def _session_target(self, gid):
+        """The settings file VALORANT will most likely use this session: the account signed in last, else the newest
+        account file. None when there's no account yet."""
+        accounts = [t for t in self.selected_targets(gid) if not getattr(t, "is_default", False)]
+        return next((t for t in accounts if getattr(t, "last_signed_in", False)), None) or (
+            accounts[0] if accounts else None)
+
+    def start_check(self, gid, launched):
+        """The game has just started. With Play stretched everything is in place. Started from the Riot Client or a
+        shortcut, it may not be: say once, in one sentence, what this session does and what happens next - instead
+        of a session that silently doesn't stretch. Returns what was found (for tests): None when all is well."""
+        game, gs = self.games[gid], self.gs(gid)
+        if gid in self._first_run or gs.get("undone") or not hasattr(game, "target_ready"):
+            return None                     # first session (already explained) or the player turned stretching off
+        if not gs.get("prepared"):
+            if launched:
+                return None
+            first_time = not self.settings.app.get("outside_hint_shown")
+            self.settings.app["outside_hint_shown"] = True
+            self.settings.save()
+            self.notify("info", f"{game.name} started without Play stretched, so this session isn't stretched. "
+                                "Start it with Play stretched (or the tray menu) to play stretched.",
+                        routine=not first_time)
+            return "not_prepared"
+        if self.monitor_drivers_on(gid):
+            self.notify("warning", "Windows turned your monitor drivers back on (it can, after an update), so "
+                                   f"{game.name} shows black bars this session. Press Play stretched next time: it "
+                                   "turns them off again.")
+            return "drivers_on"
+        target = self._session_target(gid)
+        native = self.native_mode(gid)
+        nw, nh = native.size if native else (1920, 1080)
+        if target is not None and target.path.exists() and not game.target_ready(target, nw, nh, gs):
+            self._not_set_up.add(gid)
+            self.notify("warning", f"{game.name} changed its own display settings since your last stretched game "
+                                   "(a patch or the in-game menu), so this session plays normally. TrueStretch "
+                                   f"sets them back when you close {game.name}.")
+            return "not_ready"
+        return None
+
+    SIGN_IN_CHECK_S = 5
+
+    def _watch_first_sign_in(self, gid, now=None):
+        """First session ever: VALORANT creates the account's settings folder when the player signs in. Say once that
+        a restart now gives a stretched game - nobody has to wait for 'the next session' without knowing it."""
+        if gid not in self._first_run or gid in self._signed_in_seen:
+            return False
+        now = time.monotonic() if now is None else now
+        if now - self._sign_in_check < self.SIGN_IN_CHECK_S:
+            return False
+        self._sign_in_check = now
+        if self._session_target(gid) is None:
+            return False
+        self._signed_in_seen.add(gid)
+        name = self.games[gid].name
+        self.notify("info", f"Signed in: TrueStretch can set up your account now. Close {name} and press Play "
+                            "stretched to play stretched right away (this first session stays normal).")
+        return True
 
     def report_match(self, gid="valorant"):
         """Add the match that just finished to the history and tell the player how it ran (in the background:
@@ -1239,6 +1319,8 @@ class Engine(QObject):
             return
         first = gid in self._first_run
         self._first_run.discard(gid)
+        self._signed_in_seen.discard(gid)
+        self._not_set_up.discard(gid)
         native = self.native_mode(gid)
         nw, nh = native.size if native else (1920, 1080)
         d = self.display_for(gid)

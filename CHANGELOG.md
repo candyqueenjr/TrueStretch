@@ -2,6 +2,38 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.6.0] — 2026-12-12
+
+Saturday new-player flows pass: VALORANT started outside *Play stretched*, the first session's sign-in, an unplugged chosen screen, and notices for a copy started in the tray.
+
+### Added
+- **Start check (`Engine.start_check`).** When the game process appears, TrueStretch checks whether this session can stretch, then says it in one sentence:
+  - **Never set up:** a notification the first time (`app.outside_hint_shown`), a routine line after that.
+  - **Monitor drivers enabled again:** warning.
+  - **The file of the account signed in last (`_session_target`) isn't ready:** the account file no longer has the size, Fill and window mode TrueStretch set (`target_ready`). That session is marked `_not_set_up`: `_follow_match` doesn't switch the desktop, which only flickered the screen. `_after_close` repairs the file as before.
+  - **Silent:** after Restore (`undone`), in a first session, and when everything is ready.
+- **First-session sign-in (`_watch_first_sign_in`).** Every 5 s during a first session, TrueStretch looks for the new account folder. When it appears, one note says that closing VALORANT and pressing Play stretched gives a stretched game now.
+- **`Engine.chosen_screen_missing`.** Play stretched says when the chosen screen isn't connected and the main screen is used. *VALORANT › Advanced › Monitor* lists the saved choice as "Other screen — not connected (using main)" instead of silently showing Main display.
+
+### Changed
+- **Start-up notices (hotkeys taken / fallback keys) are now `MainWindow.startup_notices()`.** A copy started with `--minimized` (start with Windows, quiet-update restart) shows them the first time its window opens (`started_in_tray`). Before, it never showed them.
+- **`tests/shots_site.py` uses example crash-doctor sessions for mypc.png.** Before, it showed this PC's own session count.
+
+### Tests
+- `test_flows`: start check (set up, never set up first time / later, Restore, drivers on, not ready, first session, account signed in last, no account); a match in a not-set-up session doesn't stretch; sign-in note (waits for the folder, every 5 s, once, only in a first session); the chosen screen missing / present / main.
+- `test_ui`: an unplugged chosen screen in the Advanced combo; tray start shows the hotkey warning once, when the window first opens.
+
+### Checked today (full QA, 2026-12-12)
+
+- ✅ **Every code file:** 107 files in 6 folders, 25,204 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 29/29 test files, 1,249 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 80.2 % of the app (9,638 of 12,023 statements). Least covered: support.py 0 %, amd.py 33 %, watchdog.py 40 %, intel.py 49 %, ui/update.py 55 %
+- ✅ **Website, README, docs:** check_docs + 49 local links on 3 pages
+- ✅ **Every screen:** 118 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at, every one (in contact sheets)
+- `tools/qa.py` (new): the daily full QA that produced this list; `check_docs` requires its "Checked today" section in release notes from 3.6.1 on.
+
 ## [3.5.0] — 2026-12-11
 
 Friday Optimize Max pass: three real power-plan settings, one row instead of three for the keyboard shortcuts, the result card says what each change does, lighter rows.

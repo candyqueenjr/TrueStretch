@@ -155,7 +155,10 @@ interacts with Vanguard. Riot doesn't officially support true stretched resoluti
 <summary><b>It's not stretched — what do I do?</b></summary>
 <br>
 <ol>
-<li>Make sure TrueStretch is running (tray icon) and you started VALORANT with <b>Play stretched</b>.</li>
+<li>Make sure TrueStretch is running (tray icon) and you started VALORANT with <b>Play stretched</b>. Started it
+from the Riot Client instead? TrueStretch says at the start whether that session stretches.</li>
+<li>Very first time on this PC: the first session plays normally (VALORANT creates your settings when you sign in).
+TrueStretch tells you once you've signed in — close VALORANT and press <b>Play stretched</b> to stretch right away.</li>
 <li>The stretch only switches on <i>after</i> the map has loaded — menus and agent select stay normal on purpose.</li>
 <li>If VALORANT locked itself to the wrong size, TrueStretch tells you. Restart VALORANT with <b>Play stretched</b>.</li>
 <li>Still stuck? <b>Settings › Report a problem › Support file</b> creates a zip on your Desktop — attach it to a

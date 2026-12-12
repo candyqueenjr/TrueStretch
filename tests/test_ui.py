@@ -1263,5 +1263,41 @@ for _name in ("resolution", "color", "launch"):
     _tails[_name] = _open.height() - _open.sizeHint().height()
 check(all(t < 120 for t in _tails.values()), f"every VALORANT tab ends where its content ends, no empty scroll ({_tails})")
 
+# ---- 3.6.0: an unplugged chosen screen stays visible in Advanced ------------------------------------------------
+_gs = engine.gs("valorant")
+_saved_display = _gs.get("display", "primary")
+_gs["display"] = r"\\.\DISPLAY99"
+game._refresh_display_tab(engine.display_for("valorant"), engine.modes_for("valorant"))
+check("not connected" in game.monitor_combo.currentText() and game.monitor_combo.currentData() == r"\\.\DISPLAY99",
+      "a second screen that isn't plugged in is shown as 'not connected', the choice kept")
+check(engine.chosen_screen_missing("valorant"), "...and the engine knows it uses the main screen for now")
+_gs["display"] = _saved_display
+game._refresh_display_tab(engine.display_for("valorant"), engine.modes_for("valorant"))
+check("not connected" not in game.monitor_combo.currentText(), "...the main display shows normally")
+
+# ---- 3.6.0: started in the tray with Windows, the start-up notices wait for the window --------------------------
+from truestretch import hotkeys as _hk                         # noqa: E402
+from truestretch.ui import main_window as _mw                  # noqa: E402
+_said = []
+engine.message.connect(lambda level, text: _said.append((level, text)))
+_real_current = _mw.hotkeys.current
+_mw.hotkeys.current = lambda: type("S", (), {"ok": False, "fell_back": False, "active": None,
+                                             "summary": lambda self: "Hotkeys are taken by another program"})()
+try:
+    win.hide()
+    win._notices_done = False
+    win.started_in_tray = True
+    win.show()
+    pump(0.9)
+    _n = [t for _, t in _said if "Hotkeys are taken" in t]
+    check(len(_n) == 1, "started in the tray: the hotkey warning appears when the window first opens")
+    win.hide()
+    win.show()
+    pump(0.9)
+    check(len([t for _, t in _said if "Hotkeys are taken" in t]) == 1, "...only once, not at every open")
+finally:
+    _mw.hotkeys.current = _real_current
+    win.started_in_tray = False
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

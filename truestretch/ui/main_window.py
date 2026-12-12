@@ -521,6 +521,8 @@ class MainWindow(QMainWindow):
         super().showEvent(event)
         set_dark_title_bar(int(self.winId()), theme.palette()["dark"])
         QTimer.singleShot(0, self.refresh_all)
+        if getattr(self, "started_in_tray", False) and not getattr(self, "_notices_done", False):
+            QTimer.singleShot(500, self.startup_notices)    # started with Windows: say it the first time it opens
 
     def changeEvent(self, event):
         super().changeEvent(event)
@@ -759,6 +761,14 @@ class MainWindow(QMainWindow):
         if not self.engine.settings.app.get("onboarded"):
             self.show_welcome()
         self.check_recovery()
+        self.startup_notices()
+
+    def startup_notices(self):
+        """Things worth saying once per start (hotkeys taken). A copy that started in the tray with Windows says
+        them the first time its window opens - before 3.6.0 they were never said at all."""
+        if getattr(self, "_notices_done", False):
+            return
+        self._notices_done = True
         state = hotkeys.current()
         if not state.ok:
             self.engine.notify("warning", state.summary() + " (Settings → Hotkeys)")

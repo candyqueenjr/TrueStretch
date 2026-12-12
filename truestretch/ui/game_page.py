@@ -827,7 +827,11 @@ class GamePage(Page):
         displays = display.list_displays()
         items = [(f"Main display — {displays[0].title}" if displays else "Main display", "primary")]
         items += [(dd.label, dd.device) for dd in displays if not dd.primary]
-        fill_combo(self.monitor_combo, items, gs.get("display", "primary"))
+        chosen = gs.get("display", "primary")
+        if chosen != "primary" and all(dd.device != chosen for dd in displays):
+            # A laptop away from its second screen: keep the choice visible instead of silently showing Main
+            items.append(("Other screen — not connected (using main)", chosen))
+        fill_combo(self.monitor_combo, items, chosen)
         normal_items = [("What I was using before (recommended)", "previous")]
         normal_items += [(f"{sw} × {sh}", f"{sw}x{sh}") for sw, sh in display.sizes(modes)]
         fill_combo(self.normal_combo, normal_items, gs.get("normal", "previous"))

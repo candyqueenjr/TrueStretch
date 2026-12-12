@@ -4,7 +4,8 @@
 
 Checks
 - the version is the same in truestretch/__init__.py and tools/version_info.txt, and has release notes (with the
-  "SHA-256  {SHA}" line the release workflow fills in) and a CHANGELOG entry;
+  "SHA-256  {SHA}" line the release workflow fills in, and from 3.6.1 on the "Checked today" full-QA summary that
+  tools/qa.py writes) and a CHANGELOG entry;
 - README.md, the website, PRIVACY.md and the current release notes don't send players to places or names that no
   longer exist (the app was reorganised in 3.0: VALORANT › Stretch / Game setup / Advanced, Performance › Optimize /
   Matches / Servers / My PC, Settings);
@@ -72,6 +73,10 @@ def main():
                 problems.append(f"release-notes/{version}.md: the 'SHA-256  {{SHA}}' line is missing")
             if not text.startswith(f"## TrueStretch {version}"):
                 problems.append(f"release-notes/{version}.md must start with '## TrueStretch {version} — …'")
+            # owner's rule since 12-12: every update says what the full QA (tools/qa.py) checked that day
+            if tuple(int(n) for n in re.findall(r"\d+", version)[:3]) > (3, 6, 0) and "Checked today" not in text:
+                problems.append(f"release-notes/{version}.md: the '### Checked today (full QA, …)' section is missing "
+                                "- run tools/qa.py and paste tests/out/qa/<date>/QA.md")
             DOCS.append(f"release-notes/{version}.md")
         if f"## [{version}]" not in read("CHANGELOG.md"):
             problems.append(f"CHANGELOG.md has no '## [{version}]' entry")

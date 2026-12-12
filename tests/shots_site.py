@@ -190,6 +190,12 @@ health.checks = lambda *_: [health.Health(str(i), "Game", "Ready", health.GOOD, 
 from dataclasses import replace                                  # noqa: E402
 _screen = replace(display.list_displays()[0], gpu="Example graphics card", number=1)
 mypc_page.display.list_displays = lambda: [_screen]
+# The crash doctor reads this PC's own VALORANT logs: show example sessions instead (privacy, and the same picture on
+# every PC that builds the site).
+from truestretch import doctor                                   # noqa: E402
+_example_sessions = [doctor.Session(datetime(2026, 11, 22, 18 - i, 0), datetime(2026, 11, 22, 18 - i, 45), True)
+                     for i in range(6)]
+mypc_page.doctor.report = lambda *a, **k: doctor.Report(_example_sessions, [])
 win.navigate("mypc")
 win._refresh_page(win.pages["mypc"])
 pump(0.8)

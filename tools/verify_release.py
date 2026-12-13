@@ -4,10 +4,11 @@
   python tools/verify_release.py 1.6.0 --no-hold  (report only, never change the release)
 
 release.py's gates test the LOCAL build. Players get the exe the Release workflow built on GitHub, so this downloads
-that exact file from releases/latest/download (what the website and the in-app updater use) into a fresh folder and
-checks:
+that exact file into a fresh folder - as TrueStretch-update.exe, the byte-identical copy the in-app updater uses, so
+this check doesn't add to TrueStretch.exe's download count (= people, tools/downloads.py) - and checks:
   1. the latest release is v<version> and is not a draft or pre-release;
-  2. its SHA-256 equals GitHub's asset digest, the TrueStretch.exe.sha256 file and the hash in the release notes;
+  2. its SHA-256 equals GitHub's digest of TrueStretch.exe (and of TrueStretch-update.exe), the .sha256 file and the
+     hash in the release notes;
   3. the exe's Windows file version says <version>;
   4. Microsoft Defender lets it start like a real double-click (tests/defender_launch.py);
   5. the repository's contributors are only candyqueenjr.
@@ -30,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = "candyqueenjr/TrueStretch"
 OWNER = "candyqueenjr"
 ASSET = "TrueStretch.exe"
-DOWNLOAD = f"https://github.com/{REPO}/releases/latest/download/{ASSET}"
+UPDATE_ASSET = "TrueStretch-update.exe"   # byte-identical copy the in-app updater uses
 
 
 # ---- pure helpers (covered by tests/test_verify_release.py) ----
@@ -68,7 +69,7 @@ def check_release(data, version):
     if data.get("draft") or data.get("prerelease"):
         problems.append("release is a draft or pre-release")
     names = [a.get("name") for a in data.get("assets", [])]
-    for need in (ASSET, ASSET + ".sha256"):
+    for need in (ASSET, ASSET + ".sha256", UPDATE_ASSET):
         if need not in names:
             problems.append(f"release has no {need}")
     return problems
@@ -133,10 +134,13 @@ def main():
         assets = {a["name"]: a for a in data["assets"]}
         with tempfile.TemporaryDirectory(prefix="ts-verify-") as tmp:
             exe = Path(tmp) / ASSET
-            actual = fetch(DOWNLOAD, exe)
+            actual = fetch(assets[UPDATE_ASSET]["browser_download_url"], exe)
             sidecar = sha_from_sidecar(fetch(assets[ASSET + ".sha256"]["browser_download_url"]).decode("ascii", "ignore"))
             problems += compare_hashes(actual, sha_from_digest(assets[ASSET].get("digest")), sidecar,
                                        sha_from_notes(data.get("body")))
+            update_digest = sha_from_digest(assets[UPDATE_ASSET].get("digest"))
+            if update_digest and update_digest != actual:
+                problems.append(f"{UPDATE_ASSET} digest says {update_digest}, downloaded file is {actual}")
             fv = file_version(exe)
             if not version_matches(fv, version):
                 problems.append(f"exe file version is {fv!r}, not {version}")

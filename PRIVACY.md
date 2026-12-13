@@ -9,8 +9,9 @@ request contains (your IP address, seen by the server).
 
 1. **Update check — GitHub.** TrueStretch asks GitHub's public API for the latest release of this repository
    (`https://api.github.com/repos/candyqueenjr/TrueStretch/releases/latest`) when it starts and a few times a day
-   while it runs. When a newer version exists, the new `TrueStretch.exe` is downloaded from GitHub and its SHA-256
-   checksum is checked before it replaces the old one. By default this happens by itself while TrueStretch sits in
+   while it runs. When a newer version exists, the new `TrueStretch.exe` is downloaded from GitHub (as
+   `TrueStretch-update.exe`, the same file published twice so the website's download counter counts only people
+   and not updates) and its SHA-256 checksum is checked before it replaces the old one. By default this happens by itself while TrueStretch sits in
    the tray and no game is running; if the new version doesn't start, the previous one is put back.
    See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
    Turn it off in **Settings › Keep TrueStretch updated › Off**.

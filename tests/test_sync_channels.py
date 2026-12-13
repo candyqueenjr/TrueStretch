@@ -110,11 +110,13 @@ check("truestretchapp+deals@gmail.com" in (tmp / "README.md").read_text(encoding
 check("OUT OF DATE  YouTube" in out, "and every profile showing it is flagged")
 
 # limits
-data["bio"]["short"] = "x" * 81
+tiktok_bio = channel(data, "tiktok")["bio"]          # TikTok has its own bio text since 12-13
+saved_bio = data["bio"][tiktok_bio]
+data["bio"][tiktok_bio] = "x" * 81
 save(data)
 code, out = run("--check")
 check(code not in (0, None) and "allows 80" in str(code) + out, "a bio too long for TikTok is refused")
-data["bio"]["short"] = "ok"
+data["bio"][tiktok_bio] = saved_bio
 channel(data, "x").update(status="live", url="")
 save(data)
 code, _ = run("--check")

@@ -19,6 +19,9 @@ REPO = "candyqueenjr/TrueStretch"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases/latest"
 API_LATEST = os.environ.get("TRUESTRETCH_UPDATE_URL") or f"https://api.github.com/repos/{REPO}/releases/latest"
 ASSET_NAME = "TrueStretch.exe"
+# The same file published a second time. Updates download this copy, so TrueStretch.exe's download count on GitHub
+# counts only people who clicked Download (the website's counter), not every installed copy updating itself.
+UPDATE_ASSET = "TrueStretch-update.exe"
 USER_AGENT = f"{APP_NAME}-Updater/{VERSION}"
 TIMEOUT = 20
 
@@ -60,7 +63,7 @@ def latest_release():
     except Exception as exc:       # offline, GitHub down, rate-limited ...
         raise UpdateError(f"Couldn't reach GitHub ({exc}).") from exc
     assets = {a.get("name"): a for a in data.get("assets", [])}
-    exe = assets.get(ASSET_NAME)
+    exe = assets.get(UPDATE_ASSET) or assets.get(ASSET_NAME)   # older releases have only TrueStretch.exe
     if not exe:
         raise UpdateError("The latest release has no TrueStretch.exe.")
     sha = ""

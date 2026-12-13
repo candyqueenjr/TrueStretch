@@ -54,7 +54,7 @@ check(not vr.version_matches("1.50.0", "1.5.0"), "version: 1.50.0 is not 1.5.0")
 
 # release metadata
 good = {"tag_name": "v1.5.0", "draft": False, "prerelease": False,
-        "assets": [{"name": "TrueStretch.exe"}, {"name": "TrueStretch.exe.sha256"}]}
+        "assets": [{"name": "TrueStretch.exe"}, {"name": "TrueStretch.exe.sha256"}, {"name": "TrueStretch-update.exe"}]}
 check(vr.check_release(good, "1.5.0") == [], "release: good metadata")
 check(any("not v1.6.0" in x for x in vr.check_release(good, "1.6.0")), "release: latest is an older tag")
 check(vr.check_release(dict(good, prerelease=True), "1.5.0") != [], "release: pre-release refused")
@@ -63,11 +63,15 @@ check(any(".sha256" in x for x in vr.check_release(dict(good, assets=[{"name": "
       "release: missing .sha256 file")
 check(any("no TrueStretch.exe" in x for x in vr.check_release(dict(good, assets=[]), "1.5.0")),
       "release: missing exe")
+check(any("TrueStretch-update.exe" in x for x in vr.check_release(dict(good, assets=good["assets"][:2]), "1.5.0")),
+      "release: missing update copy")
 
 # the pieces the checker relies on still exist in the repo
 wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
 check('Replace("{SHA}", $sha)' in wf and "TrueStretch.exe.sha256" in wf,
       "workflow: still fills {SHA} in the notes and uploads the .sha256 file")
+check("Copy-Item out/TrueStretch.exe out/TrueStretch-update.exe" in wf and "out/TrueStretch-update.exe `" in wf,
+      "workflow: publishes the TrueStretch-update.exe copy (updates don't count as downloads)")
 notes = sorted((ROOT / "release-notes").glob("*.md"), key=lambda n: [int(x) for x in re.findall(r"\d+", n.stem)])
 check(bool(notes) and all("SHA-256  {SHA}" in n.read_text(encoding="utf-8") for n in notes[-1:]),
       "newest release notes keep the 'SHA-256  {SHA}' line")

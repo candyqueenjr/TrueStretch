@@ -4,7 +4,7 @@ from pathlib import Path
 
 TMP = Path(tempfile.mkdtemp(prefix="ts-upd-"))
 PAYLOAD = b"MZ" + os.urandom(300_000)                 # stands in for the new TrueStretch.exe
-state = {"version": "v9.9.9", "sha": hashlib.sha256(PAYLOAD).hexdigest(), "digest": True}
+state = {"version": "v9.9.9", "sha": hashlib.sha256(PAYLOAD).hexdigest(), "digest": True, "update_copy": False}
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -18,11 +18,13 @@ class H(http.server.BaseHTTPRequestHandler):
                      "browser_download_url": f"http://127.0.0.1:{port}/exe"}
             if state["digest"]:
                 asset["digest"] = "sha256:" + state["sha"]
+            assets = [asset, {"name": "TrueStretch.exe.sha256", "browser_download_url": f"http://127.0.0.1:{port}/sha"}]
+            if state["update_copy"]:   # the byte-identical copy updates use, so TrueStretch.exe counts only people
+                assets.insert(0, dict(asset, name="TrueStretch-update.exe",
+                                      browser_download_url=f"http://127.0.0.1:{port}/upd"))
             body = json.dumps({"tag_name": state["version"], "body": "## Fixed\n- things",
-                               "html_url": "https://example.invalid", "assets": [
-                                   asset, {"name": "TrueStretch.exe.sha256",
-                                           "browser_download_url": f"http://127.0.0.1:{port}/sha"}]}).encode()
-        elif self.path == "/exe":
+                               "html_url": "https://example.invalid", "assets": assets}).encode()
+        elif self.path in ("/exe", "/upd"):
             body = PAYLOAD
         elif self.path == "/sha":
             body = f"{state['sha']}  TrueStretch.exe\n".encode()
@@ -49,6 +51,12 @@ check(r.version == "9.9.9" and r.newer, "newer version detected (digest)")
 state["digest"] = False
 r = updater.latest_release()
 check(r.sha256 == state["sha"], "checksum read from .sha256 file when there is no digest")
+check(r.download.endswith("/exe"), "older releases: updates download TrueStretch.exe")
+state["update_copy"] = True
+r = updater.latest_release()
+check(r.download.endswith("/upd") and r.sha256 == state["sha"],
+      "updates download TrueStretch-update.exe when the release has it (download counter = people)")
+state["update_copy"] = False
 state["version"] = "v1.0.0"
 check(not updater.latest_release().newer, "same version = up to date")
 state["version"] = "v0.9.0"

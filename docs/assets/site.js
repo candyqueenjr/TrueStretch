@@ -245,10 +245,13 @@
         var exe = latest.assets.filter(function (a) { return a.name === "TrueStretch.exe"; })[0];
         $("#ver").textContent = "// Version " + latest.tag_name.replace(/^v/, "") + " · Free · Windows 10 & 11";
         if (exe) $("#size").textContent = Math.round(exe.size / 1048576) + " MB";
-        var total = releases.reduce(function (n, r) {
-          return n + r.assets.filter(function (a) { return a.name === "TrueStretch.exe"; })
-            .reduce(function (m, a) { return m + a.download_count; }, 0);
-        }, 0);
+      })
+      .catch(function () {});
+    /* People who downloaded it - self-updates aren't counted (tools/downloads.py, refreshed every 4 hours) */
+    fetch("https://raw.githubusercontent.com/candyqueenjr/TrueStretch/stats/badge.json")
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (b) {
+        var total = parseInt(String(b.message).replace(/\D/g, ""), 10);
         if (total >= 10) $("#dls").textContent = total.toLocaleString() + " downloads";
       })
       .catch(function () {});

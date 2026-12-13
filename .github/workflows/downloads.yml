@@ -1,0 +1,38 @@
+# Publishes the public download counter (people, not self-updates - see tools/downloads.py) as badge.json on the
+# `stats` branch. The website and the README badge read that file. The branch holds one commit, replaced each run.
+name: Download counter
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-counter
+  cancel-in-progress: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/downloads.py "$RUNNER_TEMP/badge.json"
+      - name: Publish on the stats branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/stats" && cd "$RUNNER_TEMP/stats"
+          cp "$RUNNER_TEMP/badge.json" badge.json
+          git init -q -b stats
+          git add badge.json
+          git -c user.name=candyqueenjr -c user.email=candyqueenjr@users.noreply.github.com commit -q -m "Download counter"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" stats

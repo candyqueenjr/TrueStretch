@@ -5,7 +5,7 @@
 <br>
 
 [![Latest release](https://img.shields.io/github/v/release/candyqueenjr/TrueStretch?style=flat-square&color=ff4655&label=RELEASE&labelColor=0f1923)](https://github.com/candyqueenjr/TrueStretch/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/candyqueenjr/TrueStretch/total?style=flat-square&color=34495c&label=DOWNLOADS&labelColor=0f1923)](https://github.com/candyqueenjr/TrueStretch/releases)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcandyqueenjr%2FTrueStretch%2Fstats%2Fbadge.json)](https://github.com/candyqueenjr/TrueStretch/releases)
 [![Windows](https://img.shields.io/badge/WINDOWS-10%20%2F%2011-34495c?style=flat-square&labelColor=0f1923)](#requirements)
 [![Free](https://img.shields.io/badge/PRICE-FREE-34495c?style=flat-square&labelColor=0f1923)](#faq)
 

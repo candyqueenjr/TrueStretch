@@ -6,6 +6,7 @@
     SHOT_OUT     tests/out                           where the PNGs go
     SHOT_SCROLL  0                                   0.5 / 1: scroll long pages to the middle / bottom
 
+SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
 Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list).
@@ -29,6 +30,10 @@ from truestretch.games import GAMES
 from truestretch.engine import Engine
 from truestretch.ui import theme
 from truestretch.ui.main_window import ConfirmResolutionDialog, MainWindow
+
+if os.environ.get("SHOT_PUBLIC"):   # pictures that get published (social videos): never this PC's monitor names
+    display.Display.title = property(lambda self: {"DISPLAY1": "Main monitor", "DISPLAY2": "Example 27 (HDMI)"}.get(
+        self.device, "Main monitor"))
 
 OUT = Path(os.environ.get("SHOT_OUT", str(Path(__file__).resolve().parent / "out")))
 OUT.mkdir(parents=True, exist_ok=True)

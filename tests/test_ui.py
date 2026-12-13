@@ -233,6 +233,9 @@ check(servers.cards["steady"].value.text() == "24–26 ms" and "steady" in serve
       f"the steadiness card shows the spread ({servers.cards['steady'].value.text()} / {servers.cards['steady'].sub.text()})")
 check(servers.insights.count() >= 2, f"insights are shown ({servers.insights.count()})")
 check(servers.status_badge.isVisible() and servers.status_badge.text() == "All good", "Riot status: All good")
+servers._on_status({"region": "eu", "name": "Europe", "entries": [{"title": "live"}], "older": [], "checked": t0}, "")
+pump(0.1)
+check(servers.status_badge.text() == "All good", "a late live status reply doesn't replace the example data (shots, tests)")
 check(servers.width() <= 900 and servers.board.width() >= 500, f"the board fits a 900 px window ({servers.board.width()} px)")
 cards = [c for c in servers.cards.values()]
 check(all(c.isVisible() and c.height() < 160 for c in cards), f"stat cards are compact ({[c.height() for c in cards]})")
@@ -1170,6 +1173,20 @@ check(game.avail.isHidden() or "works on" not in game.avail.title.text(),
       "a size that simply works isn't repeated under the tiles (the ready card says it)")
 check(len(game.size_hint.text()) < 90 and game.size_hint.toolTip(),
       "the size intro is one short line, details in the tooltip")
+
+# ---- 3.6.1 Sunday polish: one Check again on the Stretch tab, a tooltip per size, plain plurals ----------------
+_again = [b for b in game.findChildren(_QPB) if b.text().lower() == "check again" and b.isVisibleTo(game)]
+check(len(_again) == 1, f"the VALORANT page shows one Check again, not two ({len(_again)})")
+check(game.tiles and all(tile.toolTip() for tile, _ in game.tiles), "every stretch size tile says who it's for")
+check("most stretched players" in next(t.toolTip() for t, p in game.tiles if p.note == "Classic 4:3"),
+      "Classic 4:3 is named as the size most players use")
+from truestretch.ui.optimize_page import changes as _changes  # noqa: E402
+from truestretch.system import count as _count               # noqa: E402
+check(_changes(1) == "1 change" and _changes(3) == "3 changes" and _count(0, "account") == "0 accounts",
+      "notifications say 1 change / 3 changes, never change(s)")
+import re as _re                                              # noqa: E402
+_src = "".join(f.read_text(encoding="utf-8") for f in (Path(__file__).resolve().parent.parent / "truestretch").rglob("*.py"))
+check(not _re.search(r'f"[^"\n]*\}\s\w+\(s\)', _src), "no player text says 'thing(s)'")
 
 
 # ---- 3.3.1 safety: worker messages reach the activity list on the UI thread; Windows shutdown ------------------

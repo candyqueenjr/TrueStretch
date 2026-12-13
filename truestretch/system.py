@@ -115,6 +115,11 @@ WINERROR_WORDS = {
 }
 
 
+def count(n, word, many=None):
+    """'1 account' / '3 accounts' for player-facing text (never 'account(s)'). `many` for irregular plurals."""
+    return f"{n} {word if n == 1 else (many or word + 's')}"
+
+
 def plain_error(exc):
     """An exception as one sentence a player can act on. TrueStretch's own errors (StretchError, the worded
     OSErrors) already read like that and pass through; Windows' raw ones ([WinError N] ... 'C:\\path') don't."""

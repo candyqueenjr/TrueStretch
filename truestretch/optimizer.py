@@ -15,7 +15,7 @@ from pathlib import Path
 from . import display, pcinfo
 from .inifile import IniFile, set_read_only
 from .paths import DATA_DIR, atomic_write_text, log
-from .system import (OK_CODES, code_words, flag_value, plain_error, flags_with, reg_delete, reg_get, reg_set, run_elevated,
+from .system import (OK_CODES, code_words, count, flag_value, plain_error, flags_with, reg_delete, reg_get, reg_set, run_elevated,
                      run_elevated_each, running_processes)
 
 UNDO_FILE = DATA_DIR / "optimizer-undo.json"
@@ -457,7 +457,7 @@ def _match_perf(engine, log_dir=None, since=None):
     if info["memory"] is not None and info["memory"] >= 90:
         notes.append(_memory_note(info))
     if info["hitches"]:
-        notes.append(f"{info['hitches']} shader stutter(s): the first match after a game or driver update is "
+        notes.append(f"{count(info['hitches'], 'shader stutter')}: the first match after a game or driver update is "
                      "normal, they go away.")
     debug = [f"{info['file']}: {info['rounds']} rounds, {info['minutes']:.1f} min, {fps:.1f} FPS, gpu busy "
              f"{busy if busy is None else round(busy, 3)}, slow {slow if slow is None else round(slow, 4)}, memory "
@@ -735,7 +735,7 @@ def _valorant_items(engine):
                       "adds input delay. Competitive players keep it off.",
                       shown({t: ("On" if (v or "False").lower() == "true" else "Off") for t, v in values.items()}, {}),
                       "Off", IMPROVE if any_on else DONE, "Lower input delay", 3, blocked=blocked,
-                      note=f"All {len(targets)} account(s) on this PC.", debug=dbg,
+                      note=f"All {count(len(targets), 'account')} on this PC.", debug=dbg,
                       _apply=writer(SECTION, {"bUseVSync": "False"}), _snapshot=snap(SECTION, ["bUseVSync"]),
                       _restore=restore(SECTION)))
     for key, title, why, level in SG:
@@ -745,7 +745,7 @@ def _valorant_items(engine):
         all_low = all(v in (None, "0") for v in values.values())
         items.append(Item(f"val_{key}", "VALORANT files", title, why + " Set to Low for maximum FPS.",
                           shown(values, QUALITY_NAMES), "Low", DONE if all_low else IMPROVE, "More FPS", level,
-                          blocked=blocked, note=f"All {len(targets)} account(s) on this PC.", debug=dbg,
+                          blocked=blocked, note=f"All {count(len(targets), 'account')} on this PC.", debug=dbg,
                           _apply=writer("ScalabilityGroups", {key: "0"}),
                           _snapshot=snap("ScalabilityGroups", [key]), _restore=restore("ScalabilityGroups")))
     from .optimizer_more import MORE_VALORANT
@@ -756,7 +756,7 @@ def _valorant_items(engine):
         ok = all(v in (None, want) for v in values.values())
         items.append(Item(f"val_{key}", "VALORANT files", title, why, shown(values, names), names.get(want, want),
                           DONE if ok else IMPROVE, impact, level, blocked=blocked,
-                          note=f"All {len(targets)} account(s) on this PC.", debug=dbg,
+                          note=f"All {count(len(targets), 'account')} on this PC.", debug=dbg,
                           _apply=writer(section, {key: want}), _snapshot=snap(section, [key]),
                           _restore=restore(section)))
     return items

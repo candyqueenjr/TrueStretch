@@ -61,10 +61,18 @@ class Valorant(Game):
     # VALORANT crops the sides at every one of these (scale 1.00) instead of squeezing the picture back - the
     # 1.45:1 limit from the videos only applies when the resolution is set before launch.
     STRETCH_LEVELS = [(1.225, "Light"), (1.333, "Classic 4:3"), (1.5, "Strong"), (1.778, "Extreme")]
+    # Who each level is for: the tile tooltip and the website guide (tools/make_site_pages.py) use the same words.
+    STRETCH_TIPS = {
+        "Light": "A first step: players look a little wider and the picture still feels normal.",
+        "Classic 4:3": "The size most stretched players use: clearly wider players, easy to get used to.",
+        "Strong": "Wider players again, for players used to 4:3 who want more.",
+        "Extreme": "Square picture: the widest players, but the edges of the screen look very stretched.",
+    }
 
     def presets_for(self, native_width=1920, native_height=1080):
         w0, h = native_width or 1920, native_height or 1080
-        return [Preset(round(w0 / f / 8) * 8, h, f"{f:.2f}× wider", note) for f, note in self.STRETCH_LEVELS]
+        return [Preset(round(w0 / f / 8) * 8, h, f"{f:.2f}× wider", note, self.STRETCH_TIPS.get(note, ""))
+                for f, note in self.STRETCH_LEVELS]
 
     @property
     def presets(self):

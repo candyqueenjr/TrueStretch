@@ -190,7 +190,8 @@ so neither happens. Every kind of black bars and its fix: <a href="https://trues
 <br>
 Most players use <b>1440 × 1080</b> (classic 4:3, players 1.33× wider) on a 1080p screen, and <b>1920 × 1440</b> on a
 1440p screen. Keep your screen's own height so the picture stays sharp — every stretch level in TrueStretch does. See
-the table at the top of this page.
+the table at the top of this page, or every screen (laptops, 16:10, 4K, ultrawide) in the
+<a href="https://truestretch.pro/best-stretched-resolution-valorant/">best stretched resolution guide</a>.
 </details>
 
 <details>

@@ -12,7 +12,7 @@ from .display import DisplayError, Mode
 from .games import GAMES
 from .paths import BACKUP_DIR, log
 from .settings import SessionState
-from .system import running_processes
+from .system import count, running_processes
 
 POLL_MS = 500
 SLEEP_GAP_S = 30           # a poll gap this long means the PC slept (the timer fires every POLL_MS when awake)
@@ -768,7 +768,7 @@ class Engine(QObject):
         elif code != 0:
             raise StretchError(f"pnputil reported error {code}. Try it by hand in Device Manager.")
         else:
-            self.notify("success", f"{len(targets)} monitor driver(s) " + ("turned back on." if enabled else
+            self.notify("success", f"{count(len(targets), 'monitor driver')} " + ("turned back on." if enabled else
                                                                            "disabled."))
         self.changed.emit()
 
@@ -788,7 +788,7 @@ class Engine(QObject):
                 done += 1
             except OSError as exc:
                 raise StretchError(f"Couldn't reset {self.target_name(gid, t)}: {exc}") from exc
-        self.notify("success", f"{done} settings file(s) reset (backed up first). Press Play stretched and "
+        self.notify("success", f"{count(done, 'settings file')} reset (backed up first). Press Play stretched and "
                                "TrueStretch writes fresh ones with your stretched resolution.")
         self.changed.emit()
 

@@ -276,6 +276,8 @@ class ServersTab(QWidget):
     def _on_status(self, st, err):
         try:
             self._status_busy = False
+            if self._demo:
+                return              # a live reply started before set_demo must not replace the example (3.6.1)
             self._status_at = time.monotonic()
             self._status, self._status_error = st, err
             if st:

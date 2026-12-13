@@ -49,6 +49,7 @@ class Preset:
     height: int
     aspect: str
     note: str = ""
+    tip: str = ""        # one sentence: who this size is for (tile tooltip, website guide)
 
 
 @dataclass

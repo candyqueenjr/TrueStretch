@@ -2,6 +2,7 @@
 
   docs/valorant-error-codes/index.html   every VAN / VAL code from truestretch/doctor.py (the app's crash check)
   docs/best-valorant-settings/index.html every setting Optimize Max checks (riotsettings, optimizer_more, optimizer)
+  docs/best-stretched-resolution-valorant/  every stretch level for every common screen (games/valorant.py)
   docs/about/index.html                  who makes TrueStretch, how it's tested, sources, contact (E-E-A-T page)
   docs/llms-full.txt                     the full text of every page in docs/sitemap.xml, for AI answer engines
 
@@ -28,10 +29,12 @@ from truestretch import doctor, optimizer_more, riotsettings  # noqa: E402
 SITE = "https://truestretch.pro/"
 DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
-UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12"}
+UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12",
+           "best-stretched-resolution-valorant": "2026-12-13"}
 GUIDES = [  # (path, link text) - the "More guides" block on every guide page and the footer of the home page
     ("valorant-true-stretched/", "True stretched in VALORANT"),
     ("valorant-black-bars-fix/", "Black bars fix"),
+    ("best-stretched-resolution-valorant/", "Best stretched resolution"),
     ("best-valorant-settings/", "Best settings for FPS"),
     ("valorant-error-codes/", "VAN / VAL error codes"),
 ]
@@ -375,6 +378,117 @@ def settings_page():
                  body=body)
 
 
+# ---- Best stretched resolution (from the app's own stretch levels) --------------------------------------------
+SCREENS = [  # (id, name, width, height) - the screens players ask about most
+    ("1080p", "1920 × 1080 (1080p, most monitors)", 1920, 1080),
+    ("1440p", "2560 × 1440 (1440p)", 2560, 1440),
+    ("laptop-768", "1366 × 768 (older laptops)", 1366, 768),
+    ("900p", "1600 × 900 (laptops)", 1600, 900),
+    ("1200p", "1920 × 1200 (16:10 laptops)", 1920, 1200),
+    ("4k", "3840 × 2160 (4K)", 3840, 2160),
+    ("ultrawide", "2560 × 1080 (ultrawide 21:9)", 2560, 1080),
+]
+
+
+def valorant_game():
+    from truestretch.games import GAMES
+    return next(g for g in GAMES if hasattr(g, "presets_for"))
+
+
+def stretch_page():
+    slug = "best-stretched-resolution-valorant"
+    v = valorant_game()
+    levels = v.presets_for(1920, 1080)
+    by_note = {p.note: p for p in levels}
+    classic = by_note["Classic 4:3"]
+    head = ["Your screen"] + [f"{p.note} ({p.aspect})" for p in levels]
+    rows = []
+    for sid, name, w, h in SCREENS:
+        sizes = v.presets_for(w, h)
+        rows.append((f"screen-{sid}", f"<b>{e(name)}</b>",
+                     *[(f"<b>{p.width} × {p.height}</b>" if p.note == "Classic 4:3" else f"{p.width} × {p.height}")
+                       for p in sizes]))
+    level_rows = [(None, f"<b>{e(p.note)}</b>", e(p.aspect), f"{p.width} × {p.height}",
+                   f"{round((1 - p.width / 1920) * 100)}% fewer pixels", e(p.tip)) for p in levels]
+    p1440 = {p.note: p for p in v.presets_for(2560, 1440)}["Classic 4:3"]
+    p768 = {p.note: p for p in v.presets_for(1366, 768)}["Classic 4:3"]
+    faq = [
+        ("What is the best stretched resolution for VALORANT?",
+         f"For most players {classic.width} × {classic.height} on a 1920 × 1080 screen: the classic 4:3 stretch, "
+         f"players look {classic.aspect.replace('×', 'times')}. Keep your screen's own height so the picture stays "
+         "sharp; on other screens take the same 4:3 level from the table on this page."),
+        ("What is the best stretched resolution for a 1440p monitor?",
+         f"{p1440.width} × {p1440.height}: the same 4:3 stretch as 1440 × 1080 on a 1080p screen, at your screen's "
+         "full height, so it stays sharp. 1440 × 1080 also works on a 1440p screen but looks softer."),
+        ("What stretched resolution should I use on a 1366 × 768 laptop?",
+         f"{p768.width} × {p768.height} for the classic 4:3 stretch. Use the laptop screen's own height (768); "
+         "custom resolutions on laptops are made in the panel of the chip the screen is connected to, usually Intel "
+         "or AMD."),
+        ("Is 1280 × 960 better than 1440 × 1080?",
+         "Both are 4:3 and make players equally wide. On a 1080p screen 1280 × 960 is lower than the screen's own "
+         "height, so the picture is scaled up and looks softer; 1440 × 1080 stays sharp. 1280 × 960 gives a little "
+         "more FPS only when the graphics card is the limit."),
+        ("Does a stretched resolution give more FPS in VALORANT?",
+         "A little, when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the "
+         "processor limits the FPS, which is common in VALORANT, the difference is small."),
+        ("Do I see less with a stretched resolution?",
+         "Yes, a little at the sides: VALORANT keeps the picture's height and fills the wider screen, so players look "
+         "wider and the edges of the view are cut. The stronger the stretch, the more is cut."),
+    ]
+    body = f"""
+      <h2 id="table">What is the best stretched resolution for my screen?</h2>
+      <p>Pick your screen, then a level. Every size keeps your screen's own height, so the picture stays sharp. The
+      classic 4:3 level (bold) is what most stretched players use.</p>
+{table("Stretched resolutions for VALORANT by screen and level", head, rows, cls="res text")}
+      <p>Not sure what your screen is? Windows › Settings › System › Display › Display resolution shows it (the one
+      marked “Recommended”). On 16:10 and ultrawide screens a level means the same widening (players 1.33× wider),
+      not the 4:3 shape: 1920 × 1080 on a 2560 × 1080 ultrawide stretches players exactly as much as 1440 × 1080
+      does on a 1080p screen.</p>
+
+      <h2 id="levels">Which stretch level should I pick?</h2>
+{table("The four stretch levels on a 1920 × 1080 screen", ["Level", "Players look", "Size", "vs 1920 × 1080", "Who it's for"], level_rows)}
+      <p>Start with classic 4:3. If players still feel narrow after a few matches, go one level stronger; if the
+      screen edges bother you, go one lighter. Lower sizes such as 1280 × 960 or 1024 × 768 make players just as wide
+      as 4:3 but are below your screen's height, so they look softer.</p>
+
+      <h2 id="how">How to use a stretched resolution in VALORANT, step by step</h2>
+      <ol>
+        <li>Find your screen's own resolution (Windows › Settings › System › Display).</li>
+        <li>Pick a size from the table above — for example {classic.width} × {classic.height} on a 1080p screen.</li>
+        <li>Create it as a custom resolution in your graphics panel and set GPU scaling to full screen
+        (<a href="../valorant-true-stretched/#manual">NVIDIA, AMD and Intel steps</a>).</li>
+        <li>In VALORANT › Settings › Video choose <b>Windowed fullscreen</b>, Aspect Ratio Method <b>Fill</b> and
+        your screen's own resolution, then close the game.</li>
+        <li>Start VALORANT at your normal resolution and switch Windows to the stretched size only after the map has
+        loaded — otherwise you get <a href="../valorant-black-bars-fix/">black bars</a>.</li>
+      </ol>
+
+      <h2 id="one-click">The one-click way: TrueStretch</h2>
+      <p><a href="../">TrueStretch</a> (free, open source) shows these four levels worked out for your own screen on
+      its Stretch tab — pick one and press Play stretched. It makes the custom resolution, sets the scaling and the
+      game settings, stretches only after the map has loaded and goes back to normal in menus. In a match,
+      <b>Ctrl+Alt+↑</b> makes players wider and <b>Ctrl+Alt+↓</b> narrower, so you can try every level without
+      leaving the game.</p>
+      <p><a class="btn btn-red" href="{DOWNLOAD}"><span class="face">Download TrueStretch — free</span></a></p>
+      <p><b>Where these sizes come from:</b> this page is generated from the same list TrueStretch uses for its size
+      tiles (width = your screen's width ÷ the level, rounded to a multiple of 8, height = your screen's height), so
+      the page and the app always agree.</p>
+
+      <h2 id="faq">FAQ</h2>
+{faq_html([(q, e(a)) for q, a in faq])}"""
+    desc = ("The best stretched resolution for VALORANT on 1080p, 1440p, laptop and 4K screens: 1440 × 1080 and every "
+            "other level, without black bars. Updated Dec 2026.")
+    tldr = (f"<b>Short answer:</b> on a 1920 × 1080 screen the best stretched resolution for most players is "
+            f"<b>{classic.width} × {classic.height}</b> (classic 4:3, players {classic.aspect}). On a 1440p screen it "
+            f"is <b>{p1440.width} × {p1440.height}</b>. Always keep your screen's own height so the picture stays "
+            "sharp — the table below has every screen and level.")
+    graph = [article(slug, "Best Stretched Resolution for VALORANT", desc),
+             breadcrumb(slug, "Best stretched resolution for VALORANT"), faq_ld(faq)]
+    return shell(slug, title="Best Stretched Resolution for VALORANT (2026): Every Screen", description=desc,
+                 og_title="Best Stretched Resolution for VALORANT (2026)", graph=graph, label="Guide · VALORANT",
+                 h1="Best stretched resolution for VALORANT (2026)", tldr=tldr, body=body)
+
+
 # ---- About ---------------------------------------------------------------------------------------------------
 def about_page():
     slug = "about"
@@ -519,7 +633,7 @@ def page_text_from_html(text):
 
 def build():
     pages = {"valorant-error-codes": error_codes_page(), "best-valorant-settings": settings_page(),
-             "about": about_page()}
+             "best-stretched-resolution-valorant": stretch_page(), "about": about_page()}
     files = {ROOT / "docs" / slug / "index.html": text for slug, text in pages.items()}
     files[ROOT / "docs" / "llms-full.txt"] = llms_full(pages)
     return files

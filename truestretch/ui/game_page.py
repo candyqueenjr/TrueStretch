@@ -332,9 +332,8 @@ class GamePage(Page):
         self.avail_gap.setObjectName("Transparent")
         self.avail_gap.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
         foot.add(self.avail_gap, 1)
-        foot.add(hbox(button("Black bars or no stretch?", "info", "Ghost", lambda: self.troubleshoot()),
-                      button("Check again", "refresh", "Ghost", self.engine.refresh,
-                             "Read your screens and their sizes again"), spacing=4))
+        # (3.6.1: no second "Check again" here - the one in the header does the same.)
+        foot.add(button("Black bars or no stretch?", "info", "Ghost", lambda: self.troubleshoot()))
         card.add(foot)
         layout.addWidget(card)
 
@@ -374,6 +373,8 @@ class GamePage(Page):
         presets = (self.game.presets_for(*native_size) if hasattr(self.game, "presets_for") else self.game.presets)
         for preset in presets:
             tile = ResolutionTile(f"{preset.width} × {preset.height}", f"{preset.aspect} · {preset.note}")
+            if getattr(preset, "tip", ""):
+                tile.setToolTip(preset.tip)
             tile.clicked.connect(lambda _=False, p=preset: self._pick_size(p.width, p.height))
             self.tile_group.addButton(tile)
             self.tiles.append((tile, preset))

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QFrame, QLabel, QMessageBox, 
 
 from .. import optimizer as opt
 from ..paths import log
-from ..system import restart_windows
+from ..system import count, plain_error, restart_windows
 from . import icons
 from .base_page import Page
 from .responsive import Reflow
@@ -28,6 +28,10 @@ STATE_BADGE = {
 LEVEL = {3: "High", 2: "Medium", 1: "Low"}
 FILTERS = [("todo", "To do"), ("in_game", "Set in game"), ("optional", "Optional"), ("done", "Already optimal"),
            ("all", "Everything")]
+
+
+def changes(n):
+    return count(n, "change")
 
 
 class _Bridge(QObject):
@@ -426,7 +430,7 @@ class OptimizePage(Page):
     def apply(self, ids):
         if not ids or self.busy:
             return
-        self._set_busy(True, f"Applying {len(ids)} change(s) and checking each one")
+        self._set_busy(True, f"Applying {changes(len(ids))} and checking each one")
         hwnd = int(self.window.winId())
 
         def work():
@@ -442,7 +446,7 @@ class OptimizePage(Page):
     def _on_applied(self, results):
         self._set_busy(False)
         if isinstance(results, Exception):
-            self.engine.notify("error", f"Couldn't apply: {results}")
+            self.engine.notify("error", f"Couldn't apply: {plain_error(results)}")
             results = []
         self.results = {item.id: (ok, msg) for item, ok, msg in results}
         self._sync_selection()
@@ -454,7 +458,7 @@ class OptimizePage(Page):
             QTimer.singleShot(0, self._show_result)
         if results:
             self.engine.notify("success" if not bad else "warning",
-                               f"{good} change(s) applied and verified" + (f", {bad} didn't work" if bad else "")
+                               f"{changes(good)} applied and verified" + (f", {bad} didn't work" if bad else "")
                                + (". Restart your PC to finish." if restart else "."))
         self.render()
 
@@ -482,10 +486,10 @@ class OptimizePage(Page):
         if done is None:
             self.engine.notify("error", "Undo didn't work — nothing was changed. Details are in the Technical report.")
         elif failed:
-            self.engine.notify("warning", f"{len(done)} change(s) put back. Couldn't put back right now: "
+            self.engine.notify("warning", f"{changes(len(done))} put back. Couldn't put back right now: "
                                           + ", ".join(failed[:3]) + (" …" if len(failed) > 3 else "") + ".")
         else:
-            self.engine.notify("success", f"{len(done)} change(s) put back to how they were.")
+            self.engine.notify("success", f"{changes(len(done))} put back to how they were.")
         self._sync_selection()
         self.render()
 

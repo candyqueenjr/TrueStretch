@@ -161,7 +161,8 @@ def step_docs():
             if re.match(r"^(https?:|mailto:|data:|//)", ref):
                 continue
             links += 1
-            target = (page.parent / ref)
+            # root-relative links (the 404 page is served at any address, so it must use them) start at docs/
+            target = (ROOT / "docs" / ref.lstrip("/")) if ref.startswith("/") else (page.parent / ref)
             if ref.endswith("/"):
                 target = target / "index.html"
             if not target.exists():

@@ -11,6 +11,15 @@
 
 **[DOWNLOAD TRUESTRETCH.EXE](https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe)** &nbsp;/&nbsp; [WEBSITE & VALORANT TRUE STRETCHED GUIDE](https://truestretch.pro/) &nbsp;/&nbsp; [CHANGELOG](CHANGELOG.md) &nbsp;/&nbsp; [REPORT A PROBLEM](https://github.com/candyqueenjr/TrueStretch/issues/new/choose)
 
+<!-- social:start -->
+[![YouTube](https://img.shields.io/badge/YOUTUBE-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@truestretchapp)
+[![TikTok](https://img.shields.io/badge/TIKTOK-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@truestretchapp)
+[![Instagram](https://img.shields.io/badge/INSTAGRAM-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/truestretchapp)
+[![Facebook](https://img.shields.io/badge/FACEBOOK-0866FF?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/truestretchapp)
+[![X](https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/truestretchapp)
+[![Threads](https://img.shields.io/badge/THREADS-000000?style=for-the-badge&logo=threads&logoColor=white)](https://www.threads.com/@truestretchapp)
+<!-- social:end -->
+
 <sub>Free and open source. If TrueStretch helps you, press <b>⭐ Star</b> at the top of this page — it helps other players find it.</sub>
 
 </div>

@@ -37,6 +37,14 @@ SOURCE = ROOT / "tools" / "channels.json"
 STATE = Path(os.environ.get("TRUESTRETCH_SOCIAL_STATE",
                             ROOT.parent / "TrueStretch" / "social" / "sync-state.json"))
 START, END = "<!-- channels:start -->", "<!-- channels:end -->"
+ICONS = json.loads((Path(__file__).with_name("social_icons.json")).read_text(encoding="utf-8"))["icons"]
+# Hover colour on the website and badge colour on GitHub. Black logos (TikTok, X, Threads) hover to cream on our navy.
+BRAND = {"youtube": "FF0000", "instagram": "E4405F", "facebook": "0866FF", "tiktok": "000000", "x": "000000",
+         "threads": "000000"}
+
+
+def markers(name):
+    return f"<!-- {name}:start -->", f"<!-- {name}:end -->"
 
 
 def load():
@@ -68,16 +76,42 @@ def readme_block(data):
     return "\n".join(lines)
 
 
+def readme_social_block(data):
+    """The row of platform badges under the Download link at the top of the README."""
+    badges = []
+    for c in live(data, social_only=True):
+        if c["id"] in ICONS:
+            badges.append(f"[![{c['name']}](https://img.shields.io/badge/{c['name'].upper()}-{BRAND[c['id']]}"
+                          f"?style=for-the-badge&logo={c['id']}&logoColor=white)]({c['url']})")
+    return "\n".join(badges)
+
+
+def icon_link(c, cls="soc"):
+    """A platform logo linking to its profile (Simple Icons, CC0); the name is read out by screen readers."""
+    hover = BRAND[c["id"]] if BRAND[c["id"]] != "000000" else "ECE8E1"
+    return (f'<a class="{cls}" href="{c["url"]}" rel="me" title="{c["name"]}" aria-label="TrueStretch on {c["name"]}" '
+            f'style="--c:#{hover}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+            f'<path d="{ICONS[c["id"]]}"/></svg></a>')
+
+
+def social_icons(data, cls="soc"):
+    return [icon_link(c, cls) if c["id"] in ICONS else f'<a href="{c["url"]}" rel="me">{c["name"]}</a>'
+            for c in live(data, social_only=True)]
+
+
 def site_footer_block(data):
-    links = [f'<a href="{c["url"]}" rel="me">{c["name"]}</a>' for c in live(data, social_only=True)]
-    links.append(f'<a href="mailto:{data["email"]["feedback"]}">Email us</a>')
+    links = social_icons(data)
+    links.append(f'<a class="soc-mail" href="mailto:{data["email"]["feedback"]}">Email us</a>')
     return "\n        ".join(links)
 
 
+def hero_social_block(data):
+    return "\n          ".join(['<span class="hero-social-t">Follow</span>'] + social_icons(data))
+
+
 def guide_footer_block(data):
-    parts = [f'<a href="{c["url"]}" rel="me">{c["name"]}</a>' for c in live(data, social_only=True)]
-    parts.append(f'<a href="mailto:{data["email"]["feedback"]}">Email</a>')
-    return " · " + " · ".join(parts)
+    return (" · Follow " + " ".join(social_icons(data, "soc-i"))
+            + f' · <a href="mailto:{data["email"]["feedback"]}">Email</a>')
 
 
 def llms_block(data):
@@ -92,31 +126,37 @@ def same_as(data):
     return [data["github"]] + [c["url"] for c in live(data, social_only=True)]
 
 
-TARGETS = [  # (file, builder of the text between the channels:start and channels:end markers)
-    ("README.md", readme_block),
-    ("docs/index.html", site_footer_block),
-    ("docs/valorant-true-stretched/index.html", guide_footer_block),
-    ("docs/valorant-black-bars-fix/index.html", guide_footer_block),
-    ("docs/best-valorant-settings/index.html", guide_footer_block),
-    ("docs/valorant-error-codes/index.html", guide_footer_block),
-    ("docs/about/index.html", guide_footer_block),
-    ("docs/llms.txt", llms_block),
+TARGETS = [  # (file, builder of the text between the <name>:start and <name>:end markers, marker name)
+    ("README.md", readme_block, "channels"),
+    ("README.md", readme_social_block, "social"),
+    ("docs/index.html", site_footer_block, "channels"),
+    ("docs/index.html", hero_social_block, "hero-social"),
+    ("docs/valorant-true-stretched/index.html", guide_footer_block, "channels"),
+    ("docs/valorant-black-bars-fix/index.html", guide_footer_block, "channels"),
+    ("docs/best-valorant-settings/index.html", guide_footer_block, "channels"),
+    ("docs/valorant-error-codes/index.html", guide_footer_block, "channels"),
+    ("docs/about/index.html", guide_footer_block, "channels"),
+    ("docs/llms.txt", llms_block, "channels"),
 ]
 
 
 def render(rel, text, data):
-    builder = dict(TARGETS)[rel]
-    if START not in text or END not in text:
-        raise SystemExit(f"{rel}: the {START} ... {END} markers are missing")
-    head, rest = text.split(START, 1)
-    _, tail = rest.split(END, 1)
-    block = builder(data)
-    inline = rel.endswith("index.html") and rel != "docs/index.html"
-    if inline:
-        new = f"{head}{START}{block}{END}{tail}"
-    else:
-        indent = re.search(r"([ \t]*)$", head).group(1)
-        new = f"{head}{START}\n{indent}{block}\n{indent}{END}{tail}"
+    new = text
+    for target, builder, name in TARGETS:
+        if target != rel:
+            continue
+        start, end = markers(name)
+        if start not in new or end not in new:
+            raise SystemExit(f"{rel}: the {start} ... {end} markers are missing")
+        head, rest = new.split(start, 1)
+        _, tail = rest.split(end, 1)
+        block = builder(data)
+        inline = rel.endswith("index.html") and rel != "docs/index.html"
+        if inline:
+            new = f"{head}{start}{block}{end}{tail}"
+        else:
+            indent = re.search(r"([ \t]*)$", head).group(1)
+            new = f"{head}{start}\n{indent}{block}\n{indent}{end}{tail}"
     if rel == "docs/index.html":
         urls = ",\n".join(f'        "{u}"' for u in same_as(data))
         new, n = re.subn(r'"sameAs": \[[^\]]*\]', '"sameAs": [\n' + urls.replace("\\", "\\\\") + "\n      ]",
@@ -128,7 +168,7 @@ def render(rel, text, data):
 
 def file_problems(data, write):
     problems = []
-    for rel, _ in TARGETS:
+    for rel in dict.fromkeys(target for target, _, _ in TARGETS):
         path = ROOT / rel
         old = path.read_text(encoding="utf-8")
         new = render(rel, old, data)

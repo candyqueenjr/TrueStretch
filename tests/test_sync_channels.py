@@ -38,7 +38,7 @@ code, out = run("--check")
 check(code == 0, f"the repo's README/site/llms.txt match tools/channels.json ({out.strip()})")
 
 tmp = Path(tempfile.mkdtemp(prefix="ts-channels-"))
-for rel, _ in sc.TARGETS:
+for rel in dict.fromkeys(target for target, _, _ in sc.TARGETS):
     (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(REPO / rel, tmp / rel)
 (tmp / "tools").mkdir(exist_ok=True)
@@ -74,7 +74,14 @@ check(code == 0, "sync runs")
 readme = (tmp / "README.md").read_text(encoding="utf-8")
 check("[YouTube](https://www.youtube.com/@truestretchapp)" in readme, "README lists the new channel")
 site = (tmp / "docs/index.html").read_text(encoding="utf-8")
-check('href="https://www.youtube.com/@truestretchapp" rel="me">YouTube' in site, "website footer links it")
+footer = site.split('class="socials"', 1)[1]
+hero = site.split('class="hero-social"', 1)[1].split("</div>", 1)[0]
+for where, html in (("footer", footer), ("hero", hero)):
+    check('href="https://www.youtube.com/@truestretchapp" rel="me"' in html and 'aria-label="TrueStretch on YouTube"' in html
+          and "<svg" in html, f"website {where} shows the YouTube icon, named for screen readers")
+check("img.shields.io/badge/YOUTUBE-FF0000" in readme and "logo=youtube" in readme, "README shows a YouTube badge")
+guide = (tmp / "docs/valorant-true-stretched/index.html").read_text(encoding="utf-8")
+check('class="soc-i" href="https://www.youtube.com/@truestretchapp"' in guide, "guide footers show the icon too")
 ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', site, re.S).group(1))
 same = [n.get("sameAs") for n in ld["@graph"] if n.get("sameAs")][0]
 check("https://www.youtube.com/@truestretchapp" in same and data["github"] in same,

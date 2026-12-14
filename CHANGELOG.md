@@ -2,6 +2,35 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.6.2] — 2026-12-14
+
+Monday design pass: every page, tab and dialog screenshotted in dark and light at 1280 × 800 and 900 × 620; six rough spots fixed.
+
+### Changed
+- **Off switches have an outline (`ToggleSwitch.paintEvent`).** The off track (`surface3`) was barely different from the card behind it on navy; it now gets a 1 px `muted` edge (dimmer when disabled). On switches stay a solid block.
+- **`SettingsGroup.add_row` takes a widget as the description.** *VALORANT › Advanced › Your graphics* shows the live GPU line under the title instead of a right-hand column that wrapped into three lines.
+- **Welcome tour › Pick your stretched resolution:** the size tiles use `preset.tip` as their tooltip, like the Stretch tab (roadmap A9).
+- **Welcome tour › You're all set:** the text no longer starts with "All set." under the "You're all set" heading.
+- **Optimize Max › Keyboard shortcut pop-ups:** the "Now" value "Off until the next sign-in" → "Off now, on at sign-in" (what Windows does when the saved flags still have the shortcut on).
+
+### Fixed
+- *Performance › Matches* with no matches: the empty-table sentence was elided in the first column ("No finished matche…"); the row now spans every column (`setFirstColumnSpanned`).
+
+### Tests
+- `test_guides` (new, CI): which control panel each Open button starts (installed exe vs Store app, AMD missing in plain words), Windows display settings, every driver guide fills in the stretch size (guides.py was one of the least-covered files).
+- `test_ui`: off switch outline vs on block, empty matches row spans the table, Your graphics sits under its title, welcome tiles have tooltips, no "all set" twice.
+
+### Checked today (full QA, 2026-12-14)
+
+- ✅ **Every code file:** 118 files in 6 folders, 27,127 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 33/33 test files, 1,335 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 80.9 % of the app (9,746 of 12,046 statements). Least covered: amd.py 33 %, watchdog.py 40 %, intel.py 49 %, ui/update.py 55 %, engine.py 63 %
+- ✅ **Website, README, docs:** check_docs + 214 local links on 10 pages
+- ✅ **Every screen:** 118 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+- Design pass: 84 before-screens (every page, tab and dialog, dark + light, 1280 × 800 and 900 × 620) looked at; 6 problems fixed, after-shots checked.
+
 ## [3.6.1] — 2026-12-13
 
 Sunday polish, sync and search: a tooltip per stretch size, one Check again, plain plurals everywhere, a new website guide generated from the app's stretch levels.

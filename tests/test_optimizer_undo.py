@@ -446,7 +446,7 @@ try:
     check(sorted(c[1] for c in calls) == ["filter", "toggle"], "apply never touches the feature in use")
     fake.update({"sticky": (0, 0), "filter": (0, 0), "toggle": (0, ak.HOTKEY)})
     hk = more.accessibility_hotkey_items()[0]
-    check(hk.state == IMPROVE and hk.current == "Off until the next sign-in",
+    check(hk.state == IMPROVE and hk.current == "Off now, on at sign-in",
           "a shortcut stored for the next sign-in still counts")
     fake.update({"sticky": (0, 0), "filter": (0, 0), "toggle": (0, 0)})
     check(more.accessibility_hotkey_items()[0].state == DONE, "all off: optimized")

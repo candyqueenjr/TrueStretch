@@ -216,7 +216,7 @@ def accessibility_hotkey_items():
     elif on_now:
         current = f"{len(on_now)} of {len(live)} on"
     else:
-        current = "Off until the next sign-in"
+        current = "Off now, on at sign-in"
     return [Item("hotkeys", "Windows", HOTKEYS_TITLE, HOTKEYS_WHY, current, "Off", IMPROVE if todo else DONE,
                  "No pop-ups", 2, note=note, debug=debug, fallback={"kind": "hotkeys"},
                  _apply=lambda fs=tuple(todo): [accesskeys.set_hotkey(f, False) for f in fs],

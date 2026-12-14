@@ -378,6 +378,8 @@ class WelcomeDialog(QDialog):
         for preset in presets:
             tile = ResolutionTile(f"{preset.width} × {preset.height}", f"{preset.aspect} · {preset.note}")
             tile.clicked.connect(lambda _=False, p=preset: self._pick(p.width, p.height))
+            if getattr(preset, "tip", ""):
+                tile.setToolTip(preset.tip)
             self.tile_group.addButton(tile)
             self.tiles.append((tile, preset))
             self.pick_grid.add(tile)
@@ -433,5 +435,5 @@ class WelcomeDialog(QDialog):
             return
         self.done_icon.setPixmap(icons.pixmap("check-circle", p["success"], 56))
         self.done_title.setText("You're all set")
-        self.done_text.setText(f"All set. Close this and press Play stretched — TrueStretch does the rest "
+        self.done_text.setText(f"Close this and press Play stretched — TrueStretch does the rest "
                                f"({gs['width']} × {gs['height']}{'' if mode else ', added automatically'}).")

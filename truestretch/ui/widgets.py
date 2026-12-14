@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import (Property, QEasingCurve, QEvent, QFileInfo, QObject, QPoint, QPropertyAnimation, QRectF,
                             QSize, Qt, QTimer, Signal)
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QFileIconProvider, QFrame, QGraphicsOpacityEffect,
                                QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget)
 
@@ -275,6 +275,13 @@ class ToggleSwitch(QAbstractButton):
         painter.setPen(Qt.NoPen)
         painter.setBrush(track)
         painter.drawRect(QRectF(0, 0, self.width(), self.height()))
+        if t < 0.5:                           # off: outline the track so it reads as a switch, not a dim square
+            edge = QColor(p["muted"])
+            edge.setAlpha(160 if self.isEnabled() else 70)
+            painter.setPen(QPen(edge, 1))
+            painter.setBrush(Qt.NoBrush)
+            painter.drawRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1))
+            painter.setPen(Qt.NoPen)
         knob = QColor(p["muted"] if self._offset < 0.5 else p["bg"])
         if not self.isEnabled():
             knob.setAlpha(150)
@@ -353,14 +360,16 @@ class SettingsGroup(Card):
             ic.setAlignment((Qt.AlignTop if description else Qt.AlignVCenter) | Qt.AlignHCenter)
             layout.addWidget(ic)
         text = vbox(label(title, "H3"), spacing=2)
-        if description:
+        if isinstance(description, QWidget):
+            text.addWidget(description)
+        elif description:
             text.addWidget(label(description, "Muted", wrap=True))
         from .responsive import Reflow
         body = Reflow(breakpoint=620, spacing=12)       # control drops under the text on narrow windows
         body.add(text, 1)
         if isinstance(control, QWidget):
             control.setAccessibleName(title)                 # screen readers announce the row title
-            if description:
+            if description and isinstance(description, str):
                 control.setAccessibleDescription(description)
         if control is not None:
             body.add(control, 0, Qt.AlignVCenter | Qt.AlignLeft) if isinstance(control, QWidget) else body.add(control)

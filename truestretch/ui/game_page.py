@@ -596,7 +596,7 @@ class GamePage(Page):
                         "picture to the full screen (no black bars) and puts your setting back afterwards. Leave "
                         "this on unless you set scaling yourself.", self.auto_scaling_toggle, "wand")
         self.gpu_line = label("", "Muted", wrap=True)
-        scaling.add_row("Your graphics", None, self.gpu_line, "monitor")
+        scaling.add_row("Your graphics", self.gpu_line, None, "monitor")
         layout.addWidget(scaling)
         layout.addWidget(Card().add(hbox(
             label("Need to change Windows scaling or arrange screens?", "Muted"), None,

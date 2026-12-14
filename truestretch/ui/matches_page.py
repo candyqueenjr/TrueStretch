@@ -236,6 +236,7 @@ class MatchesPage(Page):
             item = QTreeWidgetItem(["No finished matches found yet — play one and it shows up here."] + [""] * 7)
             item.setFlags(Qt.NoItemFlags)
             self.tree.addTopLevelItem(item)
+            item.setFirstColumnSpanned(True)
 
     def _render_insights(self, recs):
         clear_layout(self.insights)

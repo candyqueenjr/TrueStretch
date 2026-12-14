@@ -845,6 +845,9 @@ engine.refresh(quiet=True); pump(0.1)
 check("isn't installed" not in texts() and str(fake_dir) in texts(), "the tour notices the install by itself")
 wd._go(4); pump(0.1)
 check("You're all set" in texts() and "Press Play stretched" in texts(), "the last step follows")
+check(not wd.done_text.text().startswith("All set"), "the last step doesn't say 'all set' twice (3.7.0)")
+wd._go(3); pump(0.1)
+check(wd.tiles and all(tile.toolTip() for tile, _ in wd.tiles), "the tour's size tiles say who each size is for (3.7.0)")
 wd.hide()
 val.detect, val.quick_installed = real_detect, real_quick
 engine.refresh(quiet=True)
@@ -1315,6 +1318,22 @@ try:
 finally:
     _mw.hotkeys.current = _real_current
     win.started_in_tray = False
+
+# ---- 3.7.0 Monday design pass --------------------------------------------------------------------------------
+from truestretch.ui.widgets import ToggleSwitch as _TS        # noqa: E402
+from truestretch.ui.theme import palette as _pal              # noqa: E402
+_off = _TS(False); _off.resize(40, 22)
+_img = _off.grab().toImage()
+_edge, _track = _img.pixelColor(0, 11).name(), _img.pixelColor(32, 11).name()
+check(_edge != _track, f"an off switch has a visible outline ({_edge} around {_track})")
+_on = _TS(True); _on.resize(40, 22)
+check(_on.grab().toImage().pixelColor(0, 11).name() == _pal()["text"].lower(), "an on switch stays a solid block")
+mp.records = []
+mp.render()
+check(mp.tree.topLevelItemCount() == 1 and mp.tree.topLevelItem(0).isFirstColumnSpanned(),
+      "no matches yet: the sentence spans the whole table instead of being cut in the first column")
+_sib = [lb.text() for lb in game.gpu_line.parentWidget().findChildren(QLabel)]
+check("Your graphics" in _sib, "Advanced › Your graphics: the GPU line sits under its title, not squeezed on the right")
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

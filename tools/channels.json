@@ -10,7 +10,7 @@
     "business": "truestretchapp+business@gmail.com"
   },
   "github_about": {
-    "description": "True stretched resolution for VALORANT in one click, plus Optimize Max (FPS & input delay), match history, server ping and Game Color. Free, open source (GPL-3.0), fully automatic on NVIDIA, AMD and Intel.",
+    "description": "True stretched resolution for VALORANT in one click, plus Optimize Max (FPS & input delay), match history, server ping, Game Color and a mouse polling-rate check. Free, open source (GPL-3.0), fully automatic on NVIDIA, AMD and Intel.",
     "topics": ["4-3", "amd", "fps", "gaming", "intel", "nvidia", "stretched-resolution", "true-stretched", "valorant", "windows", "fps-boost", "input-lag", "open-source", "optimizer", "pyside6", "stretched-res", "valorant-tools", "windows-11", "digital-vibrance", "ping"]
   },
   "bio": {

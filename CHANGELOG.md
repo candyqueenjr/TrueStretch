@@ -2,6 +2,31 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.0] — 2026-12-15
+
+Tuesday feature: a mouse check on the Aim tab (roadmap C7).
+
+### Added
+- **Mouse check (`truestretch/mouse.py`, `ui/mouse_dialog.py`).** *VALORANT › Game setup › Aim › Check my mouse* opens a window that registers for Windows Raw Input (mouse, usage page 1/2) only while it is open, counts WM_INPUT reports with movement per quarter-second slot for the busiest mouse, and snaps the median of the busy slots to 125 … 8000 Hz when within 15 %. Live number while measuring, a result after one second of steady movement, *Check again*. The rate is saved as `mouse_hz` / `mouse_checked` in the VALORANT settings.
+- **Raw Input Buffer advice.** `aim.read` also reads `EAresBoolSettingName::RawInputBufferEnabled` per account. From 4000 Hz, the dialog and the Aim findings name the accounts that have it off, with *Settings › General › Mouse › Raw Input Buffer* (Riot patch notes 3.07: major gain at 8000 Hz, minor gain with identical input delay on standard mice). 1000 Hz: good, buffer optional. Below 500 Hz: a hint about the mouse's own app. More than one mouse moving is mentioned.
+- PRIVACY.md / website privacy: what the mouse check reads and keeps.
+
+### Tests
+- `test_mouse` (new, CI): rates 125–8000 Hz from invented timings, uneven timings, pauses, reports without movement, two mice, snapping, every advice case, the setting read per account, the Aim line, the dialog offscreen (listening only while open, result saved once).
+- `test_ui`: Check my mouse opens the check, the Aim card shows the rate afterwards, an 8000 Hz mouse names the accounts without Raw Input Buffer, 1000 Hz adds nothing.
+- `shots3`: `mouse` and `mouse:8000` dialogs (example reports, no Raw Input registered).
+
+### Checked today (full QA, 2026-12-15)
+
+- ✅ **Every code file:** 121 files in 6 folders, 27,727 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 34/34 test files, 1,379 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 81.0 % of the app (9,992 of 12,333 statements). Least covered: amd.py 33 %, watchdog.py 40 %, intel.py 49 %, ui/update.py 55 %, engine.py 63 %
+- ✅ **Website, README, docs:** check_docs + 214 local links on 10 pages
+- ✅ **Every screen:** 122 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+- Real Windows check: the mouse check received this PC's own mouse reports through Raw Input (window open → listening, closed → stopped).
+
 ## [3.6.2] — 2026-12-14
 
 Monday design pass: every page, tab and dialog screenshotted in dark and light at 1280 × 800 and 900 × 620; six rough spots fixed.

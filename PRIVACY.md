@@ -31,6 +31,7 @@ when you click them.
 - While Game Color is on, `color.json` there remembers the screen's previous colour level and which monitor it belongs
   to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the
   colour is back.
+- **Mouse check** (*VALORANT › Game setup › Aim › Check my mouse*): only while its window is open, TrueStretch counts how many times a second your mouse reports a movement (Windows Raw Input). Keys, clicks and where the pointer is are not recorded; only the resulting number (for example 1000 Hz) is saved in the settings, and listening stops when the window closes.
 - TrueStretch reads VALORANT's own settings files and log (`%LOCALAPPDATA%\VALORANT\Saved`) to set the resolution, to
   know when a match has loaded, and to show your match statistics, ping and account settings side by side. *My PC*
   also checks whether the game's logs closed normally and reads the date and cause of VALORANT's crash reports

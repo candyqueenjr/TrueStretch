@@ -5,7 +5,7 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QDoubleValidator, QGuiApplication, QPainter
 from PySide6.QtWidgets import QComboBox, QLineEdit, QSpinBox, QWidget
 
-from .. import aim, riotsettings
+from .. import aim, mouse, riotsettings
 from .base_page import quiet
 from .theme import palette
 from .widgets import Badge, Card, CheckRow, button, clear_layout, divider, hbox, label, vbox
@@ -147,7 +147,12 @@ class AimTab(QWidget):
                          "settings VALORANT keeps for each account (read-only) and compares them. Fair play: nothing "
                          "changes the game, its files or Vanguard.")
         self.findings = vbox(spacing=10)
-        layout.addWidget(Card().add(hbox(label("Aim", "H1"), self.state, None, spacing=12), intro, self.findings))
+        self.mouse_rate = label("", "Muted")
+        self.btn_mouse = button("Check my mouse", "pulse", None, self.check_mouse,
+                                "Measure how often your mouse reports to the PC (polling rate) and get the matching "
+                                "VALORANT setting.")
+        layout.addWidget(Card().add(hbox(label("Aim", "H1"), self.state, None, self.mouse_rate, self.btn_mouse,
+                                         spacing=12), intro, self.findings))
 
         self.dpi = QSpinBox()
         self.dpi.setRange(aim.MIN_DPI, aim.MAX_DPI)
@@ -199,6 +204,21 @@ class AimTab(QWidget):
                                  name=self.engine.target_name(self.gid, t), last_signed_in=t.last_signed_in))
         return aims
 
+    def mouse_hz(self):
+        try:
+            return int(self.engine.gs(self.gid).get("mouse_hz") or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    def check_mouse(self):
+        from .mouse_dialog import MouseCheckDialog
+        dialog = MouseCheckDialog(self.window, self.engine, self.gid,
+                                  [a.raw_buffer for a in self.aims if a.found])
+        self.mouse_dialog = dialog
+        dialog.finished.connect(lambda _code: self.refresh())
+        dialog.open()
+        return dialog
+
     def current_dpi(self):
         return aim.clamp_dpi(self.engine.gs(self.gid).get("mouse_dpi", aim.DEFAULT_DPI))
 
@@ -216,7 +236,11 @@ class AimTab(QWidget):
         with quiet(self.dpi):
             if not self.dpi.hasFocus() or self.dpi.value() != dpi:
                 self.dpi.setValue(dpi)
-        key = (dpi, tuple((a.key, a.name, a.sens, a.ads, a.zoomed, a.hrtf, a.found, a.last_signed_in, a.profiles,
+        hz = self.mouse_hz()
+        self.mouse_rate.setText(f"Mouse: {hz} Hz" if hz else "")
+        self.mouse_rate.setVisible(bool(hz))
+        self.btn_mouse.setText("Check again" if hz else "Check my mouse")
+        key = (dpi, hz, tuple((a.key, a.raw_buffer, a.name, a.sens, a.ads, a.zoomed, a.hrtf, a.found, a.last_signed_in, a.profiles,
                            a.crosshair.shape() if a.crosshair else None, a.crosshair.name if a.crosshair else "")
                           for a in self.aims))
         if key == self._key:
@@ -256,6 +280,9 @@ class AimTab(QWidget):
             self.state.set(f"{len(warnings)} difference{'s' if len(warnings) != 1 else ''}", "warning")
         else:
             self.state.set("All the same", "success")
+        tip = mouse.account_advice(self.mouse_hz(), self.aims)
+        if tip:
+            found = found + [tip]
         for f in found:
             row = CheckRow()
             row.set(f.title, LEVELS[f.level], f.text, auto=f.level == "info")

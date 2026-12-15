@@ -932,7 +932,26 @@ at.dpi.setValue(800)
 at.set_demo([_aim.Aim(a.key, a.name, 0.35, 1.0, 1.0, True, _cross, 1, a.last_signed_in) for a in _mixed]); pump(0.1)
 check(at.state.text() == "All the same" and at.state.property("badge") == "success"
       and "All 3 accounts aim the same" in _words(at), "matching accounts get a green verdict")
+# mouse check (3.7.0): a button in the Aim card, the result remembered, Raw Input Buffer named per account
+check(at.btn_mouse.isVisible() and at.btn_mouse.text() == "Check my mouse" and not at.mouse_rate.isVisible(),
+      "Aim offers Check my mouse before any check")
+from truestretch import mouse as _mouse                          # noqa: E402
+_mouse.register, _mouse.unregister = (lambda _hwnd: True), (lambda: True)     # no real Raw Input in a test
+_md = at.check_mouse(); pump(0.1)
+check(_md.isVisible() and _md.pad.text == "Move your mouse", "Check my mouse opens the mouse check")
+_md.set_demo(8000); pump(0.1)
+check(_md.pad.text == "8000 Hz" and "Raw Input Buffer" in _words(_md), "the dialog shows the rate and the advice")
+_md.accept(); pump(0.2)
+check(engine.gs("valorant")["mouse_hz"] == 8000 and at.mouse_rate.isVisible()
+      and at.mouse_rate.text() == "Mouse: 8000 Hz" and at.btn_mouse.text() == "Check again",
+      "after the check the Aim card shows the rate")
+check("Turn on Raw Input Buffer" in _words(at) and "Main account" in _words(at),
+      "an 8000 Hz mouse names the accounts without Raw Input Buffer")
+engine.gs("valorant")["mouse_hz"] = 1000; at.set_demo(at.aims); pump(0.1)
+check("Raw Input Buffer" not in _words(at), "a 1000 Hz mouse adds nothing to the Aim findings")
+engine.gs("valorant").pop("mouse_hz", None); engine.gs("valorant").pop("mouse_checked", None)
 at.set_demo([]); pump(0.1)
+check(at.btn_mouse.isVisible(), "the mouse check is there even before any account played")
 check(at.state.text() == "No accounts yet" and at.accounts_card.isHidden()
       and "appear here by themselves" in _words(at), "no accounts: a plain explanation, no empty list")
 

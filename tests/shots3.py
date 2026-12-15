@@ -9,7 +9,7 @@
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
 Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
-Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list).
+Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000).
 Never run while VALORANT is running (it constructs an Engine)."""
 import os, sys, tempfile, time
 from datetime import datetime, timedelta
@@ -42,7 +42,7 @@ THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
 ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:result,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:2,welcome:3,welcome:4,"
-             "update,troubleshoot,confirm,report")
+             "update,troubleshoot,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
 settings = Settings({g.id: g.default_settings() for g in GAMES})
@@ -214,6 +214,14 @@ def make_dialog(key):
             win.after_undo_everything = lambda: None
             d._done([undoall.run_step(s) for s in d.steps], None)
         return d
+    if kind == "mouse":                       # example reports: no Raw Input is registered for a picture
+        from truestretch import mouse
+        from truestretch.ui.mouse_dialog import MouseCheckDialog
+        mouse.register, mouse.unregister = (lambda _hwnd: True), (lambda: True)
+        d = MouseCheckDialog(win, None, "valorant", [None, False])
+        d.set_demo(int(arg or 1000))
+        d.timer.setInterval(10 ** 6)          # keep the example result on screen
+        return d
     if kind == "report":
         page = win.pages["optimize"]
         if not page._scanned:
@@ -311,7 +319,7 @@ def shoot_dialog(page, prefix):
     pump(0.1)
 
 
-DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall")
+DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse")
 for theme_name in THEMES:
     prefix = f"{theme_name}-" if len(THEMES) > 1 else ""
     if theme.palette() is not theme.resolve(theme_name):

@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.6.2 · updated 14 December 2026
+- Version 3.7.0 · updated 15 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -60,7 +60,7 @@ My PC explains every screen, graphics card, driver and Windows setting in plain 
 After every match: average FPS, slow frames and what held the FPS back, kept for you with before/after Optimize Max. Plus your ping to every VALORANT server, measured by the game itself, and Riot's live status.
 08
 ### Aim check
-Sensitivity, crosshair and 3D sound of every account side by side. See which account is the odd one out, what to type to match it, and the same aim in CS2, Apex Legends and Overwatch 2.
+Sensitivity, crosshair and 3D sound of every account side by side. See which account is the odd one out, what to type to match it, and the same aim in CS2, Apex Legends and Overwatch 2. Check my mouse measures your polling rate and says when Raw Input Buffer helps.
 09
 ### Game Color
 Vivid colours only while VALORANT is in front: NVIDIA digital vibrance or AMD saturation, back to normal the moment you alt-tab or close the game.
@@ -334,6 +334,7 @@ Buttons such as Report a problem, Get VALORANT or Get the latest driver open a w
 ## What stays on your PC
 - Settings, backups, logs and your match history are stored in %APPDATA%\TrueStretch. The program itself unpacks into %LOCALAPPDATA%\TrueStretch\<version>.
 - While Game Color is on, color.json there remembers the screen's previous colour level and which monitor it belongs to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the colour is back.
+- Mouse check (VALORANT › Game setup › Aim › Check my mouse): only while its window is open, TrueStretch counts how many times a second your mouse reports a movement (Windows Raw Input). Keys, clicks and where the pointer is are not recorded; only the resulting number (for example 1000 Hz) is saved in the settings, and listening stops when the window closes.
 - TrueStretch reads VALORANT's own settings files and log (%LOCALAPPDATA%\VALORANT\Saved) to set the resolution, to know when a match has loaded, and to show your match statistics, ping and account settings side by side. My PC also checks whether the game's logs closed normally and reads the date and cause of VALORANT's crash reports (Saved\Crashes); the raw crash text is never shown, stored or sent. Account IDs found in the log are never stored or shown in reports. It never reads game memory and never sends any of it anywhere.
 ## Support file
 Settings › Report a problem › Support file creates a zip on your Desktop with TrueStretch's logs and settings, a summary of your screens and graphics card, and only the display-related lines of VALORANT's log, with account IDs and web addresses removed. Nothing is uploaded: you decide whether to attach it to a bug report.

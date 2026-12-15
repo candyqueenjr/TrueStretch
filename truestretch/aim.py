@@ -23,7 +23,7 @@ from .riotsettings import BOOL, FLOAT
 
 STRING = "EAresStringSettingName::"
 KEYS = [FLOAT + "MouseSensitivity", FLOAT + "MouseSensitivityADS", FLOAT + "MouseSensitivityZoomed",
-        BOOL + "EnableHRTF", STRING + "SavedCrosshairProfileData"]
+        BOOL + "EnableHRTF", STRING + "SavedCrosshairProfileData", BOOL + "RawInputBufferEnabled"]
 GAMES = [("valorant", "VALORANT", 0.07), ("cs2", "Counter-Strike 2", 0.022), ("apex", "Apex Legends", 0.022),
          ("overwatch", "Overwatch 2", 0.0066)]
 YAW = {key: yaw for key, _, yaw in GAMES}
@@ -91,6 +91,7 @@ class Aim:
     profiles: int = 0
     last_signed_in: bool = False
     found: bool = True                 # False: this account has no settings copy on the PC yet
+    raw_buffer: bool = None            # Raw Input Buffer (mouse.py); None = never changed = off
 
 
 def _f(value, default=None):
@@ -164,7 +165,8 @@ def read(path, key="", name="", last_signed_in=False):
     positive = lambda v: v if v is not None and v > 0 else None            # noqa: E731
     return Aim(key=key, name=name, sens=positive(_f(values.get(KEYS[0]))), ads=positive(_f(values.get(KEYS[1]))),
                zoomed=positive(_f(values.get(KEYS[2]))), hrtf=riotsettings._bool(values.get(KEYS[3])),
-               crosshair=crosshair, profiles=count, last_signed_in=last_signed_in, found=found)
+               crosshair=crosshair, profiles=count, last_signed_in=last_signed_in, found=found,
+               raw_buffer=riotsettings._bool(values.get(KEYS[5])))
 
 
 # ---- numbers ---------------------------------------------------------------------------------------------------

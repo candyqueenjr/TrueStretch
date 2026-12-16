@@ -2,11 +2,11 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [3.7.1] — 2026-12-16
 
-Everything below ships together in Thursday's weekly release.
+Wednesday safety & code health (Audit 2 F10 part 1) plus small-window polish. Patch: the owner's 12-16 rule ("every day, small numbers").
 
-### Safety (Wednesday 2026-12-16, Audit 2 F10 part 1)
+### Safety
 - **Updates come only from GitHub.** `updater.trusted(url)`: an update address must be GitHub over HTTPS (`api.github.com`, `github.com`, `codeload.github.com`) or a test server on this PC (`127.0.0.1` / `localhost` / `::1`, used by the compiled-exe release gate). `TRUESTRETCH_UPDATE_URL` / `TRUESTRETCH_SOURCE_ZIP_URL` set to anything else are ignored with a log line, so another program can't point TrueStretch at its own .exe plus a matching checksum. A release whose download or checksum file points outside GitHub is refused ("points to a download outside GitHub"); the checksum file is never read from anywhere else. GitHub's own download redirects (release-assets / codeload) are untouched. Authenticode checking waits for SignPath signing.
 
 ### Changed
@@ -18,6 +18,15 @@ Everything below ships together in Thursday's weekly release.
 - `test_gpu_drivers` (new, CI): AMD (ADL) and Intel (IGCL) against fake driver libraries that fill the structures like the real ones - screens, duplicates and inactive outputs skipped, custom resolutions listed/added/refused/already there, Full panel / Stretched scaling, the Intel 1.0 fallback, missing library or function. amd.py 33 % → 100 %, intel.py 49 % → 99 %.
 - `test_updater` +20: trusted addresses, untrusted environment overrides ignored, a release pointing outside GitHub refused.
 - `test_ui` +6: Matches columns at 900 / 1280 px and their tooltips, the Optimize value width.
+### Checked today (full QA, 2026-12-16)
+
+- ✅ **Every code file:** 123 files in 6 folders, 28,411 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 36/36 test files, 1,467 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 82.4 % of the app (10,197 of 12,375 statements). Least covered: ui/update.py 55 %, engine.py 63 %, ui/main_window.py 65 %, games/valorant.py 69 %, nvidia.py 70 %
+- ✅ **Website, README, docs:** check_docs + 214 local links on 10 pages
+- ✅ **Every screen:** 122 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
 
 ## [3.7.0] — 2026-12-15
 

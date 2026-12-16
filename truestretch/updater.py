@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,7 +18,36 @@ from .system import launch_command, process_paths
 
 REPO = "candyqueenjr/TrueStretch"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases/latest"
-API_LATEST = os.environ.get("TRUESTRETCH_UPDATE_URL") or f"https://api.github.com/repos/{REPO}/releases/latest"
+# Updates come only from GitHub over HTTPS. The one exception is a test server on this PC itself (the release gate
+# tests/e2e_update.py runs the compiled exe against one). Anything else - an address put into the environment by
+# another program, or a release that suddenly points somewhere else - is refused, so nobody can feed TrueStretch an
+# .exe and a matching checksum from their own server.
+GITHUB_HOSTS = {"api.github.com", "github.com", "codeload.github.com"}
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def trusted(url):
+    """True for a GitHub HTTPS address or a test server on this PC."""
+    try:
+        parts = urllib.parse.urlsplit(url or "")
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return False
+    if parts.scheme == "https" and host in GITHUB_HOSTS:
+        return True
+    return parts.scheme in ("http", "https") and host in LOCAL_HOSTS
+
+
+def _address(env_name, default):
+    """The default GitHub address, or the environment's override when it is trusted (tests only)."""
+    url = os.environ.get(env_name)
+    if url and not trusted(url.replace("{tag}", "v0")):
+        log.warning("Ignoring %s: updates only come from GitHub", env_name)
+        return default
+    return url or default
+
+
+API_LATEST = _address("TRUESTRETCH_UPDATE_URL", f"https://api.github.com/repos/{REPO}/releases/latest")
 ASSET_NAME = "TrueStretch.exe"
 # The same file published a second time. Updates download this copy, so TrueStretch.exe's download count on GitHub
 # counts only people who clicked Download (the website's counter), not every installed copy updating itself.
@@ -66,12 +96,14 @@ def latest_release():
     exe = assets.get(UPDATE_ASSET) or assets.get(ASSET_NAME)   # older releases have only TrueStretch.exe
     if not exe:
         raise UpdateError("The latest release has no TrueStretch.exe.")
+    if not trusted(exe.get("browser_download_url")):
+        raise UpdateError("The latest release points to a download outside GitHub, so it wasn't used.")
     sha = ""
     digest = exe.get("digest") or ""                       # GitHub adds "sha256:<hex>" to every asset
     if digest.startswith("sha256:"):
         sha = digest.split(":", 1)[1].lower()
     side = assets.get(ASSET_NAME + ".sha256")
-    if not sha and side:
+    if not sha and side and trusted(side.get("browser_download_url")):
         try:
             with _get(side["browser_download_url"], "application/octet-stream") as resp:
                 sha = resp.read().decode("ascii", "ignore").split()[0].lower()
@@ -94,7 +126,7 @@ def installed_exe():
 
 
 SOURCE_MARKER = "install.json"
-SOURCE_ZIP = os.environ.get("TRUESTRETCH_SOURCE_ZIP_URL") or f"https://github.com/{REPO}/archive/refs/tags/{{tag}}.zip"
+SOURCE_ZIP = _address("TRUESTRETCH_SOURCE_ZIP_URL", f"https://github.com/{REPO}/archive/refs/tags/{{tag}}.zip")
 
 
 def source_root():

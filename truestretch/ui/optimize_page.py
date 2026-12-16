@@ -41,6 +41,9 @@ class _Bridge(QObject):
     undone = Signal(object)
 
 
+VALUE_MIN, VALUE_ONE_LINE = 110, 180     # NOW / TARGET column: at least this wide, wider up to one line of text
+
+
 class ItemRow(QFrame):
     def __init__(self, page, item, changed, result=None):
         super().__init__()
@@ -56,7 +59,7 @@ class ItemRow(QFrame):
         self.check.toggled.connect(lambda on, iid=item.id: page.select(iid, on))
 
         badge_text, kind = STATE_BADGE[item.state]
-        top = hbox(label(item.title, "H3"), spacing=8)
+        top = hbox(label(item.title, "H3", wrap=True), spacing=8)   # a long title wraps instead of being cut
         if page.filter != item.state and not (page.filter == "todo" and item.state == opt.IMPROVE):
             top.addWidget(Badge(badge_text.upper(), kind))       # the chosen filter already says it otherwise
         if item.id in changed:
@@ -86,7 +89,9 @@ class ItemRow(QFrame):
             col = vbox(label(caption, "Caption"), spacing=1)
             v = label(value, "H3")
             v.setWordWrap(True)
-            v.setMinimumWidth(110)
+            # Short values ("Off now, on at sign-in", "2 of 3 on") stay on one line; only long ones wrap.
+            v.ensurePolished()
+            v.setMinimumWidth(max(VALUE_MIN, min(VALUE_ONE_LINE, v.fontMetrics().horizontalAdvance(value or "") + 6)))
             v.setMaximumWidth(210)
             v.setStyleSheet(f"color:{color};")
             col.addWidget(v)

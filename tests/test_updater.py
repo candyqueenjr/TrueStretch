@@ -15,10 +15,11 @@ class H(http.server.BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         if self.path == "/latest":
             asset = {"name": "TrueStretch.exe", "size": len(PAYLOAD),
-                     "browser_download_url": f"http://127.0.0.1:{port}/exe"}
+                     "browser_download_url": state.get("download") or f"http://127.0.0.1:{port}/exe"}
             if state["digest"]:
                 asset["digest"] = "sha256:" + state["sha"]
-            assets = [asset, {"name": "TrueStretch.exe.sha256", "browser_download_url": f"http://127.0.0.1:{port}/sha"}]
+            assets = [asset, {"name": "TrueStretch.exe.sha256",
+                                "browser_download_url": state.get("sidecar") or f"http://127.0.0.1:{port}/sha"}]
             if state["update_copy"]:   # the byte-identical copy updates use, so TrueStretch.exe counts only people
                 assets.insert(0, dict(asset, name="TrueStretch-update.exe",
                                       browser_download_url=f"http://127.0.0.1:{port}/upd"))
@@ -88,6 +89,33 @@ except updater.UpdateError as exc:
     check(exe.read_bytes() == b"CURRENT", f"bad checksum refused, current exe untouched ({exc})")
 check(not list(TMP.glob("*.part")) and not (TMP / "TrueStretch.new.exe").exists(), "no leftovers after refusal")
 
+# Where updates may come from (Audit 2 F10): GitHub over HTTPS or a test server on this PC, nothing else.
+for url, want in [("https://api.github.com/repos/candyqueenjr/TrueStretch/releases/latest", True),
+                  ("https://github.com/candyqueenjr/TrueStretch/releases/download/v3.7.0/TrueStretch-update.exe", True),
+                  ("https://codeload.github.com/candyqueenjr/TrueStretch/zip/refs/tags/v3.7.0", True),
+                  ("http://127.0.0.1:8123/latest", True), ("http://localhost:1/exe", True),
+                  ("http://github.com/candyqueenjr/TrueStretch/releases/download/v1/TrueStretch.exe", False),
+                  ("https://github.com.evil.example/TrueStretch.exe", False), ("https://evil.example/latest", False),
+                  ("https://user@evil.example/github.com", False), ("file:///C:/TrueStretch.exe", False),
+                  ("ftp://127.0.0.1/x", False), ("", False), (None, False), ("https://[::1", False)]:
+    check(updater.trusted(url) == want, f"trusted({url!r}) is {want}")
+state["download"] = "https://evil.example/TrueStretch.exe"
+try:
+    updater.latest_release()
+    check(False, "a release pointing outside GitHub is refused")
+except updater.UpdateError as exc:
+    check("outside GitHub" in str(exc), f"a release pointing outside GitHub is refused ({exc})")
+state["download"] = None
+state["digest"] = False
+state["sidecar"] = "https://evil.example/TrueStretch.exe.sha256"
+try:
+    updater.latest_release()
+    check(False, "a checksum file outside GitHub is never read")
+except updater.UpdateError as exc:
+    check("no checksum" in str(exc), f"a checksum file outside GitHub is never read ({exc})")
+state["sidecar"] = None
+state["digest"] = True
+
 # offline
 os.environ["TRUESTRETCH_UPDATE_URL"] = "http://127.0.0.1:1/latest"
 import importlib
@@ -97,6 +125,23 @@ try:
     check(False, "offline handled")
 except updater.UpdateError:
     check(True, "offline -> quiet UpdateError (no crash)")
+
+# An address put into the environment by another program is ignored: TrueStretch keeps asking GitHub.
+os.environ["TRUESTRETCH_UPDATE_URL"] = "https://evil.example/latest"
+os.environ["TRUESTRETCH_SOURCE_ZIP_URL"] = "https://evil.example/{tag}.zip"
+importlib.reload(updater)
+check(updater.API_LATEST == "https://api.github.com/repos/candyqueenjr/TrueStretch/releases/latest",
+      f"untrusted TRUESTRETCH_UPDATE_URL ignored ({updater.API_LATEST})")
+check(updater.SOURCE_ZIP == "https://github.com/candyqueenjr/TrueStretch/archive/refs/tags/{tag}.zip",
+      f"untrusted TRUESTRETCH_SOURCE_ZIP_URL ignored ({updater.SOURCE_ZIP})")
+os.environ["TRUESTRETCH_UPDATE_URL"] = "http://localhost:9/latest"
+os.environ["TRUESTRETCH_SOURCE_ZIP_URL"] = "http://127.0.0.1:9/{tag}.zip"
+importlib.reload(updater)
+check(updater.API_LATEST == "http://localhost:9/latest" and updater.SOURCE_ZIP == "http://127.0.0.1:9/{tag}.zip",
+      "a test server on this PC is still allowed (the compiled-exe update gate uses one)")
+del os.environ["TRUESTRETCH_UPDATE_URL"], os.environ["TRUESTRETCH_SOURCE_ZIP_URL"]
+importlib.reload(updater)
+check(updater.API_LATEST.startswith("https://api.github.com/"), "no override: GitHub")
 
 
 # Unpack-folder cleanup (%LOCALAPPDATA%\TrueStretch\<version>): other versions go, the running one and any folder

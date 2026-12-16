@@ -2,6 +2,23 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+Everything below ships together in Thursday's weekly release.
+
+### Safety (Wednesday 2026-12-16, Audit 2 F10 part 1)
+- **Updates come only from GitHub.** `updater.trusted(url)`: an update address must be GitHub over HTTPS (`api.github.com`, `github.com`, `codeload.github.com`) or a test server on this PC (`127.0.0.1` / `localhost` / `::1`, used by the compiled-exe release gate). `TRUESTRETCH_UPDATE_URL` / `TRUESTRETCH_SOURCE_ZIP_URL` set to anything else are ignored with a log line, so another program can't point TrueStretch at its own .exe plus a matching checksum. A release whose download or checksum file points outside GitHub is refused ("points to a download outside GitHub"); the checksum file is never read from anywhere else. GitHub's own download redirects (release-assets / codeload) are untouched. Authenticode checking waits for SignPath signing.
+
+### Changed
+- **VALORANT › Matches fits a small window.** Below ~860 px of table width the *Limited by* and *Stretch* columns step aside (eight columns used to need a sideways scrollbar at 900 px); every row's tooltip says both ("Limited by graphics card · stretched to 1440 x 1080"), at any size.
+- **Performance › Optimize: short NOW / TARGET values stay on one line.** The value column is as wide as a short value needs (up to 180 px) instead of a fixed 110 px, so "Off now, on at sign-in" and "2 of 3 on" no longer wrap into two lines.
+
+### Tests
+- `test_watchdog` (new, CI): the guard process with fakes - nothing to undo, broken/missing session file, the player chose to stay stretched, a newer TrueStretch took over, waiting while VALORANT runs, restore of the stored mode + scaling, Windows' saved mode as the fallback (never the stretched one), colour/scaling errors, starting outside TrueStretch's job with fallbacks. watchdog.py 40 % → 92 %.
+- `test_gpu_drivers` (new, CI): AMD (ADL) and Intel (IGCL) against fake driver libraries that fill the structures like the real ones - screens, duplicates and inactive outputs skipped, custom resolutions listed/added/refused/already there, Full panel / Stretched scaling, the Intel 1.0 fallback, missing library or function. amd.py 33 % → 100 %, intel.py 49 % → 99 %.
+- `test_updater` +20: trusted addresses, untrusted environment overrides ignored, a release pointing outside GitHub refused.
+- `test_ui` +6: Matches columns at 900 / 1280 px and their tooltips, the Optimize value width.
+
 ## [3.7.0] — 2026-12-15
 
 Tuesday feature: a mouse check on the Aim tab (roadmap C7).

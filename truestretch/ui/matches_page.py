@@ -100,6 +100,20 @@ class FpsChart(QWidget):
                          f"{avg:.0f} FPS")
 
 
+class _MatchTree(QTreeWidget):
+    """The match list. Below NARROW px the two least-needed columns (Limited by, Stretch) step aside - eight columns
+    don't fit a small window - and every row's tooltip still says them."""
+    NARROW = 860
+
+    def __init__(self, on_resize):
+        super().__init__()
+        self._on_resize = on_resize
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._on_resize()
+
+
 class MatchesPage(Page):
     def __init__(self, engine, window):
         super().__init__(engine, window)
@@ -141,7 +155,8 @@ class MatchesPage(Page):
         self.content.addWidget(self.insights_card)
 
         list_card = Card(padding=18, spacing=10)
-        self.tree = QTreeWidget()
+        self._has_stretch = False
+        self.tree = _MatchTree(self._fit_columns)
         self.tree.setHeaderLabels(["When", "Map", "Length", "Avg FPS", "Slow frames", "Game delay", "Limited by",
                                    "Stretch"])
         self.tree.setRootIsDecorated(False)
@@ -150,7 +165,7 @@ class MatchesPage(Page):
         header = self.tree.header()
         header.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         header.setStretchLastSection(True)
-        for col, width in enumerate((150, 120, 80, 80, 100, 100, 170)):
+        for col, width in enumerate((178, 120, 80, 80, 100, 100, 170)):
             header.setSectionResizeMode(col, QHeaderView.Interactive)
             header.resizeSection(col, width)
         list_card.add(label("All matches", "H2"), self.tree)
@@ -216,7 +231,8 @@ class MatchesPage(Page):
         self.chart.set_records(recs)
         # A chart of one or two bars is mostly empty space; it appears once there's a trend to show.
         self.chart_card.setVisible(len(recs) >= 5)
-        self.tree.setColumnHidden(7, not any(r.get("stretch") for r in recs))   # no stretch sizes known yet
+        self._has_stretch = any(r.get("stretch") for r in recs)               # no stretch sizes known yet: hidden
+        self._fit_columns()
         self._render_insights(recs)
         self.tree.clear()
         for rec in reversed(recs):
@@ -228,8 +244,14 @@ class MatchesPage(Page):
                 f"{rec.get('minutes') or 0:.0f} min", f"{rec['fps']:.0f}",
                 f"{slow * 100:.1f}%" if slow is not None else "–", f"{lat:.1f} ms" if lat is not None else "–",
                 history.LIMIT_TEXT.get(rec.get("limit"), "unknown"), rec.get("stretch") or "–"])
+            tip = f"Limited by {history.LIMIT_TEXT.get(rec.get('limit'), 'unknown')}"
+            if rec.get("stretch"):
+                tip += f" · stretched to {rec['stretch']}"
+            for col in range(1, 6):
+                item.setToolTip(col, tip)
+            item.setToolTip(0, tip)
             if rec.get("optimized"):
-                item.setToolTip(0, "Optimize Max changes were active in this match")
+                item.setToolTip(0, f"Optimize Max changes were active in this match\n{tip}")
                 item.setIcon(0, icons.icon("wand", p["success"], 14))
             self.tree.addTopLevelItem(item)
         if not recs:
@@ -237,6 +259,11 @@ class MatchesPage(Page):
             item.setFlags(Qt.NoItemFlags)
             self.tree.addTopLevelItem(item)
             item.setFirstColumnSpanned(True)
+
+    def _fit_columns(self):
+        narrow = self.tree.width() < _MatchTree.NARROW
+        self.tree.setColumnHidden(6, narrow)
+        self.tree.setColumnHidden(7, narrow or not self._has_stretch)
 
     def _render_insights(self, recs):
         clear_layout(self.insights)

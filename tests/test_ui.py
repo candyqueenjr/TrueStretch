@@ -1354,5 +1354,38 @@ check(mp.tree.topLevelItemCount() == 1 and mp.tree.topLevelItem(0).isFirstColumn
 _sib = [lb.text() for lb in game.gpu_line.parentWidget().findChildren(QLabel)]
 check("Your graphics" in _sib, "Advanced › Your graphics: the GPU line sits under its title, not squeezed on the right")
 
+# ---- Wednesday 12-16: Matches table fits a small window; short Optimize values stay on one line -----------------
+win.navigate("matches")
+mp.records = [{"started": "2026-12-15T20:00:00", "map": "Ascent", "minutes": 34, "fps": 241.0, "slow_share": 0.004,
+               "latency": 6.2, "limit": "gpu", "stretch": "1440 x 1080"}]
+mp.render()
+win.resize(900, 620)
+pump(0.3)
+check(mp.tree.width() < mp.tree.NARROW and mp.tree.isColumnHidden(6) and mp.tree.isColumnHidden(7),
+      f"Matches at 900 px: Limited by + Stretch step aside (table {mp.tree.width()} px)")
+_row = mp.tree.topLevelItem(0)
+check("graphics card" in _row.toolTip(1) and "1440 x 1080" in _row.toolTip(1),
+      f"...and every row's tooltip still says them ({_row.toolTip(1)!r})")
+_hbar = mp.tree.horizontalScrollBar()
+check(not _hbar.isVisible() or _hbar.maximum() <= 40, f"no wide sideways scroll at 900 px (max {_hbar.maximum()})")
+win.resize(1280, 800)
+pump(0.3)
+check(not mp.tree.isColumnHidden(6) and not mp.tree.isColumnHidden(7), "at 1280 px all columns are back")
+mp.records = [dict(mp.records[0], stretch=None)]
+mp.render()
+check(mp.tree.isColumnHidden(7) and not mp.tree.isColumnHidden(6), "no stretch size known: only Stretch hidden")
+mp.records = []
+mp.render()
+from truestretch.ui import optimize_page as _op            # noqa: E402
+from truestretch import optimizer as _opt                  # noqa: E402
+_page = win.pages["optimize"]
+_it = _opt.Item(id="t", group="windows", title="Keyboard shortcuts", why="", current="Off now, on at sign-in",
+                target="Off", state=_opt.IMPROVE)
+_r = _op.ItemRow(_page, _it, set())
+_vals = [lb for lb in _r.findChildren(QLabel) if lb.text() == _it.current]
+_need = _vals[0].fontMetrics().horizontalAdvance(_it.current) if _vals else 0
+check(_vals and (_vals[0].minimumWidth() >= _need or _vals[0].minimumWidth() == _op.VALUE_ONE_LINE),
+      f"Optimize: a short NOW value gets room for one line ({_need} px text, min {_vals[0].minimumWidth() if _vals else '?'})")
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

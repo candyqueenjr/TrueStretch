@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.7.1 · updated 16 December 2026
+- Version 3.7.2 · updated 17 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release

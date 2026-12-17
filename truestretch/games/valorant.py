@@ -465,8 +465,7 @@ class Valorant(Game):
 
         return [
             Tweak("fso", "Disable fullscreen optimizations",
-                  "Only matters if you play in Fullscreen instead of Windowed fullscreen (the mode TrueStretch uses). "
-                  "Leave it off otherwise.",
+                  "Only for Fullscreen mode; TrueStretch uses Windowed fullscreen, so leave it off.",
                   fso_on, fso_set, reason),
             Tweak("gpu", "Always use the high-performance graphics card",
                   "For laptops and PCs with two graphics cards: forces VALORANT onto the faster one.",

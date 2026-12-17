@@ -573,34 +573,32 @@ class GamePage(Page):
         self.normal_combo.currentIndexChanged.connect(
             lambda _: self._set("normal", self.normal_combo.currentData()))
         group.add_row("Normal resolution", "What your desktop goes back to after playing.", self.normal_combo, "undo")
-        self.desktop_now = label("", "Muted")
-        group.add_row("Right now", None, self.desktop_now, "pulse")
-        layout.addWidget(group)
-
-        auto = SettingsGroup("Switching back")
+        # 3.7.2: no "Right now" row (the bar at the bottom of the window shows the desktop size all the time) and the
+        # two "Switching back" toggles live in this card instead of a card of their own.
+        self.desktop_now = label("", "Muted")      # kept for the tooltip below + tests; not a row any more
         self.revert_exit = ToggleSwitch()
         self.revert_exit.toggled.connect(lambda on: self._set("revert_on_exit", on))
-        auto.add_row("When VALORANT closes", "Put your normal resolution back as soon as the game exits.",
-                     self.revert_exit, "gamepad")
+        group.add_row("Switch back when VALORANT closes", "Your normal resolution returns as the game exits.",
+                      self.revert_exit, "gamepad")
         self.revert_app = ToggleSwitch()
         self.revert_app.toggled.connect(lambda on: self._set("revert_on_app_exit", on))
-        auto.add_row("When TrueStretch quits", "Never leave your desktop stretched by accident.", self.revert_app,
-                     "power")
-        layout.addWidget(auto)
+        group.add_row("Switch back when TrueStretch quits", "Never leaves your desktop stretched by accident.",
+                      self.revert_app, "power")
+        layout.addWidget(group)
 
         scaling = SettingsGroup("Graphics driver")
         self.auto_scaling_toggle = ToggleSwitch()
         self.auto_scaling_toggle.toggled.connect(lambda on: self._set("auto_scaling", on))
-        scaling.add_row("Set full-screen scaling automatically",
-                        "When you press Play, TrueStretch tells your NVIDIA, AMD or Intel driver to stretch the "
-                        "picture to the full screen (no black bars) and puts your setting back afterwards. Leave "
-                        "this on unless you set scaling yourself.", self.auto_scaling_toggle, "wand")
+        row = scaling.add_row("Fill the screen automatically", "No black bars: set on your driver when you press Play.",
+                              self.auto_scaling_toggle, "wand")
+        row.setToolTip("When you press Play, TrueStretch tells your NVIDIA, AMD or Intel driver to stretch the picture "
+                       "to the full screen and puts your own setting back afterwards. Leave this on unless you set "
+                       "scaling yourself.")
         self.gpu_line = label("", "Muted", wrap=True)
         scaling.add_row("Your graphics", self.gpu_line, None, "monitor")
+        scaling.add_row("Windows scaling and screens", "Arrange screens or change text size in Windows.",
+                        button("Windows display settings", "external", None, open_display_settings), "monitor")
         layout.addWidget(scaling)
-        layout.addWidget(Card().add(hbox(
-            label("Need to change Windows scaling or arrange screens?", "Muted"), None,
-            button("Windows display settings", "external", None, open_display_settings), spacing=8)))
         layout.addStretch(1)
         self._add_section("advanced", "display", page)
 
@@ -616,17 +614,16 @@ class GamePage(Page):
                        self.patch_combo, "gamepad")
         # 3.4.0: no "Give up waiting after" combo - 10 minutes (sleep doesn't count) is right for everyone; a value
         # saved earlier still applies.
-        layout.addWidget(launch)
-
-        self.tweak_group = SettingsGroup("Windows tweaks", "Optional settings that help stretched res work "
-                                         "reliably. They only affect VALORANT and can be turned off any time.")
+        # 3.7.2: the Windows tweaks are rows of this card (was a second card with its own intro paragraph)
+        self.tweak_group = launch
         self.tweak_toggles = {}
         for tweak in self.game.tweaks(self.engine.info[self.gid]):
             toggle = ToggleSwitch()
             toggle.toggled.connect(lambda on, t=tweak.id: self._set_tweak(t, on))
             self.tweak_toggles[tweak.id] = toggle
-            self.tweak_group.add_row(tweak.title, tweak.description, toggle, "wand")
-        layout.addWidget(self.tweak_group)
+            row = launch.add_row(tweak.title, tweak.description, toggle, "wand")
+            row.setToolTip("Optional Windows setting for VALORANT only. Turn it off any time.")
+        layout.addWidget(launch)
         layout.addStretch(1)
         self._add_section("advanced", "launch", page)
 
@@ -838,6 +835,7 @@ class GamePage(Page):
         fill_combo(self.normal_combo, normal_items, gs.get("normal", "previous"))
         current = display.current_mode(d.device if d else None)
         self.desktop_now.setText(str(current) if current else "Unknown")
+        self.normal_combo.setToolTip(f"Your desktop right now: {self.desktop_now.text()}")
         with quiet(self.revert_exit, self.revert_app, self.auto_scaling_toggle):
             self.revert_exit.setChecked(bool(gs.get("revert_on_exit")))
             self.revert_app.setChecked(bool(gs.get("revert_on_app_exit")))

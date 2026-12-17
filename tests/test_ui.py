@@ -1387,5 +1387,58 @@ _need = _vals[0].fontMetrics().horizontalAdvance(_it.current) if _vals else 0
 check(_vals and (_vals[0].minimumWidth() >= _need or _vals[0].minimumWidth() == _op.VALUE_ONE_LINE),
       f"Optimize: a short NOW value gets room for one line ({_need} px text, min {_vals[0].minimumWidth() if _vals else '?'})")
 
+# ---- 3.7.2 (Thursday simplify): fewer cards, one sentence first ------------------------------------------------
+from truestretch.ui.widgets import Card as _Card                 # noqa: E402
+def _card_of(w):
+    while w is not None and not (isinstance(w, _Card) and w.objectName() == "Card"):
+        w = w.parentWidget()
+    return w
+win.resize(1280, 800); win.navigate("game"); pump(0.1)
+game.show_tab("display"); pump(0.2)
+_disp = game._sections["display"]
+_cards = [c for c in _disp.findChildren(_Card) if c.objectName() == "Card"]
+check(len(_cards) == 2, f"Advanced › Display: 2 cards (was 4: Display, Switching back, Graphics driver, Windows link) - {len(_cards)}")
+check(_card_of(game.revert_exit) is _card_of(game.monitor_combo) is _card_of(game.revert_app),
+      "the two Switch back toggles sit in the Display card")
+_texts = [lb.text() for lb in _disp.findChildren(QLabel)]
+check("Right now" not in _texts, "no 'Right now' row (the bottom bar shows the desktop size)")
+check(game.normal_combo.toolTip().startswith("Your desktop right now:"), f"the current desktop is in the tooltip ({game.normal_combo.toolTip()})")
+check(any(b.text().lower() == "windows display settings" and _card_of(b) is _card_of(game.auto_scaling_toggle)
+          for b in _disp.findChildren(QPushButton)), "Windows display settings is a row of the Graphics driver card")
+check(all(len(t) <= 90 for t in _texts if t), f"Display tab: every visible sentence is short (longest {max(map(len, _texts))})")
+_launch = game._sections["launch"]
+_lc = [c for c in _launch.findChildren(_Card) if c.objectName() == "Card"]
+check(len(_lc) == 1 and all(_card_of(t) is _card_of(game.patch_combo) for t in game.tweak_toggles.values()),
+      f"Launching + Windows tweaks are one card ({len(_lc)})")
+
+# My PC: technical details + activity folded into one "For support" card
+win.navigate("mypc"); pump(0.3)
+pc = win.pages["mypc"]
+check(not pc.support_box.isVisible() and pc.support_toggle.text() == "Show", "My PC › For support starts folded")
+check(pc.support_box.isAncestorOf(pc.tech) and pc.support_box.isAncestorOf(pc.activity),
+      "technical details and activity live inside the support card")
+pc._toggle_support(); pump(0.1)
+check(pc.support_box.isVisible() and pc.support_toggle.text() == "Hide" and pc.tech.isVisible(), "Show opens it")
+pc._toggle_support(); pump(0.05)
+check(not pc.support_box.isVisible(), "Hide folds it again")
+check(len(pc.summary_detail.text()) < 70 and "Optimize" in pc.summary_detail.toolTip(),
+      f"the summary line is one short sentence ({pc.summary_detail.text()})")
+
+# Power › Your screens: a well-wired screen says it once (detail in the tooltip); a slow one keeps its advice
+pt = game.power
+pt.set_demo(_pm.Power(True, False, 87), _pm.screens([_Display("\\\\.\\DISPLAY3", "NVIDIA GeForce RTX 4060 Laptop GPU", False, 3, "Example 24", "DP"), _ext_slow], _gpus, _ext_slow.device), _BAL, None); pump(0.1)
+_good = [r for r in pt.rows if r.note.level == "good"]
+_warn = [r for r in pt.rows if r.note.level == "warn"]
+check(_good and all(r.detail.isHidden() and "fastest" in r.toolTip() or r.note.faster for r in _good),
+      "good screen rows: no repeated 'fastest way' line, it's in the tooltip")
+check(_warn and all(not r.detail.isHidden() for r in _warn), "a screen on the slow port still shows how to fix it")
+pt.set_demo(_pm.Power(True, False, 87), [], _pm.BEST, None); pump(0.1)
+check(pt.mode_line.text().count(". ") == 0 and "Balanced" in pt.mode_line.toolTip(),
+      f"already Best performance: one sentence, the tip behind it ({pt.mode_line.text()})")
+
+# Aim: no footnote under the converter
+check(not any(lb.text().startswith("TrueStretch only reads these settings") for lb in game.aim.findChildren(QLabel)),
+      "Aim: the read-only footnote moved into the intro tooltip")
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

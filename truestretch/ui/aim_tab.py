@@ -74,6 +74,11 @@ class CrosshairPreview(QWidget):
         return out
 
 
+def _tip(widget, text):
+    widget.setToolTip(text)
+    return widget
+
+
 def _stat(caption, value, sub="", width=150):
     box = QWidget()
     box.setObjectName("Transparent")
@@ -144,8 +149,9 @@ class AimTab(QWidget):
         intro = label("Every account on this PC should aim the same — the odd one out is shown here.", "Muted",
                       wrap=True)
         intro.setToolTip("Your muscle memory only works when every account aims the same. TrueStretch reads the aim "
-                         "settings VALORANT keeps for each account (read-only) and compares them. Fair play: nothing "
-                         "changes the game, its files or Vanguard.")
+                         "settings VALORANT keeps for each account (read-only) and compares them. They are changed in "
+                         "the game, and what you see is from the last time each account played on this PC.\n\nFair "
+                         "play: nothing changes the game, its files or Vanguard.")
         self.findings = vbox(spacing=10)
         self.mouse_rate = label("", "Muted")
         self.btn_mouse = button("Check my mouse", "pulse", None, self.check_mouse,
@@ -181,12 +187,9 @@ class AimTab(QWidget):
         self.turn_line = label("", "Faint", wrap=True)
         layout.addWidget(Card().add(
             label("Same aim in other games", "H2"),
-            label("Type a sensitivity from any of these games to get the number that turns exactly as far in the "
-                  "others. It starts with the account that signed in last.", "Muted", wrap=True),
+            _tip(label("Type a sensitivity from one game to get the same turn in the others.", "Muted", wrap=True),
+                 "It starts with the account that signed in last."),
             hbox(self.source, self.value, None, spacing=10), self.results, self.turn_line))
-        layout.addWidget(label("TrueStretch only reads these settings. Sensitivity, crosshair and sound live in "
-                               "your Riot account, so they are changed in the game — and what you see here is from "
-                               "the last time each account played on this PC.", "Faint", wrap=True))
 
     # ---- data -------------------------------------------------------------------------------------------------
 

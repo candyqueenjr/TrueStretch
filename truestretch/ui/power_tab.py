@@ -28,6 +28,11 @@ class ScreenRow(QWidget):
         self.title = label(note.title + ("  ·  VALORANT plays here" if note.plays else ""), "H3")
         self.headline = label(note.headline, "Muted", wrap=True)
         self.detail = label(note.detail, "Faint", wrap=True)
+        if note.level == "good":
+            # 3.7.2: a screen that is wired right said "The fastest way: every frame goes..." on every row; the
+            # headline already says it - the explanation moved into the tooltip.
+            self.detail.setVisible(False)
+            self.setToolTip(note.detail)
         row = hbox(ic, vbox(self.title, self.headline, self.detail, spacing=2), spacing=12)
         row.setStretch(1, 1)
         row.setAlignment(ic, Qt.AlignTop)
@@ -149,6 +154,7 @@ class PowerTab(QWidget):
                                                 20))
         raised = e.playmode.active and not self._demo
         previous = playmode.mode_name(e.playmode.previous) if raised else playmode.mode_name(mode)
+        tip = ""
         if mode == "":
             line, badge = "This version of Windows has no power mode slider, so there is nothing to raise.", (
                 "Not needed here", "info")
@@ -167,9 +173,9 @@ class PowerTab(QWidget):
             line, badge = ("On battery nothing is raised — TrueStretch leaves battery settings alone. Plug in "
                            "your charger and VALORANT gets full power."), ("Plug in to play", "warning")
         elif mode.lower() == playmode.BEST:
-            line, badge = ("Windows is already on Best performance all the time, so there is nothing to raise. "
-                           "Prefer a quiet laptop outside the game? Pick Balanced in Windows Settings → System → "
-                           "Power and Play Mode does the switching for you."), ("Already full power", "success")
+            line, badge = "Windows is already on Best performance all the time.", ("Already full power", "success")
+            tip = ("Nothing to raise. Prefer a quiet laptop outside the game? Pick Balanced in Windows Settings → "
+                   "System → Power and Play Mode does the switching for you.")
         elif enabled:
             line, badge = (f"Windows power mode now: {previous}. When VALORANT starts it goes to Best "
                            f"performance, and back to {previous} when you close the game."), (
@@ -178,6 +184,7 @@ class PowerTab(QWidget):
             line, badge = (f"Windows power mode: {previous}. VALORANT runs in this mode too — turn Play Mode on "
                            "to give it full power."), ("Off", "info")
         self.mode_line.setText(line)
+        self.mode_line.setToolTip(tip)
         self.state.set(*badge)
 
         self.warn_row.setVisible(power.laptop)

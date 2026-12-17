@@ -58,8 +58,7 @@ class MyPcPage(Page):
     def __init__(self, engine, window, game_id):
         super().__init__(engine, window)
         self.gid = game_id
-        self.add_header("My PC", "What needs your attention first, then everything TrueStretch found on this "
-                        "PC.",
+        self.add_header("My PC", "What needs your attention first, then what's fine.",
                         hbox(button("Check again", "refresh", "Ghost", lambda: self.engine.refresh()),
                              button("Copy report", "copy", "Ghost", self._copy), spacing=8), eyebrow="// This PC")
 
@@ -95,15 +94,28 @@ class MyPcPage(Page):
         self.screens = Card(padding=0, spacing=0)
         self.content.addWidget(self.screens)
         self._build_doctor()
-        self.tech = Card()
-        self.content.addWidget(self.tech)
-        activity = Card()
+        # 3.7.2: technical details + activity were two always-open cards (11 file paths and an often empty 200 px
+        # list) at the bottom of the page. They are for support, and Copy report already carries both: one folded
+        # "For support" card now, opened with Show.
+        support = Card()
+        self.support_toggle = button("Show", None, "Ghost", self._toggle_support)
+        support.add(hbox(label("For support", "H2"), None, self.support_toggle, spacing=8),
+                    label("File paths, versions and what TrueStretch did lately. Copy report includes all of it.",
+                          "Muted", wrap=True))
+        self.support_box = QWidget()
+        self.support_box.setObjectName("Transparent")
+        self.tech = Card(padding=0)
+        self.tech.setObjectName("Transparent")     # a plain block inside the support card
         self.activity = QListWidget()
         self.activity.setMinimumHeight(200)
-        activity.add(hbox(label("Activity", "H2"), None,
-                          button("Open log folder", "folder", "Ghost", lambda: open_path(LOG_DIR))),
-                     self.activity)
-        self.content.addWidget(activity)
+        self.support_box.setLayout(vbox(
+            self.tech, divider(),
+            hbox(label("Activity", "H3"), None,
+                 button("Open log folder", "folder", "Ghost", lambda: open_path(LOG_DIR))),
+            self.activity, spacing=10))
+        self.support_box.setVisible(False)
+        support.add(self.support_box)
+        self.content.addWidget(support)
         self.finish()
         self.refresh()
 
@@ -226,8 +238,8 @@ class MyPcPage(Page):
         self.summary_icon.setPixmap(icons.pixmap(icon, p[color], 40))
         self.summary_title.setText(title)
         when = pc.scanned_at.strftime("%H:%M") if pc.scanned_at else "just now"
-        self.summary_detail.setText(f"TrueStretch checked your game, screens, graphics and Windows settings "
-                                    f"(last scan {when}). FPS settings are on the Optimize page.")
+        self.summary_detail.setText(f"Game, screens, graphics and Windows checked at {when}.")
+        self.summary_detail.setToolTip("FPS settings are on the Optimize page.")
         for status, text, kind in ((health.GOOD, "good", "success"), (health.WARN, "to look at", "warning"),
                                    (health.BAD, "to fix", "danger"), (health.INFO, "tips", "info")):
             if counts[status]:
@@ -298,7 +310,7 @@ class MyPcPage(Page):
 
         # technical details + activity
         clear_layout(self.tech.body)
-        self.tech.add(label("Technical details", "H2"))
+        self.tech.add(label("Technical details", "H3"))
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         grid.setVerticalSpacing(8)
@@ -326,6 +338,12 @@ class MyPcPage(Page):
             card.body.addWidget(divider())
             card.body.addWidget(HealthRow(item, self.window.run_fix))
         self.health_box.addWidget(card)
+
+    def _toggle_support(self):
+        show = not self.support_box.isVisible()
+        self.support_box.setVisible(show)
+        self.support_toggle.setText("Hide" if show else "Show")
+        self.settle()
 
     def _toggle_passed(self):
         self._show_passed = not self._show_passed

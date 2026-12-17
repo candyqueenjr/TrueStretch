@@ -2,6 +2,29 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.2] — 2026-12-17
+
+Thursday simplify (Audit 2 "UI cuts": Advanced, My PC, Power, Aim). Patch: the owner's 12-16 rule ("every day, small numbers").
+
+### Changed
+- **VALORANT › Advanced: 7 cards → 4.** `game_page._build_display_tab`: the *Switching back* toggles are rows of the *Display* card ("Switch back when VALORANT closes / when TrueStretch quits"); the *Right now* row is gone (the status bar shows the desktop mode; `normal_combo` tooltip "Your desktop right now: …"); *Windows display settings* is a row of *Graphics driver*; "Set full-screen scaling automatically" → *Fill the screen automatically* with a one-line description and the long text as the row tooltip. `_build_launch_tab`: the Windows tweaks are rows of the *Launching* card (`tweak_group` = that card; the intro paragraph became the rows' tooltip). Fullscreen-optimizations tweak description shortened to one line.
+- **Performance › My PC: one folded *For support* card** (`support_box`, *Show / Hide*) instead of the always-open *Technical details* grid (11 paths) and the 200 px *Activity* list; *Copy report* still carries both. Header subtitle and summary line shortened to one sentence each (FPS hint in the tooltip).
+- **Power › Your screens:** rows of a well-wired screen hide the repeated "The fastest way: …" line (now the row tooltip); warn/info rows keep their advice. Play Mode's "already Best performance" text is one sentence, the Balanced tip in the tooltip.
+- **Aim:** the read-only footnote under the converter moved into the intro tooltip; the converter intro is one sentence ("It starts with the account that signed in last." in its tooltip).
+
+### Tests
+- `test_update_ui` (new, CI, 35 checks): background check (offline quiet unless asked, up to date, newer offered once, auto-check off, busy), the bar, the dialog (notes without the hash block, source checkout opens the page, failed download → Try again, progress in MB, success restarts, new version silent → rolled back and still running, start refused), `player_notes`. ui/update.py 55 % → out of the bottom five.
+- `test_ui` +16: Advanced Display tab has 2 cards with the toggles inside and no Right now row, Windows display settings inside Graphics driver, every visible sentence ≤ 90 characters, Launching + tweaks one card; My PC support card folded / Show / Hide; screen rows hide only the good-row detail; Play Mode one-sentence text with tooltip; no Aim footnote.
+### Checked today (full QA, 2026-12-17)
+
+- ✅ **Every code file:** 124 files in 6 folders, 28,742 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 37/37 test files, 1,518 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 83.7 % of the app (10,369 of 12,394 statements). Least covered: engine.py 63 %, ui/main_window.py 65 %, games/valorant.py 69 %, nvidia.py 70 %, paths.py 70 %
+- ✅ **Website, README, docs:** check_docs + 214 local links on 10 pages
+- ✅ **Every screen:** 122 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+
 ## [3.7.1] — 2026-12-16
 
 Wednesday safety & code health (Audit 2 F10 part 1) plus small-window polish. Patch: the owner's 12-16 rule ("every day, small numbers").

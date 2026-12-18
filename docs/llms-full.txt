@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.7.2 · updated 17 December 2026
+- Version 3.7.3 · updated 18 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -97,7 +97,7 @@ A real VALORANT FPS boost without placebo tweaks: one scan checks everything on 
 07Categories scanned 100%Of changes undoable 0Changes before you press Apply
 - 01
 ### Windows
-Power mode and the power plan (processor minimum and maximum state, boost, core parking, Intel and AMD graphics power, USB, PCI Express, Wi-Fi), Game Mode, Game Bar recording, windowed-game optimizations, GPU scheduling, refresh rate, keyboard shortcut pop-ups, page file, which graphics chip VALORANT really used.
+Power mode and the power plan (processor minimum and maximum state, boost, core parking, cooling, fast cores on hybrid processors, Intel and AMD graphics power, hard-drive sleep, USB, PCI Express, Wi-Fi), Game Mode, Game Bar recording, windowed-game optimizations, GPU scheduling, refresh rate, keyboard shortcut pop-ups, page file, which graphics chip VALORANT really used.
 - 02
 ### Graphics card
 NVIDIA power, texture filtering and VSync, for VALORANT's profile only.
@@ -373,7 +373,7 @@ Source: https://truestretch.pro/best-valorant-settings/
 
 // Guide · VALORANT
 # Best VALORANT settings for FPS and low input delay (2026)
-Updated 12 December 2026 · by candyqueenjr · how these guides are made
+Updated 18 December 2026 · by candyqueenjr · how these guides are made
 Short answer: in VALORANT turn Multithreaded Rendering On, NVIDIA Reflex On + Boost, every quality setting Low, VSync Off and never cap FPS below your refresh rate. In Windows set the processor's minimum and maximum state to 100% while plugged in, and the graphics card to maximum performance. Every setting and why is below.
 ## In VALORANT: Settings › Video › Graphics Quality
 These live in your Riot account, so only the game can change them. Set each one as shown.
@@ -436,6 +436,9 @@ Best Windows power plan settings for VALORANT
 | Processor maximum state (plugged in) | 100% | How fast Windows lets the processor run at most. Anything under 100% caps the clock speed (99% even switches turbo off on many PCs), and VALORANT's FPS depends on the processor more than on anything else.
 | Processor boost mode (plugged in) | Aggressive | Lets the processor jump to its turbo clock straight away instead of easing into it.
 | Core parking: minimum active cores (plugged in) | 100% | Windows 'parks' (sleeps) processor cores to save power; waking them adds tiny delays. 100% keeps all cores awake while plugged in.
+| Cooling policy (plugged in) | Fans first | What Windows does when the PC gets warm. On 'slows the processor first' VALORANT loses FPS as soon as the PC heats up; 'fans first' keeps the speed and lets the fans work harder.
+| Games on the fast processor cores (plugged in) | Automatic | On a processor with fast cores and power-saving cores, this setting decides which ones long-running work like a game gets; on 'efficient cores' VALORANT is kept off the fast ones.
+| Hard drive stays awake (plugged in) | Never stops | With VALORANT on a hard drive, Windows stops the drive after a while without use; the game then freezes for a few seconds when it next loads something while the drive spins up again.
 | USB selective suspend (plugged in) | Disabled | Lets Windows put USB ports to sleep. That can make a mouse or keyboard hitch for a moment when it wakes.
 | PCI Express link power saving (plugged in) | Off | Puts the link to your graphics card into low-power states between frames; waking it adds latency.
 | Wi-Fi adapter power saving (plugged in) | Maximum performance | Wi-Fi power saving sleeps the adapter between packets, which causes ping spikes.

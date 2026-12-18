@@ -431,6 +431,34 @@ check("4 of 5 changes worked" in txt and "Fake broken" in txt and "Windows still
       and "after a restart" in txt, "it says what worked, what didn't (with the reason) and that a restart is needed")
 check("MORE FPS" in txt and "Fake 0, Fake 1" in txt and "LOWER INPUT DELAY" in txt and "Fake 2" in txt,
       "it names the changes under what each one improves")
+check("SCORE" not in txt, "a result without a score change shows no score badge")
+op.last_run["score"] = (62, 91)
+op.render(); pump(0.1)
+_card = next(w for w in op.findChildren(_op.ResultCard) if w.isVisible())
+check(any(lb.text() == "SCORE 62 → 91" for lb in _card.findChildren(QLabel)),
+      "the result card says what the changes did to the score (62 → 91)")
+op.last_run["score"] = (91, 91)
+op.render(); pump(0.1)
+_card = next(w for w in op.findChildren(_op.ResultCard) if w.isVisible())
+check(not any("SCORE" in lb.text() for lb in _card.findChildren(QLabel)), "no badge when the score didn't move")
+cards = [_card]
+# The score card says what the ticked rows are worth before anything is changed.
+_real_items, _real_sel = op.opt.items, set(op.selected)
+op.opt.items = [_opt.Item("sa", "Windows", "A", "", "On", "On", _opt.DONE, level=3),
+                _opt.Item("sb", "Windows", "B", "", "Off", "On", _opt.IMPROVE, level=3, _apply=lambda: None),
+                _opt.Item("sc", "Windows", "C", "", "Off", "On", _opt.IMPROVE, level=3, _apply=lambda: None)]
+op.selected = {"sb", "sc"}
+op.update_count()
+check(op.score_after.text() == "→ 100 after Optimize" and op.btn_apply.text() == "Optimize (2)",
+      f"two ticked rows: '→ 100 after Optimize' beside the score ({op.score_after.text()!r})")
+op.selected = {"sb"}
+op.update_count()
+check(op.score_after.text() == "→ 67 after Optimize", f"one row unticked: the preview drops ({op.score_after.text()!r})")
+op.selected = set()
+op.update_count()
+check(op.score_after.text() == "" and op.score_after.toolTip(), "nothing ticked: no preview (tooltip explains it)")
+op.opt.items, op.selected = _real_items, _real_sel
+op.update_count()
 check(not any(b.text() == "Technical details" for b in op.findChildren(QPushButton)),
       "rows have no per-row Technical details button (the report has every value)")
 _notes = [lb.text() for lb in op.findChildren(QLabel) if "last VALORANT session" in lb.text()]

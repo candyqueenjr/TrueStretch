@@ -29,7 +29,7 @@ from truestretch import doctor, optimizer_more, riotsettings  # noqa: E402
 SITE = "https://truestretch.pro/"
 DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
-UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12",
+UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-18", "about": "2026-12-12",
            "best-stretched-resolution-valorant": "2026-12-13"}
 GUIDES = [  # (path, link text) - the "More guides" block on every guide page and the footer of the home page
     ("valorant-true-stretched/", "True stretched in VALORANT"),
@@ -281,6 +281,8 @@ def _clean(text):
 
 def power_target(spec):
     _id, title, _sub, _set, target, names, why, *_ = spec
+    if _id in optimizer_more.FORMAT:
+        return title, optimizer_more.FORMAT[_id](target), why
     return title, (names[target] if names else f"{target}%"), why
 
 

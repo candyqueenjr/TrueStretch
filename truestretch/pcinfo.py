@@ -192,6 +192,36 @@ def scan():
     return info
 
 
+def hybrid_cpu():
+    """True when the processor mixes fast and efficient cores (Intel 12th gen and newer, some AMD): Windows reports
+    more than one efficiency class for its CPU sets. False when it can't be read."""
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        size = ctypes.c_ulong()
+        kernel32.GetSystemCpuSetInformation(None, 0, ctypes.byref(size), None, 0)
+        if not size.value:
+            return False
+        buf = (ctypes.c_ubyte * size.value)()
+        if not kernel32.GetSystemCpuSetInformation(buf, size.value, ctypes.byref(size), None, 0):
+            return False
+        return len(efficiency_classes(bytes(buf)[:size.value])) > 1
+    except (OSError, AttributeError):
+        return False
+
+
+def efficiency_classes(raw):
+    """The set of EfficiencyClass values in a SYSTEM_CPU_SET_INFORMATION buffer (entries carry their own size;
+    the class is the byte at offset 18 of each)."""
+    found, off = set(), 0
+    while off + 19 <= len(raw):
+        size = int.from_bytes(raw[off:off + 4], "little")
+        if size < 19:
+            break
+        found.add(raw[off + 18])
+        off += size
+    return found
+
+
 def disk_free_gb(path):
     try:
         return round(shutil.disk_usage(path).free / 1024 ** 3, 1)

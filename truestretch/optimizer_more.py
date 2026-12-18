@@ -11,7 +11,7 @@ import subprocess
 import winreg
 from pathlib import Path
 
-from . import accesskeys, pagefile, powerplan
+from . import accesskeys, pagefile, pcinfo, powerplan
 from .optimizer import (DONE, GAME_EXE, HKCU, HKLM, IMPROVE, IN_GAME, INFO, NO_WINDOW, OPTIONAL, UNAVAILABLE, Item,
                         _dbg, _reg, _reg_dword, _reg_restore, _reg_snapshot, reg_spec)
 from .system import running_processes
@@ -38,6 +38,23 @@ POWER = [  # id, title, subgroup, setting, target, names, why, impact, level, la
     ("core_parking", "Core parking: minimum active cores (plugged in)", "SUB_PROCESSOR", "CPMINCORES", 100, None,
      "Windows 'parks' (sleeps) processor cores to save power; waking them adds tiny delays. 100% keeps all cores "
      "awake while plugged in.", "Steadier FPS", 2, False),
+    # Windows' own description (PowerReadDescription): Active = "Increase fan speed before slowing the processor",
+    # Passive = "Slow the processor before increasing fan speed".
+    ("cooling", "Cooling policy (plugged in)", "SUB_PROCESSOR", "SYSCOOLPOL", 1,
+     {0: "Slows the processor first", 1: "Fans first"},
+     "What Windows does when the PC gets warm. On 'slows the processor first' VALORANT loses FPS as soon as the PC "
+     "heats up; 'fans first' keeps the speed and lets the fans work harder.", "Steadier FPS", 2, False),
+    # Microsoft "SchedulingPolicy" (heterogeneous power scheduling): which cores long-running threads get. Only on
+    # processors that mix fast and efficient cores; Automatic is the Windows default.
+    ("hybrid_sched", "Games on the fast processor cores (plugged in)", "SUB_PROCESSOR", "SCHEDPOLICY", 5,
+     {0: "All cores", 1: "Fast cores only", 2: "Prefers fast cores", 3: "Efficient cores only",
+      4: "Prefers efficient cores", 5: "Automatic"},
+     "On a processor with fast cores and power-saving cores, this setting decides which ones long-running work "
+     "like a game gets; on 'efficient cores' VALORANT is kept off the fast ones.", "More FPS", 3, False),
+    # Only when VALORANT is installed on a hard drive (see power_items).
+    ("disk_idle", "Hard drive stays awake (plugged in)", "SUB_DISK", "DISKIDLE", 0, None,
+     "With VALORANT on a hard drive, Windows stops the drive after a while without use; the game then freezes for "
+     "a few seconds when it next loads something while the drive spins up again.", "Fewer freezes", 2, False),
     ("usb_suspend", "USB selective suspend (plugged in)", "2a737441-1930-4402-8d77-b2bebba308a3",
      "48e6b7a6-50f5-4782-a5d4-53bb8f07e226", 0, {0: "Disabled", 1: "Enabled"},
      "Lets Windows put USB ports to sleep. That can make a mouse or keyboard hitch for a moment when it wakes.",
@@ -64,8 +81,45 @@ POWER = [  # id, title, subgroup, setting, target, names, why, impact, level, la
      "'Maximize') puts VALORANT on the fast chip at full speed while plugged in.", "More FPS", 2, True),
 ]
 # Vendor settings that simply aren't there on other PCs (no row at all, instead of "Not in this power plan").
-SKIP_WHEN_ABSENT = {"wifi_power", "intel_gfx", "amd_gfx"}
-ALSO_FINE = {"amd_gfx": {3}}        # values other than the target that are just as good (shown as Optimized)
+SKIP_WHEN_ABSENT = {"wifi_power", "intel_gfx", "amd_gfx", "cooling", "hybrid_sched", "disk_idle"}
+# values other than the target that are just as good (shown as Optimized, never changed)
+ALSO_FINE = {"amd_gfx": {3}, "hybrid_sched": {0, 1, 2}}
+
+
+def _minutes(seconds):
+    if not seconds:
+        return "Never stops"
+    return f"Stops after {seconds // 60} min" if seconds >= 60 else f"Stops after {seconds} s"
+
+
+FORMAT = {"disk_idle": _minutes}     # rows whose value is neither a percentage nor a named index
+
+
+def intel_screen():
+    """Is any screen wired to the Intel graphics chip? (Unknown counts as yes.)"""
+    try:
+        from .display import list_displays
+        screens = list_displays()
+    except Exception:                               # a display read must never hide the row
+        return True
+    return not screens or any(d.vendor == "intel" for d in screens)
+
+
+def on_hard_drive(engine):
+    """True when VALORANT is installed on a spinning hard drive (False when it isn't, or can't be told)."""
+    info = install_drive(engine)
+    return bool(info and info["hdd"])
+
+
+def _applies(iid, pc, engine):
+    """Rows that only make sense on some PCs: no row at all elsewhere."""
+    if iid == "hybrid_sched":
+        return pcinfo.hybrid_cpu()
+    if iid == "disk_idle":
+        return on_hard_drive(engine)
+    if iid == "intel_gfx":           # a desktop whose Intel chip drives no screen: nothing goes through it
+        return bool(getattr(pc, "laptop", False)) or intel_screen()
+    return True
 
 
 def _power_value(sub, setting):
@@ -92,9 +146,11 @@ def _power_restore(sub, setting, data):
         powerplan.write_ac(sub, setting, int(data))
 
 
-def power_items(pc):
+def power_items(pc, engine=None):
     items = []
     for iid, title, sub, setting, want, names, why, impact, level, laptop_note in POWER:
+        if not _applies(iid, pc, engine):
+            continue
         value = _power_value(sub, setting)
         if value is None:
             if iid in SKIP_WHEN_ABSENT:
@@ -102,8 +158,11 @@ def power_items(pc):
             items.append(Item(iid, "Windows power", title, why, "Not in this power plan", "—", UNAVAILABLE, impact,
                               level, debug=[f"powrprof PowerReadACValueIndex {sub} {setting} → not in the active plan"]))
             continue
-        shown = (names or {}).get(value, f"{value}%" if names is None else str(value))
-        target = (names or {}).get(want, f"{want}%" if names is None else str(want))
+        if iid in FORMAT:
+            shown, target = FORMAT[iid](value), FORMAT[iid](want)
+        else:
+            shown = (names or {}).get(value, f"{value}%" if names is None else str(value))
+            target = (names or {}).get(want, f"{want}%" if names is None else str(want))
         note = "Only the 'plugged in' value changes; battery life is untouched."
         if laptop_note and pc.laptop:
             note += " Laptops run a little warmer while gaming."
@@ -433,18 +492,35 @@ def memory_items():
     return items
 
 
-def storage_item(engine):
-    info = engine.info.get("valorant")
+_DRIVES = {}                 # drive letter -> what Windows says about the disk (it doesn't change while we run)
+
+
+def install_drive(engine):
+    """{"letter", "name", "media", "bus", "hdd"} for the disk VALORANT is installed on, or None."""
+    info = engine.info.get("valorant") if engine is not None and getattr(engine, "info", None) else None
     if not info or not info.install_dir:
         return None
     drive = str(info.install_dir)[:1].upper()
-    data = _ps_json(f"Get-Partition -DriveLetter {drive} | Get-Disk | ForEach-Object {{ Get-PhysicalDisk -DeviceNumber "
-                    f"$_.Number }} | Select-Object FriendlyName,MediaType,BusType")
-    if not data:
+    if not drive.isalpha():
         return None
-    d = data[0]
-    media, bus = str(d.get("MediaType")), str(d.get("BusType"))
-    hdd = media in ("3", "HDD")
+    if drive not in _DRIVES:
+        data = _ps_json(f"Get-Partition -DriveLetter {drive} | Get-Disk | ForEach-Object {{ Get-PhysicalDisk "
+                        f"-DeviceNumber $_.Number }} | Select-Object FriendlyName,MediaType,BusType")
+        if not data:
+            return None                              # not cached: try again at the next scan
+        d = data[0]
+        media = str(d.get("MediaType"))
+        _DRIVES[drive] = {"letter": drive, "name": d.get("FriendlyName", "?"), "media": media,
+                          "bus": str(d.get("BusType")), "hdd": media in ("3", "HDD")}
+    return _DRIVES[drive]
+
+
+def storage_item(engine):
+    disk = install_drive(engine)
+    if not disk:
+        return None
+    d = {"FriendlyName": disk["name"]}
+    drive, media, bus, hdd = disk["letter"], disk["media"], disk["bus"], disk["hdd"]
     return Item("storage", "Your PC", f"VALORANT is on {'a hard drive' if hdd else 'a solid-state drive'}",
                 "Loading maps and agents is much faster from an SSD. A hard drive can also cause stutter." if hdd else
                 "Fast drive — maps and agents load quickly.", d.get("FriendlyName", "?"), "SSD",

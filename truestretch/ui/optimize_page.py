@@ -148,8 +148,12 @@ class OptimizePage(Page):
         self.score_bar.setRange(0, 100)
         self.score_bar.setTextVisible(False)
         self.score_bar.setFixedWidth(180)
+        self.score_after = label("", "Muted")      # "→ 96 after Optimize": what the ticked rows are worth
+        self.score_after.setToolTip("Your score once the ticked changes are made. Anything still missing to 100 "
+                                    "is a row you unticked or one that can't be changed right now.")
         score_box = vbox(label("Optimization score", "Caption"),
-                         hbox(self.score, label("/100", "Muted"), None, spacing=6), self.score_bar, spacing=2)
+                         hbox(self.score, label("/100", "Muted"), self.score_after, None, spacing=6),
+                         self.score_bar, spacing=2)
         # (The four counts that stood beside the score repeated the filter tabs below; the tabs carry them now.)
         self.btn_scan = button("Check again", "refresh", "Ghost", self.scan,
                                "Read every setting again")
@@ -423,7 +427,10 @@ class OptimizePage(Page):
         return [i.id for i in self.opt.items if i.can_apply and i.id in self.selected]
 
     def update_count(self):
-        n = len(self._applicable_selected())
+        chosen = self._applicable_selected()
+        n = len(chosen)
+        now, then = (self.opt.score(), self.opt.score(after=chosen)) if self.opt.items else (0, 0)
+        self.score_after.setText(f"→ {then} after Optimize" if n and then > now else "")
         self.btn_apply.setText(f"Optimize ({n})" if n else "Optimize")
         self.btn_apply.setEnabled(bool(n) and not self.busy)
         self.btn_apply.updateGeometry()
@@ -435,6 +442,7 @@ class OptimizePage(Page):
     def apply(self, ids):
         if not ids or self.busy:
             return
+        self._score_before = self.opt.score()
         self._set_busy(True, f"Applying {changes(len(ids))} and checking each one")
         hwnd = int(self.window.winId())
 
@@ -460,6 +468,7 @@ class OptimizePage(Page):
         restart = any(ok and item.restart for item, ok, _ in results)
         self.last_run = summarize(results) if results else None
         if self.last_run:                  # on a small window the card is below the fold: bring it into view
+            self.last_run["score"] = (getattr(self, "_score_before", None), self.opt.score())
             QTimer.singleShot(0, self._show_result)
         if results:
             self.engine.notify("success" if not bad else "warning",
@@ -545,8 +554,14 @@ class ResultCard(QFrame):
         else:
             title = "Nothing could be changed"
         head = hbox(_icon("check-circle" if done else "alert", p["success"] if ok_all else p["warning"], 22),
-                    label(title, "H2"), None,
-                    button("Dismiss", None, "Subtle", page.dismiss_result), spacing=12)
+                    label(title, "H2"), spacing=12)
+        before, after = run.get("score") or (None, None)
+        if done and before is not None and after is not None and after > before:
+            gain = Badge(f"SCORE {before} → {after}", "success")
+            gain.setToolTip("Your optimization score before and after these changes.")
+            head.addWidget(gain, 0, Qt.AlignVCenter)
+        head.addStretch(1)
+        head.addWidget(button("Dismiss", None, "Subtle", page.dismiss_result))
         body = vbox(head, spacing=8, margins=(20, 16, 20, 16))
         if done:
             body.addWidget(label("TrueStretch read every setting back after changing it. What each change does for "

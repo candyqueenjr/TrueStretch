@@ -160,6 +160,7 @@ def demo_optimize(page):
             ("hags", "Hardware-accelerated GPU scheduling", "Windows", "Off", "On", "Lower input delay", True)]
     items = [opt.Item(i, g, t, "", a, b, opt.DONE, imp, 2, restart=r) for i, t, g, a, b, imp, r in rows]
     page.last_run = summarize([(it, True, "") for it in items])
+    page.last_run["score"] = (74, 89)
     page.opt._save_undo({it.id: {"time": (now - timedelta(minutes=n)).isoformat(), "title": it.title,
                                  "group": it.group, "from": it.current, "to": it.target, "impact": it.impact,
                                  "restart": it.restart} for n, it in enumerate(items)})
@@ -251,6 +252,21 @@ def split_page(page):
     return parts[0], (parts[1] if len(parts) > 1 else "")
 
 
+MIN_SIZE, MAX_SIZE = win.minimumSize(), win.maximumSize()
+
+
+def fit(w, h):
+    """Resize the window for a picture. Windows won't let a window grow past the screen (a 900x1500 picture at
+    scale 1.2 came out 1061 px tall on a 1080p screen), so a size the resize didn't reach is forced."""
+    win.setMinimumSize(MIN_SIZE)
+    win.setMaximumSize(MAX_SIZE)
+    win.resize(w, h)
+    pump(0.4)
+    if (win.width(), win.height()) != (w, h):
+        win.setFixedSize(w, h)
+        pump(0.4)
+
+
 def shoot_page(page, w, h, prefix):
     key, tab = split_page(page)
     win.navigate(key)
@@ -262,6 +278,8 @@ def shoot_page(page, w, h, prefix):
         else:
             opt_page.last_run = None
             opt_page.opt._save_undo({})
+        opt_page.filter = "all" if tab == "everything" else "todo"      # optimize:everything = every row
+        opt_page.filter_seg.buttons[opt_page.filter].setChecked(True)
         opt_page.render()
     elif key == "matches":
         mp = win.pages["matches"]
@@ -289,8 +307,7 @@ def shoot_page(page, w, h, prefix):
     elif key == "settings":
         win.pages["settings"].show_tab(tab or "general")
         win.pages["settings"].refresh()
-    win.resize(w, h)
-    pump(0.4)
+    fit(w, h)
     win.toast.hide()
     if SCROLL:                                  # SHOT_SCROLL=0.5 / 1: the middle / bottom of long pages
         from PySide6.QtWidgets import QScrollArea

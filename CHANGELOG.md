@@ -2,6 +2,39 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.3] — 2026-12-18
+
+Friday Optimize Max & performance (roadmap A8). Patch: the owner's 12-16 rule ("every day, small numbers").
+
+### Added
+- **Three power-plan rows (`optimizer_more.POWER`), "plugged in" value only, snapshot with scheme / apply / restore / `{"kind": "power"}` fallback like the others:**
+  - `cooling` — *Cooling policy* (`SUB_PROCESSOR` / `SYSCOOLPOL` 94d3a615…, 0 Passive "slow the processor before increasing fan speed", 1 Active "increase fan speed before slowing the processor" — Windows' own description). Target Active.
+  - `hybrid_sched` — *Games on the fast processor cores* (`SCHEDPOLICY` 93b8b6dc…, Microsoft "SchedulingPolicy" for heterogeneous processors: 0 All, 1 Performant, 2 Prefer performant, 3 Efficient, 4 Prefer efficient, 5 Automatic). Target Automatic; 0–2 count as fine (`ALSO_FINE`). Only on processors with more than one efficiency class (`pcinfo.hybrid_cpu`, GetSystemCpuSetInformation).
+  - `disk_idle` — *Hard drive stays awake* (`SUB_DISK` / `DISKIDLE`, seconds, 0 = never). Only when VALORANT's drive is a hard drive (`optimizer_more.install_drive`, one cached Get-PhysicalDisk lookup per drive letter, shared with the *Your PC* storage row). Values shown through `FORMAT` ("Stops after 20 min" / "Never stops").
+- **Score preview.** `Optimizer.score(after=ids)`; the score card shows "→ N after Optimize" for the ticked rows (`OptimizePage.score_after`, updated in `update_count`), nothing when no row is ticked or the score wouldn't move.
+- **Score change on the result card.** `last_run["score"] = (before, after)`; `ResultCard` shows a "SCORE 74 → 89" badge when it went up.
+
+### Changed
+- `optimizer_more._applies`: rows that make no sense on this PC are not listed (fast cores without a hybrid processor, hard-drive sleep on an SSD, **the Intel graphics power plan on a desktop with no screen on the Intel chip** — `intel_screen()`; unknown counts as yes, laptops always keep the row).
+- `power_items(pc, engine=None)`; the scan step is called "Power plan: processor, cooling, graphics, USB, PCI Express, Wi-Fi".
+- Website: `/best-valorant-settings/` regenerated with the three rows (`make_site_pages.power_target` uses `FORMAT`), updated 2026-12-18.
+
+### Tests
+- `test_optimizer_undo` +41: the three rows with a fake plan (absent → no row, to do / optimized values, apply and undo writes, fallback, also-fine values), drive lookup cached and shared, unknown drive / no install / network path, `intel_screen` cases, powercfg aliases, `efficiency_classes` on invented CPU-set buffers, `score(after=…)`.
+- `test_ui` +6: score preview for ticked rows, the SCORE badge on the result card.
+- `tests/shots3.py`: `fit()` forces a size Windows clamped to the screen height (roadmap A12: 1280 × 1700 came out 1061 px tall); `optimize:everything` shows every row.
+- Real PC: Cooling policy and Turn off hard disk after written and put back through powrprof (1 → 0 → 1, 1200 → 0 → 1200) without administrator rights.
+
+### Checked today (full QA, 2026-12-18)
+
+- ✅ **Every code file:** 124 files in 6 folders, 29,078 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 37/37 test files, 1,565 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 83.7 % of the app (10,440 of 12,470 statements). Least covered: engine.py 63 %, ui/main_window.py 65 %, games/valorant.py 69 %, nvidia.py 70 %, paths.py 70 %
+- ✅ **Website, README, docs:** check_docs + 214 local links on 10 pages
+- ✅ **Every screen:** 122 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+
 ## [3.7.2] — 2026-12-17
 
 Thursday simplify (Audit 2 "UI cuts": Advanced, My PC, Power, Aim). Patch: the owner's 12-16 rule ("every day, small numbers").

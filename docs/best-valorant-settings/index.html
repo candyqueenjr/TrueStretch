@@ -27,8 +27,8 @@
       "@type": "TechArticle",
       "headline": "Best VALORANT Settings for FPS and Low Input Delay",
       "description": "Best VALORANT settings for more FPS and less input delay in 2026: in-game, NVIDIA, AMD, Intel and the Windows power plan, each with the reason.",
-      "datePublished": "2026-12-12",
-      "dateModified": "2026-12-12",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
       "author": {
         "@type": "Person",
         "name": "candyqueenjr",
@@ -146,7 +146,7 @@
     <article>
       <p class="label"><span class="sq"></span>// Guide · VALORANT</p>
       <h1>Best VALORANT settings for FPS and low input delay (2026)</h1>
-      <p class="updated">Updated <time datetime="2026-12-12">12 December 2026</time> · by <a href="https://github.com/candyqueenjr">candyqueenjr</a> · <a href="../about/">how these guides are made</a></p>
+      <p class="updated">Updated <time datetime="2026-12-18">18 December 2026</time> · by <a href="https://github.com/candyqueenjr">candyqueenjr</a> · <a href="../about/">how these guides are made</a></p>
       <p class="tldr"><b>Short answer:</b> in VALORANT turn <b>Multithreaded Rendering On</b>, <b>NVIDIA Reflex On + Boost</b>, every quality setting <b>Low</b>, <b>VSync Off</b> and never cap FPS below your refresh rate. In Windows set the processor's <b>minimum and maximum state to 100%</b> while plugged in, and the graphics card to <b>maximum performance</b>. Every setting and why is below.</p>
 
       <h2 id="in-game">In VALORANT: Settings › Video › Graphics Quality</h2>
@@ -241,6 +241,9 @@
           <tr><th scope="row"><b>Processor maximum state (plugged in)</b></th><td><b>100%</b></td><td>How fast Windows lets the processor run at most. Anything under 100% caps the clock speed (99% even switches turbo off on many PCs), and VALORANT&#x27;s FPS depends on the processor more than on anything else.</td></tr>
           <tr><th scope="row"><b>Processor boost mode (plugged in)</b></th><td><b>Aggressive</b></td><td>Lets the processor jump to its turbo clock straight away instead of easing into it.</td></tr>
           <tr><th scope="row"><b>Core parking: minimum active cores (plugged in)</b></th><td><b>100%</b></td><td>Windows &#x27;parks&#x27; (sleeps) processor cores to save power; waking them adds tiny delays. 100% keeps all cores awake while plugged in.</td></tr>
+          <tr><th scope="row"><b>Cooling policy (plugged in)</b></th><td><b>Fans first</b></td><td>What Windows does when the PC gets warm. On &#x27;slows the processor first&#x27; VALORANT loses FPS as soon as the PC heats up; &#x27;fans first&#x27; keeps the speed and lets the fans work harder.</td></tr>
+          <tr><th scope="row"><b>Games on the fast processor cores (plugged in)</b></th><td><b>Automatic</b></td><td>On a processor with fast cores and power-saving cores, this setting decides which ones long-running work like a game gets; on &#x27;efficient cores&#x27; VALORANT is kept off the fast ones.</td></tr>
+          <tr><th scope="row"><b>Hard drive stays awake (plugged in)</b></th><td><b>Never stops</b></td><td>With VALORANT on a hard drive, Windows stops the drive after a while without use; the game then freezes for a few seconds when it next loads something while the drive spins up again.</td></tr>
           <tr><th scope="row"><b>USB selective suspend (plugged in)</b></th><td><b>Disabled</b></td><td>Lets Windows put USB ports to sleep. That can make a mouse or keyboard hitch for a moment when it wakes.</td></tr>
           <tr><th scope="row"><b>PCI Express link power saving (plugged in)</b></th><td><b>Off</b></td><td>Puts the link to your graphics card into low-power states between frames; waking it adds latency.</td></tr>
           <tr><th scope="row"><b>Wi-Fi adapter power saving (plugged in)</b></th><td><b>Maximum performance</b></td><td>Wi-Fi power saving sleeps the adapter between packets, which causes ping spikes.</td></tr>

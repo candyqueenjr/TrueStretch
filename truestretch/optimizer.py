@@ -884,7 +884,7 @@ class Optimizer:
         vendor = d.vendor if d else ""
         return [
             ("Windows power mode", lambda: _power(pc, e)),
-            ("Power plan: processor, graphics, USB, PCI Express, Wi-Fi", lambda: more.power_items(pc)),
+            ("Power plan: processor, cooling, graphics, USB, PCI Express, Wi-Fi", lambda: more.power_items(pc, e)),
             ("Game Mode", _game_mode),
             ("Xbox Game Bar recording", _game_dvr),
             ("GPU scheduling", lambda: _hags(pc)),
@@ -935,13 +935,16 @@ class Optimizer:
         self.scanned_at = datetime.now()
         return items
 
-    def score(self):
-        """0-100: how much of what TrueStretch can optimize automatically already is (weighted by impact)."""
+    def score(self, after=()):
+        """0-100: how much of what TrueStretch can optimize automatically already is (weighted by impact).
+        `after`: ids counted as already done - the score the player gets by applying those rows."""
         auto = [i for i in self.items if i.state in (DONE, IMPROVE) and (i._apply or i._admin_cmds or
                                                                           i.state == DONE)
                 and not i.group.startswith("Inside")]        # in-game / panel settings: shown, not ours to change
         total = sum(i.level for i in auto)
-        return round(100 * sum(i.level for i in auto if i.state == DONE) / total) if total else 100
+        after = set(after)
+        done = sum(i.level for i in auto if i.state == DONE or (i.id in after and i.can_apply))
+        return round(100 * done / total) if total else 100
 
     def get(self, iid):
         return next((i for i in self.items if i.id == iid), None)

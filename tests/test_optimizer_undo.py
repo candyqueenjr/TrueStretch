@@ -334,6 +334,8 @@ check(s["restart"] == ["B"], "summary lists what needs a restart")
 # ---- 3.5.0: new power-plan rows (processor maximum state, Intel / AMD graphics power plan), with a fake plan ------
 plan = {}
 orig_read = powerplan.read_ac
+orig_intel_screen = more.intel_screen
+more.intel_screen = lambda: True          # (the Intel row on a PC whose Intel chip drives no screen: tested below)
 powerplan.read_ac = lambda sub, setting, scheme=None: plan.get((powerplan.as_uuid(sub), powerplan.as_uuid(setting)))
 
 
@@ -469,6 +471,165 @@ try:
           "an old per-shortcut undo entry restores that shortcut and leaves the file")
 finally:
     ak.read, ak.registry_flags, ak.set_hotkey, ak.snapshot, ak.restore = orig_ak
+
+# ---- 3.7.3: cooling policy, hybrid-processor scheduling, hard-drive sleep, Intel row only where it matters -------
+from truestretch import pcinfo                                # noqa: E402
+
+plan = {}
+orig_read, orig_hybrid, orig_ps = powerplan.read_ac, pcinfo.hybrid_cpu, more._ps_json
+powerplan.read_ac = lambda sub, setting, scheme=None: plan.get((powerplan.as_uuid(sub), powerplan.as_uuid(setting)))
+ps_calls = []
+
+
+class _Info:
+    def __init__(self, folder):
+        self.install_dir = folder
+
+
+class _Eng:
+    def __init__(self, folder):
+        self.info = {"valorant": _Info(folder)}
+
+
+def _rows(laptop=True, engine=None):
+    return {i.id: i for i in more.power_items(type("PC", (), {"laptop": laptop})(), engine)}
+
+
+try:
+    pcinfo.hybrid_cpu = lambda: False
+    more._ps_json = lambda script: ps_calls.append(script) or [{"FriendlyName": "Fast SSD", "MediaType": "SSD",
+                                                                 "BusType": "NVMe"}]
+    more._DRIVES.clear()
+    by_id = _rows()
+    check(not {"cooling", "hybrid_sched", "disk_idle"} & set(by_id),
+          "cooling / fast cores / hard drive: no row when the plan hasn't got the setting")
+    _set("SUB_PROCESSOR", "SYSCOOLPOL", 0)
+    _set("SUB_PROCESSOR", "SCHEDPOLICY", 3)
+    _set("SUB_DISK", "DISKIDLE", 1200)
+    by_id = _rows(engine=_Eng(r"D:\Riot Games\VALORANT\live"))
+    cool = by_id["cooling"]
+    check(cool.state == IMPROVE and cool.current == "Slows the processor first" and cool.target == "Fans first"
+          and cool.can_apply, "cooling on Passive -> to do, target fans first")
+    check("warmer" not in cool.note and "battery life is untouched" in cool.note,
+          "the cooling row says only the plugged-in value changes")
+    check("hybrid_sched" not in by_id, "a processor with one kind of core gets no fast-cores row")
+    check("disk_idle" not in by_id and len(ps_calls) == 1, "VALORANT on an SSD: no hard-drive row (one disk lookup)")
+    _rows(engine=_Eng(r"D:\Riot Games\VALORANT\live"))
+    check(len(ps_calls) == 1, "the disk lookup is remembered per drive letter")
+    check(more.storage_item(_Eng(r"D:\Riot Games\VALORANT\live")).state == DONE and len(ps_calls) == 1,
+          "the drive row of Your PC uses the same lookup")
+
+    pcinfo.hybrid_cpu = lambda: True
+    more._ps_json = lambda script: ps_calls.append(script) or [{"FriendlyName": "Big HDD", "MediaType": 3,
+                                                                 "BusType": "SATA"}]
+    by_id = _rows(engine=_Eng(r"E:\Games\VALORANT\live"))
+    hy, dk = by_id["hybrid_sched"], by_id["disk_idle"]
+    check(hy.state == IMPROVE and hy.current == "Efficient cores only" and hy.target == "Automatic" and hy.level == 3,
+          "fast + efficient cores, games kept on the efficient ones -> to do, high impact")
+    check(dk.state == IMPROVE and dk.current == "Stops after 20 min" and dk.target == "Never stops",
+          "VALORANT on a hard drive that Windows stops after 20 minutes -> to do")
+    check("E" in ps_calls[-1] and "DriveLetter E" in ps_calls[-1], "the lookup asks about VALORANT's own drive")
+    st = more.storage_item(_Eng(r"E:\Games\VALORANT\live"))
+    check(st.state == "info" and "hard drive" in st.title and st.current == "Big HDD", "Your PC still names the hard drive")
+    check(all(by_id[k].fallback == {"kind": "power", "sub": s, "setting": t} for k, s, t in
+              (("cooling", "SUB_PROCESSOR", "SYSCOOLPOL"), ("hybrid_sched", "SUB_PROCESSOR", "SCHEDPOLICY"),
+               ("disk_idle", "SUB_DISK", "DISKIDLE"))), "the three rows carry a power fallback for Undo")
+    writes = []
+    orig_write = powerplan.write_ac
+    powerplan.write_ac = lambda sub, setting, value, scheme=None: writes.append((sub, setting, value, scheme))
+    try:
+        cool._apply(); hy._apply(); dk._apply()
+        snap = dk._snapshot()
+        dk._restore(snap)
+    finally:
+        powerplan.write_ac = orig_write
+    check([w[:3] for w in writes[:3]] == [("SUB_PROCESSOR", "SYSCOOLPOL", 1), ("SUB_PROCESSOR", "SCHEDPOLICY", 5),
+                                         ("SUB_DISK", "DISKIDLE", 0)],
+          "apply writes Active / Automatic / never into the plugged-in values")
+    check(snap["value"] == 1200 and writes[3][:3] == ("SUB_DISK", "DISKIDLE", 1200),
+          "undo writes the exact number of seconds back")
+    for value, name in ((0, "All cores"), (1, "Fast cores only"), (2, "Prefers fast cores"), (5, "Automatic")):
+        _set("SUB_PROCESSOR", "SCHEDPOLICY", value)
+        row = _rows()["hybrid_sched"]
+        check(row.state == DONE and row.current == name, f"'{name}' counts as optimized and is left alone")
+    _set("SUB_PROCESSOR", "SCHEDPOLICY", 4)
+    check(_rows()["hybrid_sched"].state == IMPROVE, "'Prefers efficient cores' -> to do")
+    _set("SUB_PROCESSOR", "SYSCOOLPOL", 1)
+    _set("SUB_DISK", "DISKIDLE", 0)
+    by_id = _rows(engine=_Eng(r"E:\Games\VALORANT\live"))
+    check(by_id["cooling"].state == DONE and by_id["disk_idle"].state == DONE
+          and by_id["disk_idle"].current == "Never stops", "fans first / never stops -> optimized")
+    check(more._minutes(45) == "Stops after 45 s" and more._minutes(0) == "Never stops", "short times read in seconds")
+    more._ps_json = lambda script: None
+    more._DRIVES.clear()
+    check("disk_idle" not in _rows(engine=_Eng(r"E:\Games\VALORANT\live")),
+          "Windows won't say what kind of drive it is: no hard-drive row")
+    check("disk_idle" not in _rows(engine=_Eng("")) and "disk_idle" not in _rows(engine=None)
+          and "disk_idle" not in _rows(engine=_Eng(r"\\server\share\VALORANT")),
+          "VALORANT not installed / no engine / a network path: no hard-drive row")
+    for alias, guid in (("SYSCOOLPOL", "94d3a615-a899-4ac5-ae2b-e4d8f634367f"),
+                        ("SCHEDPOLICY", "93b8b6dc-0698-4d1c-9ee4-0644e900c85d"),
+                        ("DISKIDLE", "6738e2c4-e8a5-4a42-b16a-e040e769756e"),
+                        ("SUB_DISK", "0012ee47-9041-4b5d-9b77-535fba8b1442")):
+        check(powerplan.as_uuid(alias) == powerplan.as_uuid(guid), f"{alias} is powercfg's alias for {guid[:8]}…")
+
+    # The Intel graphics row: laptops always (the Intel chip puts every frame on the screen); a desktop only when a
+    # screen is plugged into it.
+    _set(more.INTEL_GFX_SUB, more.INTEL_GFX_SETTING, 1)
+    more.intel_screen = lambda: False
+    check("intel_gfx" in _rows(laptop=True), "laptop: the Intel graphics row stays")
+    check("intel_gfx" not in _rows(laptop=False), "desktop with no screen on the Intel chip: no Intel row")
+    more.intel_screen = lambda: True
+    check("intel_gfx" in _rows(laptop=False), "desktop with a screen on the Intel chip: the row is there")
+    more.intel_screen = orig_intel_screen
+    from truestretch import display as _display
+    orig_list = _display.list_displays
+    try:
+        _display.list_displays = lambda: [type("D", (), {"vendor": "nvidia"})()]
+        check(more.intel_screen() is False, "intel_screen: only an NVIDIA screen -> no")
+        _display.list_displays = lambda: [type("D", (), {"vendor": "nvidia"})(), type("D", (), {"vendor": "intel"})()]
+        check(more.intel_screen() is True, "intel_screen: one screen on the Intel chip -> yes")
+        _display.list_displays = lambda: []
+        check(more.intel_screen() is True, "intel_screen: no screen list -> unknown counts as yes")
+
+        def _boom():
+            raise RuntimeError("display read failed")
+        _display.list_displays = _boom
+        check(more.intel_screen() is True, "intel_screen: a failing display read never hides the row")
+    finally:
+        _display.list_displays = orig_list
+finally:
+    powerplan.read_ac, pcinfo.hybrid_cpu, more._ps_json = orig_read, orig_hybrid, orig_ps
+    more.intel_screen = orig_intel_screen
+    more._DRIVES.clear()
+
+
+# hybrid processors: efficiency classes from Windows' CPU-set list (entries carry their own size)
+def _cpu_sets(classes, size=32):
+    out = b""
+    for c in classes:
+        entry = bytearray(size)
+        entry[0:4] = size.to_bytes(4, "little")
+        entry[18] = c
+        out += bytes(entry)
+    return out
+
+
+check(pcinfo.efficiency_classes(_cpu_sets([0] * 16)) == {0}, "16 equal cores: one efficiency class")
+check(pcinfo.efficiency_classes(_cpu_sets([1] * 8 + [0] * 8)) == {0, 1}, "8 fast + 8 efficient: two classes")
+check(pcinfo.efficiency_classes(b"") == set() and pcinfo.efficiency_classes(bytes(40)) == set(),
+      "an empty or broken list is read as nothing (never an endless loop)")
+check(pcinfo.hybrid_cpu() in (True, False), f"hybrid_cpu answers on this PC ({pcinfo.hybrid_cpu()})")
+
+# the score the ticked rows are worth
+o.items = [Item("a", "Windows", "A", "", "On", "On", DONE, level=3),
+           Item("b", "Windows", "B", "", "Off", "On", IMPROVE, level=3, _apply=lambda: None),
+           Item("c", "Windows", "C", "", "Off", "On", IMPROVE, level=2, _apply=lambda: None),
+           Item("d", "Windows", "D", "", "Off", "On", IMPROVE, level=2, _apply=lambda: None, blocked="VALORANT is running"),
+           Item("e", "Inside VALORANT", "E", "", "Off", "On", "in_game", level=3)]
+check(o.score() == 30, f"score counts what is done, by impact ({o.score()})")
+check(o.score(after=["b"]) == 60 and o.score(after=["b", "c"]) == 80, "score(after=…) adds the ticked rows")
+check(o.score(after=["b", "c", "d", "e", "nope"]) == 80, "blocked rows, in-game rows and unknown ids add nothing")
 
 wipe()
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED: {fails}")

@@ -273,7 +273,7 @@ Source: https://truestretch.pro/best-stretched-resolution-valorant/
 
 // Guide · VALORANT
 # Best stretched resolution for VALORANT (2026)
-Updated 13 December 2026 · by candyqueenjr · how these guides are made
+Updated 19 December 2026 · by candyqueenjr · how these guides are made
 Short answer: on a 1920 × 1080 screen the best stretched resolution for most players is 1440 × 1080 (classic 4:3, players 1.33× wider). On a 1440p screen it is 1920 × 1440. Always keep your screen's own height so the picture stays sharp — the table below has every screen and level.
 ## What is the best stretched resolution for my screen?
 Pick your screen, then a level. Every size keeps your screen's own height, so the picture stays sharp. The classic 4:3 level (bold) is what most stretched players use.
@@ -307,7 +307,7 @@ Download TrueStretch — free
 Where these sizes come from: this page is generated from the same list TrueStretch uses for its size tiles (width = your screen's width ÷ the level, rounded to a multiple of 8, height = your screen's height), so the page and the app always agree.
 ## FAQ
 ### What is the best stretched resolution for VALORANT?
-For most players 1440 × 1080 on a 1920 × 1080 screen: the classic 4:3 stretch, players look 1.33times wider. Keep your screen's own height so the picture stays sharp; on other screens take the same 4:3 level from the table on this page.
+For most players 1440 × 1080 on a 1920 × 1080 screen: the classic 4:3 stretch, players look 1.33 times wider. Keep your screen's own height so the picture stays sharp; on other screens take the same 4:3 level from the table on this page.
 ### What is the best stretched resolution for a 1440p monitor?
 1920 × 1440: the same 4:3 stretch as 1440 × 1080 on a 1080p screen, at your screen's full height, so it stays sharp. 1440 × 1080 also works on a 1440p screen but looks softer.
 ### What stretched resolution should I use on a 1366 × 768 laptop?

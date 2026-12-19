@@ -19,12 +19,24 @@ Saturday new-player flows: from Play stretched to the first match. Patch: the ow
 - **A session TrueStretch never set up no longer switches the desktop.** Started from the Riot Client before Play stretched was ever used, VALORANT's match still flipped the desktop, right after the message "this session isn't stretched". Players who set every file up by hand keep the automatic switch (`Engine._works_unprepared`) and no longer get that message.
 - TrueStretch opened while VALORANT is already running never looked at that session at all (`Engine._check_open_game`).
 
+- **NVIDIA: a size the monitor refuses is added on its current signal** (`nvidia.add_custom_resolution`). On a 75 Hz HDMI screen `NvAPI_DISP_TryCustomDisplay` refused every CVT reduced-blanking timing (error -1), so the player got the closest built-in size. The second try keeps the signal the monitor already gets (`NV_TIMING_OVERRIDE_CURRENT`) and lets the card scale; it needs a second after the undone try (`SETTLE_S`). Found by `test_auto` on the real screen.
+- **Screen names swapped by Windows** (`Engine._same_screen`): after adding a size, `DISPLAY1` and `DISPLAY2` can trade names. The screen is now found again by its place on the desktop before it is put back, and the player's chosen screen follows.
+
 ### Tests
+- `test_leftover`: swapped screen names, and the NVIDIA second try (accepted, refused, both refused) with a fake driver.
 - `test_session` (new, CI): the launch watch, every text, the engine's waiting / first session / outside start with fakes, plus stretch levels, hotkey and pause, closest size, the size to go back to, locked resolution, retry and recovery.
 - `test_ui`: the card, button and tray in each state, the small window's short label, a missing Riot Client changes nothing, the tour during a download and with VALORANT open. `test_flows` updated.
 - `shots3`: `game:valorant:live-waiting / -first / -menu / -match` (also `-starting`, `-outside`) and `welcome:2-downloading`.
 
-@@QA@@
+### Checked today (full QA, 2026-12-19)
+
+- ✅ **Every code file:** 126 files in 6 folders, 29,838 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 38/38 test files, 1,655 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 84.8 % of the app (10,724 of 12,645 statements). Least covered: ui/main_window.py 66 %, games/valorant.py 69 %, paths.py 70 %, engine.py 73 %, ui/pages.py 73 %
+- ✅ **Website, README, docs:** check_docs + 214 local links on 10 pages
+- ✅ **Every screen:** 148 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
 
 ## [3.7.3] — 2026-12-18
 

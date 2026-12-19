@@ -30,7 +30,7 @@ SITE = "https://truestretch.pro/"
 DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
 UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-18", "about": "2026-12-12",
-           "best-stretched-resolution-valorant": "2026-12-13"}
+           "best-stretched-resolution-valorant": "2026-12-19"}
 GUIDES = [  # (path, link text) - the "More guides" block on every guide page and the footer of the home page
     ("valorant-true-stretched/", "True stretched in VALORANT"),
     ("valorant-black-bars-fix/", "Black bars fix"),
@@ -417,7 +417,7 @@ def stretch_page():
     faq = [
         ("What is the best stretched resolution for VALORANT?",
          f"For most players {classic.width} × {classic.height} on a 1920 × 1080 screen: the classic 4:3 stretch, "
-         f"players look {classic.aspect.replace('×', 'times')}. Keep your screen's own height so the picture stays "
+         f"players look {classic.aspect.replace('×', ' times')}. Keep your screen's own height so the picture stays "
          "sharp; on other screens take the same 4:3 level from the table on this page."),
         ("What is the best stretched resolution for a 1440p monitor?",
          f"{p1440.width} × {p1440.height}: the same 4:3 stretch as 1440 × 1080 on a 1080p screen, at your screen's "

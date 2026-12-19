@@ -6,7 +6,10 @@ sets that driver setting directly: NV_SCALING_GPU_SCALING_TO_NATIVE = "Full-scre
 """
 
 import ctypes
+import time
 from dataclasses import dataclass
+
+from .paths import log
 
 NVAPI_OK = 0
 ID_INITIALIZE = 0x0150E828
@@ -20,6 +23,8 @@ ID_REVERT_CUSTOM_TRIAL = 0xCBBD40F0
 SAVE_TO_PERSISTENCE = 0x1
 FORCE_MODE_ENUMERATION = 0x4
 TIMING_CVT_RB = 6        # CVT reduced blanking - what NVIDIA Control Panel uses for LCD custom resolutions
+SETTLE_S = 1.0           # after an undone try the driver refuses everything for a moment
+TIMING_CURRENT = 0       # the signal the monitor already gets: the card scales, so the monitor can't refuse it
 
 SCALING_NAMES = {
     0: "Default", 1: "Full-screen (balanced)", 2: "Full-screen on GPU", 3: "No scaling (centered) on GPU",
@@ -193,9 +198,18 @@ class NvApi:
 
     def add_custom_resolution(self, display_id, width, height, hz):
         """Same as NVIDIA Control Panel > Change resolution > Customize > Create Custom Resolution > Test > Save.
-        The screen switches to the new mode for a moment while the driver tests it."""
+        The screen switches to the new mode for a moment while the driver tests it. Some monitors refuse a new
+        signal for the size (seen on a 75 Hz HDMI screen): then the size is added on the signal it already has."""
+        try:
+            return self._add(display_id, width, height, hz, TIMING_CVT_RB)
+        except OSError as exc:
+            log.info("%s; trying again with the screen's current signal", exc)
+            time.sleep(SETTLE_S)
+            return self._add(display_id, width, height, hz, TIMING_CURRENT)
+
+    def _add(self, display_id, width, height, hz, timing_type):
         tin = TIMING_INPUT(version=_ver(TIMING_INPUT, 1), width=width, height=height, rr=float(hz),
-                           type=TIMING_CVT_RB)
+                           type=timing_type)
         timing = NV_TIMING()
         rc = self._timing(display_id, ctypes.byref(tin), ctypes.byref(timing))
         if rc != NVAPI_OK:

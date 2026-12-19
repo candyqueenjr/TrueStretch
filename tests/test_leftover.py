@@ -166,5 +166,52 @@ finally:
     scr.remove()
     settings.SessionState().clear()
 
+# ---- adding a size can make Windows swap the names of two screens (seen 2026-12-19) ---------------------------------
+real = (display.list_displays, display.desktop_position)
+places = {r"\\.\DISPLAY1": (0, 0), r"\\.\DISPLAY2": (1920, 0)}                # after the swap
+display.list_displays = lambda: [types.SimpleNamespace(device=n) for n in places]
+display.desktop_position = lambda device=None: places.get(device)
+try:
+    for chosen, want in ((r"\\.\DISPLAY2", r"\\.\DISPLAY1"), ("primary", "primary")):
+        chosen_gs, saved = {"display": chosen}, []
+        s = types.SimpleNamespace(gs=lambda gid: chosen_gs, settings=types.SimpleNamespace(save=lambda: saved.append(1)))
+        now = eng.Engine._same_screen(s, "valorant", r"\\.\DISPLAY2", (0, 0))          # it was DISPLAY2 before
+        check(now == r"\\.\DISPLAY1", f"names swapped: the same screen is found by its place ({now})")
+        check(chosen_gs["display"] == want and bool(saved) == (chosen != "primary"),
+              f"...and the chosen screen ({chosen}) still means the same one ({chosen_gs['display']})")
+    check(eng.Engine._same_screen(s, "valorant", r"\\.\DISPLAY1", (0, 0)) == r"\\.\DISPLAY1", "nothing swapped: same name")
+    check(eng.Engine._same_screen(s, "valorant", r"\\.\DISPLAY1", None) == r"\\.\DISPLAY1", "place unknown: same name")
+finally:
+    display.list_displays, display.desktop_position = real
+
+# ---- NVIDIA: a monitor that refuses a new signal gets the size on the signal it already has -------------------------
+from truestretch import nvidia                                                     # noqa: E402
+
+
+nvidia.SETTLE_S = 0
+
+
+def fake_nvapi(refused):
+    api = nvidia.NvApi.__new__(nvidia.NvApi)
+    api.tried, api.reverted, api.stored = [], [], []
+    api._timing = lambda did, tin, timing: api.tried.append(tin._obj.type) or 0
+    api._try = lambda ids, n, custom: -1 if api.tried[-1] in refused else 0
+    api._revert = lambda ids, n: api.reverted.append(api.tried[-1]) or 0
+    api._save = lambda ids, n, a, b: api.stored.append(api.tried[-1]) or 0
+    return api
+
+
+api = fake_nvapi(refused=())
+check(api.add_custom_resolution(1, 1568, 1080, 75) and api.stored == [nvidia.TIMING_CVT_RB], "normal monitor: as before")
+api = fake_nvapi(refused=(nvidia.TIMING_CVT_RB,))
+check(api.add_custom_resolution(1, 1568, 1080, 75) and api.stored == [nvidia.TIMING_CURRENT]
+      and api.reverted == [nvidia.TIMING_CVT_RB], "refused: undone, then added on the monitor's current signal")
+api = fake_nvapi(refused=(nvidia.TIMING_CVT_RB, nvidia.TIMING_CURRENT))
+try:
+    api.add_custom_resolution(1, 1568, 1080, 75)
+    check(False, "both refused is an error")
+except OSError as exc:
+    check(not api.stored and len(api.reverted) == 2, f"both refused: nothing saved, both undone ({exc})")
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

@@ -399,11 +399,11 @@ class Engine(QObject):
             return None
         nw, nh = native.size
         before = display.current_mode(d.device)
+        pos = display.desktop_position(d.device)
         try:
             if d.vendor == "nvidia":
                 from . import nvidia
                 api = nvidia.NvApi()
-                pos = display.desktop_position(d.device)
                 display_id = api.display_id_at(*pos) if pos else None
                 if display_id is None:
                     raise OSError("NVIDIA doesn't drive this screen")
@@ -426,20 +426,34 @@ class Engine(QObject):
                 return None
         except (OSError, DisplayError) as exc:
             log.warning("Custom resolution %sx%s not created on %s: %s", w, h, d.vendor, exc)
-            self._put_back(d.device, before)
+            self._put_back(self._same_screen(gid, d.device, pos), before)
             return None
         # Some drivers switch the desktop to the new size while adding it. Put it back - and if the old mode is
         # refused (the monitor drivers were just turned off, so fewer refresh rates exist), go to the screen's own
         # resolution. The desktop was once left at 1080 × 1080 here without anyone noticing.
-        self._put_back(d.device, before)
+        device = self._same_screen(gid, d.device, pos)
+        self._put_back(device, before)
         mode = self.stretch_mode(gid)
         if mode:
             self.notify("success", f"Custom resolution {mode} added to the {VENDOR_NAMES.get(d.vendor, d.vendor)} "
                                    "driver.")
         else:
             log.info("The driver saved %sx%s, but Windows won't use it until the next restart", w, h)
-            self._needs_restart.add((w, h, d.device))
+            self._needs_restart.add((w, h, device))
         return mode
+
+    def _same_screen(self, gid, device, pos):
+        """Windows can swap the names of two screens (DISPLAY1 <-> DISPLAY2) while a driver adds a size. Returns the
+        name the screen at desktop position `pos` has now, and moves the player's choice of screen along with it."""
+        now = next((x.device for x in display.list_displays() if pos and display.desktop_position(x.device) == pos),
+                   device)
+        if now != device:
+            log.info("Windows renamed the screen %s to %s", device, now)
+            gs = self.gs(gid)
+            if gs.get("display") == device:
+                gs["display"] = now
+                self.settings.save()
+        return now
 
     def _put_back(self, device, before):
         """Return the display to `before` (or to its own resolution when `before` is unknown, stretched or refused),

@@ -63,6 +63,7 @@ class Game:
     name = ""
     publisher = ""
     process_names = ()
+    launcher_names = ()         # the launcher's own processes, () when it can't be told
     coming_soon = False
     presets = []
     window_modes = {}
@@ -101,6 +102,12 @@ class Game:
 
     def is_running(self, processes):
         return any(p.lower() in processes for p in self.process_names)
+
+    def launcher_running(self, processes):
+        """True / False, or None when this game has no known launcher process (or the list couldn't be read)."""
+        if not self.launcher_names or not processes:
+            return None
+        return any(p.lower() in processes for p in self.launcher_names)
 
 
 class ComingSoon(Game):

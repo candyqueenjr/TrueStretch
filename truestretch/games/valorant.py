@@ -57,6 +57,7 @@ class Valorant(Game):
     name = "VALORANT"
     publisher = "Riot Games"
     process_names = ("VALORANT-Win64-Shipping.exe",)
+    launcher_names = ("RiotClientServices.exe", "Riot Client.exe", "RiotClientUx.exe")
     # How much wider models get. Measured in The Range (13.09): with the desktop switched after the map loads,
     # VALORANT crops the sides at every one of these (scale 1.00) instead of squeezing the picture back - the
     # 1.45:1 limit from the videos only applies when the resolution is set before launch.

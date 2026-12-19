@@ -859,8 +859,29 @@ dlg.hide()
 from truestretch.ui.welcome import WelcomeDialog                  # noqa: E402
 installed_now[0] = False
 engine.refresh(quiet=True)
+# 3.7.4: while VALORANT downloads the tour says so, without "isn't installed" or a Get VALORANT button
+_missing = val.detect
+
+
+def _loading():
+    info = _missing()
+    info.extra["downloading"] = True
+    return info
+
+
+val.detect = _loading
+engine.refresh(quiet=True)
 wd = WelcomeDialog(engine, win)
 wd.show()
+wd._go(2); pump(0.1)
+_shown = lambda: [b.text() for b in wd.findChildren(QPushButton) if b.isVisible()]
+check("still downloading" in " ".join(lb.text() for lb in wd.findChildren(QLabel) if lb.isVisible())
+      and "Get VALORANT" not in _shown(), "the tour knows a download is under way")
+wd._go(4); pump(0.1)
+check("still downloading" in wd.done_text.text() and "says Downloading" in wd.done_tips[0].text(),
+      "...and its last step points at the right button")
+val.detect = _missing
+engine.refresh(quiet=True); pump(0.1)
 wd._go(2); pump(0.1)
 texts = lambda: " ".join(lb.text() for lb in wd.findChildren(QLabel) if lb.isVisible())
 check("isn't installed" in texts(), "the tour says the game is missing")
@@ -874,9 +895,78 @@ check("isn't installed" not in texts() and str(fake_dir) in texts(), "the tour n
 wd._go(4); pump(0.1)
 check("You're all set" in texts() and "Press Play stretched" in texts(), "the last step follows")
 check(not wd.done_text.text().startswith("All set"), "the last step doesn't say 'all set' twice (3.7.0)")
+engine.running["valorant"] = True
+engine.changed.emit(); pump(0.1)
+check("close it first" in wd.done_tips[0].text() and "close VALORANT" in wd.done_text.text(),
+      "VALORANT open during the tour: close it first, then Play")
+engine.running["valorant"] = False
+engine.changed.emit(); pump(0.1)
 wd._go(3); pump(0.1)
 check(wd.tiles and all(tile.toolTip() for tile, _ in wd.tiles), "the tour's size tiles say who each size is for (3.7.0)")
 wd.hide()
+
+# ---- 3.7.4: from Play to the match - the card, the button, the tray --------------------------------------------
+import time as _time                                              # noqa: E402
+win.navigate("game:valorant"); game.show_tab("resolution"); win.resize(1280, 800)
+
+
+def _live():
+    engine.changed.emit(); pump(0.1)
+    return game.summary_caption.text(), game.summary_title.text(), win.play_btn.text(), win.play_btn.isEnabled()
+
+
+real_launch, launched = val.launch, []
+val.launch = lambda info, g: launched.append(1)
+engine._launch_started["valorant"] = _time.monotonic()
+cap, title, btn, on = _live()
+check(title == "Starting VALORANT…" and btn == "Starting…" and not on, "just pressed Play: starting, one launch only")
+engine._launch_started["valorant"] -= 60
+cap, title, btn, on = _live()
+check(title == "Look at the Riot Client" and btn == "Show Riot Client" and on,
+      "no game after 45 s: the card and the button point at the Riot Client")
+win.play_btn.click()
+check(launched == [1] and engine.is_launching("valorant"), "Show Riot Client only asks the client again")
+win.resize(900, 620); pump(0.1)
+check(win.play_btn.text() == "Riot Client" and win.play_btn.sizeHint().width() <= win.play_btn.width(),
+      "...and its short label fits the small window")
+win.resize(1280, 800)
+engine._launch_started.clear()
+engine.running["valorant"] = True
+engine._first_run.add("valorant")
+cap, title, btn, on = _live()
+check("First session" in title and "READY" not in cap.upper() and win.top_status.text() == "NOT STRETCHED",
+      "a first session says so on the card, not 'Ready to play'")
+engine._first_run.clear()
+engine._session_note["valorant"] = "not_prepared"
+check("isn't stretched" in _live()[1] and "press Play stretched" in win.play_btn.toolTip(),
+      "started outside: the card and the button's tooltip say what to do")
+engine._session_note.clear()
+check(win.tray is None or len(win.tray.toolTip()) <= 127, "the tray tooltip fits Windows' limit")
+engine.running["valorant"] = False
+cap, title, btn, on = _live()
+check(("Ready to play" in cap or "to fix" in cap) and " on " in title and btn == "Play stretched",
+      "afterwards the card is about the next game again")
+# a Riot Client that is missing is found out before anything is changed
+_asked, _prepared = [], []
+real_ask, real_prepare = win._ask, engine.prepare
+win._ask = lambda *a: _asked.append(a) or False
+engine.prepare = lambda gid: _prepared.append(gid)
+
+
+def _no_client():
+    info = real_found()
+    info.launcher = None
+    return info
+
+
+real_found, val.detect = val.detect, _no_client
+engine.refresh(quiet=True)
+win.play("valorant")
+check(len(_asked) == 1 and "Riot Client" in _asked[0][0] and not _prepared and len(launched) == 1,
+      "no Riot Client: Play offers it and changes nothing")
+val.detect = real_found
+win._ask, engine.prepare, val.launch = real_ask, real_prepare, real_launch
+
 val.detect, val.quick_installed = real_detect, real_quick
 engine.refresh(quiet=True)
 

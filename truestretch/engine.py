@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from . import display, displayconfig, gamecolor, hotkeys, monitors, pcinfo, playmode
+from . import display, displayconfig, gamecolor, hotkeys, monitors, pcinfo, playmode, session
 from .backups import BackupManager
 from .display import DisplayError, Mode
 from .games import GAMES
@@ -77,6 +77,10 @@ class Engine(QObject):
         self._ending_until = 0.0            # Windows shutting down: colour/power stay put back until then
         self._from_worker.connect(self.notify)   # queued: the activity list is only ever changed on the UI thread
         self._launch_started = {}
+        self._launch_watch = {}             # gid -> session.LaunchWatch while waiting for the game
+        self._launch_stuck = set()          # waiting so long that the Riot Client must be asking for something
+        self._session_note = {}             # gid -> why the running session doesn't stretch (start_check)
+        self._start_checked = set()         # running games whose start was looked at
         self.watchers = {g.id: g.match_watcher() for g in GAMES if hasattr(g, "match_watcher")}
         self.paused = False                 # hotkey can pause auto-stretch for the rest of a match
         self._resolved = {}                 # gid -> ((w, h, device), Mode really used)
@@ -919,11 +923,41 @@ class Engine(QObject):
         except OSError as exc:
             raise StretchError(str(exc)) from exc
         self._launch_started[gid] = time.monotonic()
+        self._launch_watch[gid] = session.LaunchWatch()
+        self._launch_stuck.discard(gid)
         self.notify("info", f"Launching {game.name} through the Riot Client…")
         self.changed.emit()
 
+    def show_launcher(self, gid):
+        """Still waiting for the game: ask the Riot Client again, which brings its window to the front (it often
+        waits for a sign-in behind other windows). The wait goes on - nothing is prepared a second time."""
+        try:
+            self.games[gid].launch(self.info[gid], self.gs(gid))
+        except OSError as exc:
+            raise StretchError(str(exc)) from exc
+
     def is_launching(self, gid):
         return gid in self._launch_started and not self.running.get(gid)
+
+    def session_reason(self, gid):
+        """Why the running session doesn't stretch, or None when it does."""
+        if gid in self._first_run:
+            return "first"
+        if self.gs(gid).get("undone"):
+            return "undone"
+        return "locked" if self._lock_warned.get(gid) else self._session_note.get(gid)
+
+    def session_status(self, gid):
+        """session.Status while the game starts or runs, None when there's nothing going on."""
+        name = self.games[gid].name
+        if self.running.get(gid):
+            mode = Mode.from_list(self.state.data.get("mode")) if self.is_stretched(gid) else None
+            return session.playing(name, self.match_state(gid), f"{mode.width} × {mode.height}" if mode else None,
+                                   self.session_reason(gid), gid in self._signed_in_seen, self.paused,
+                                   bool(self.gs(gid).get("auto_match", True)))
+        if self.is_launching(gid):
+            return session.waiting(name, time.monotonic() - self._launch_started[gid])
+        return None
 
     # ---- watching ---------------------------------------------------------
 
@@ -1160,6 +1194,9 @@ class Engine(QObject):
                 self.game_state.emit(gid, now)
                 if now:
                     launched = self._launch_started.pop(gid, None) is not None
+                    self._launch_stuck.discard(gid)
+                    self._start_checked.add(gid)
+                    self._session_note.pop(gid, None)
                     self.notify("info", f"{game.name} started.")
                     if not (self.info.get(gid) and self.info[gid].installed):
                         self._install_check = 0.0     # running means installed: look again on this poll
@@ -1169,11 +1206,13 @@ class Engine(QObject):
                     if self.is_stretched(gid):
                         self.revert_display(f"{game.name} is starting")   # it must start on the native desktop
                     try:
-                        self.start_check(gid, launched)
+                        self._note_session(gid, self.start_check(gid, launched))
                     except Exception:
                         log.exception("Checking the game's settings at start failed")
                 else:
                     self._not_set_up.discard(gid)
+                    self._session_note.pop(gid, None)
+                    self._start_checked.discard(gid)
                     self.notify("info", f"{game.name} closed.")
                     if gid in self.watchers:
                         self.watchers[gid].reset()
@@ -1183,15 +1222,56 @@ class Engine(QObject):
                         self.revert_display(f"{game.name} closed")
                 self.changed.emit()
             if now and gid in self.watchers:
+                self._check_open_game(gid)
                 self._watch_first_sign_in(gid)
                 self._follow_match(gid)
             elif gid in self._launch_started:
-                if time.monotonic() - self._launch_started[gid] > int(gs.get("launch_timeout_min", 10)) * 60:
-                    self._launch_started.pop(gid)
-                    self.notify("warning", f"{game.name} didn't start in time.")
-                    if self.is_stretched(gid) and gs.get("revert_on_exit", True):
-                        self.revert_display("game didn't start")
-                    self.changed.emit()
+                self._watch_launch(gid, procs)
+
+    def _watch_launch(self, gid, procs, now=None):
+        """Waiting for the game after Play stretched. The Riot Client was closed: stop waiting at once (the button
+        used to stay on "Starting…" for ten minutes). It's still open: no alarm, it may be updating the game."""
+        now = time.monotonic() if now is None else now
+        game, gs = self.games[gid], self.gs(gid)
+        waited = now - self._launch_started[gid]
+        watch = self._launch_watch.setdefault(gid, session.LaunchWatch())
+        result = watch.check(game.launcher_running(procs), waited, int(gs.get("launch_timeout_min", 10)) * 60, now)
+        if result == session.WAIT:
+            if waited >= session.HINT_S and gid not in self._launch_stuck:
+                self._launch_stuck.add(gid)         # the card and the button say what to do; no pop-up for it
+                self.changed.emit()
+            return result
+        self._launch_started.pop(gid)
+        self._launch_watch.pop(gid, None)
+        self._launch_stuck.discard(gid)
+        if result == session.CLOSED:
+            self.notify("info", f"The Riot Client closed before {game.name} started. Press Play stretched when you're "
+                                "ready.")
+        else:
+            self.notify("info", f"{game.name} hasn't started yet. Start it whenever you like, here or in the Riot "
+                                "Client: it's set up to play stretched.")
+        if self.is_stretched(gid) and gs.get("revert_on_exit", True):
+            self.revert_display("game didn't start")
+        self.changed.emit()
+        return result
+
+    def _note_session(self, gid, reason):
+        """Remember why this session doesn't stretch, for the card on the Stretch tab."""
+        if reason:
+            self._session_note[gid] = reason
+
+    def _check_open_game(self, gid):
+        """TrueStretch was opened while the game was already running: no start was seen, so look once. Only whether
+        Play stretched was ever used counts here - the game rewrites its own files while it runs."""
+        if gid in self._start_checked:
+            return
+        self._start_checked.add(gid)
+        gs = self.gs(gid)
+        if not gs.get("prepared") and not gs.get("undone") and gid not in self._first_run \
+                and not self._works_unprepared(gid):
+            self._not_set_up.add(gid)
+            self._note_session(gid, "not_prepared")
+            self.changed.emit()
 
     def _follow_match(self, gid):
         watcher = self.watchers[gid]
@@ -1233,8 +1313,9 @@ class Engine(QObject):
         if gid in self._first_run or gs.get("undone") or not hasattr(game, "target_ready"):
             return None                     # first session (already explained) or the player turned stretching off
         if not gs.get("prepared"):
-            if launched:
+            if launched or self._works_unprepared(gid):
                 return None
+            self._not_set_up.add(gid)       # or the desktop switched anyway when a match loaded, for nothing
             first_time = not self.settings.app.get("outside_hint_shown")
             self.settings.app["outside_hint_shown"] = True
             self.settings.save()
@@ -1258,6 +1339,16 @@ class Engine(QObject):
             return "not_ready"
         return None
 
+    def _works_unprepared(self, gid):
+        """Play stretched was never pressed, but the player set everything up by hand: the stretch works then."""
+        game = self.games[gid]
+        target = self._session_target(gid)
+        if target is None or not target.path.exists() or not hasattr(game, "target_ready"):
+            return False
+        native = self.native_mode(gid)
+        nw, nh = native.size if native else (1920, 1080)
+        return game.target_ready(target, nw, nh, self.gs(gid)) and not self.monitor_drivers_on(gid)
+
     SIGN_IN_CHECK_S = 5
 
     def _watch_first_sign_in(self, gid, now=None):
@@ -1275,6 +1366,7 @@ class Engine(QObject):
         name = self.games[gid].name
         self.notify("info", f"Signed in: TrueStretch can set up your account now. Close {name} and press Play "
                             "stretched to play stretched right away (this first session stays normal).")
+        self.changed.emit()
         return True
 
     def report_match(self, gid="valorant"):

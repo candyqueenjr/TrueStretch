@@ -2,6 +2,30 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.4] — 2026-12-19
+
+Saturday new-player flows: from Play stretched to the first match. Patch: the owner's 12-16 rule ("every day, small numbers").
+
+### Added
+- **`truestretch/session.py`: one description of what is happening** between Play and the end of the game, used by the card on the *Stretch* tab, the badges, the Play button and the tray tooltip. States: starting, waiting for the Riot Client (after 45 s), first session (and "you're signed in, close VALORANT and press Play stretched"), started without Play stretched, stretching turned off, monitor drivers back on, VALORANT changed its settings, locked resolution, loading, menu, paused, by hand, stretched. The card used to say "Ready to play" while the game was running, and the reason a session didn't stretch was only a message behind the game.
+- **`session.LaunchWatch` + `Engine._watch_launch`:** the wait after Play looks at the Riot Client's own process (`Game.launcher_names`). Gone for 20 s (30 s if it never appeared) ends the wait at once; *Starting…* used to block the button for 10 minutes. Still open after 10 minutes is no warning any more ("didn't start in time"): the game may be updating, and the session is set up whenever it starts.
+- **Show Riot Client:** after 45 s the Play button asks the Riot Client again (`Engine.show_launcher`), without preparing anything a second time.
+
+### Changed
+- **Play checks for the Riot Client first** (`MainWindow._launcher_ready`): when it is missing, the player is offered the download before the administrator prompt and before any file changes. It used to fail after both.
+- **Welcome tour while VALORANT is downloading:** "still downloading" instead of "isn't installed on this PC" + *Get VALORANT*; the last step names the button the player really sees, and says to close VALORANT first when it is open. It also follows VALORANT being started or closed.
+
+### Fixed
+- **A session TrueStretch never set up no longer switches the desktop.** Started from the Riot Client before Play stretched was ever used, VALORANT's match still flipped the desktop, right after the message "this session isn't stretched". Players who set every file up by hand keep the automatic switch (`Engine._works_unprepared`) and no longer get that message.
+- TrueStretch opened while VALORANT is already running never looked at that session at all (`Engine._check_open_game`).
+
+### Tests
+- `test_session` (new, CI): the launch watch, every text, the engine's waiting / first session / outside start with fakes, plus stretch levels, hotkey and pause, closest size, the size to go back to, locked resolution, retry and recovery.
+- `test_ui`: the card, button and tray in each state, the small window's short label, a missing Riot Client changes nothing, the tour during a download and with VALORANT open. `test_flows` updated.
+- `shots3`: `game:valorant:live-waiting / -first / -menu / -match` (also `-starting`, `-outside`) and `welcome:2-downloading`.
+
+@@QA@@
+
 ## [3.7.3] — 2026-12-18
 
 Friday Optimize Max & performance (roadmap A8). Patch: the owner's 12-16 rule ("every day, small numbers").

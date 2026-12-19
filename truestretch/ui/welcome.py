@@ -216,9 +216,15 @@ class WelcomeDialog(QDialog):
         layout.addStretch(1)
         self.stack.addWidget(page)
 
+    def _install_state(self):
+        """(installed, still downloading, running now): what the results and the last page depend on."""
+        info = self.engine.info[self.gid]
+        return (bool(info.installed), bool(not info.installed and info.extra.get("downloading")),
+                bool(self.engine.running.get(self.gid)))
+
     def _install_noticed(self):
-        """VALORANT was installed (or removed) while the tour is open: the page on screen changes by itself."""
-        now, page = self.engine.info[self.gid].installed, self.stack.currentIndex()
+        """VALORANT was installed (or removed, started, closed) while the tour is open: the page on screen changes by itself."""
+        now, page = self._install_state(), self.stack.currentIndex()
         if not self.isVisible() or page not in (2, 4) or now == self._shown_installed:
             return
         self._fill_results() if page == 2 else self._fill_done()
@@ -286,8 +292,9 @@ class WelcomeDialog(QDialog):
     @_one_read
     def _fill_results(self):
         clear_layout(self.results)
-        self._shown_installed = self.engine.info[self.gid].installed
+        self._shown_installed = self._install_state()
         engine, gid = self.engine, self.gid
+        downloading = self._shown_installed[1]
         p = palette()
         info, pc = engine.info[gid], engine.pc
         game = engine.games[gid]
@@ -300,7 +307,8 @@ class WelcomeDialog(QDialog):
         version = info.extra.get("version")
         row.addWidget(gi)
         row.addLayout(vbox(label(game.name + (f" {version}" if version else ""), "H2"),
-                           label(str(info.install_dir) if info.installed else "Not installed", "Muted"), spacing=2), 1)
+                           label(str(info.install_dir) if info.installed else
+                                 "Still downloading" if downloading else "Not installed", "Muted"), spacing=2), 1)
         self.results.addLayout(row)
 
         d = engine.display_for(gid)
@@ -328,17 +336,21 @@ class WelcomeDialog(QDialog):
             self.results.addSpacing(6)
             warn = hbox(spacing=12)
             wi = QLabel()
-            wi.setPixmap(icons.pixmap("alert", p["warning"], 22))
+            wi.setPixmap(icons.pixmap("download" if downloading else "alert",
+                                      p["info" if downloading else "warning"], 22))
             warn.addWidget(wi, 0, Qt.AlignTop)
-            warn.addLayout(vbox(label(f"{game.name} isn't installed on this PC", "H3"),
-                                label(f"TrueStretch looked on every drive and couldn't find {game.name}. Install it "
-                                      "with the Riot Client — TrueStretch notices it by itself, even with this "
-                                      "window closed. Everything else is ready.",
-                                      "Muted", wrap=True), spacing=2), 1)
+            title, text = ((f"{game.name} is still downloading",
+                            "Nothing to do here: TrueStretch notices by itself when the Riot Client has finished.")
+                           if downloading else
+                           (f"{game.name} isn't installed on this PC",
+                            "Install it with the Riot Client. TrueStretch notices it by itself, even with this "
+                            "window closed."))
+            warn.addLayout(vbox(label(title, "H3"), label(text, "Muted", wrap=True), spacing=2), 1)
             self.results.addLayout(warn)
-            self.results.addLayout(hbox(
-                button(f"Get {game.name}", "external", "Primary",
-                       lambda: QDesktopServices.openUrl(QUrl(GET_VALORANT))), None, spacing=8))
+            if not downloading:                 # no "Get VALORANT" while it's already on its way
+                self.results.addLayout(hbox(
+                    button(f"Get {game.name}", "external", "Primary",
+                           lambda: QDesktopServices.openUrl(QUrl(GET_VALORANT))), None, spacing=8))
 
         problems = [i for i in items if i.status in (health.WARN, health.BAD)
                     and not (i.key == "installed" and not info.installed)]      # already explained just above
@@ -415,11 +427,14 @@ class WelcomeDialog(QDialog):
         mode = self.engine.stretch_mode(self.gid)
         gs = self.engine.gs(self.gid)
         game = self.engine.games[self.gid]
-        self._shown_installed = self.engine.info[self.gid].installed
+        self._shown_installed = self._install_state()
+        installed, downloading, running = self._shown_installed
         p = palette()
         tips = [
-            "Press Play stretched at the top. TrueStretch sets everything up and starts VALORANT." if
-            self._shown_installed else
+            f"{game.name} is open right now: close it first, then press Play stretched at the top." if running else
+            "Press Play stretched at the top. TrueStretch sets everything up and starts VALORANT." if installed else
+            f"The button at the top says Downloading… until {game.name} is ready, then it becomes Play stretched."
+            if downloading else
             f"Press Get {game.name} at the top. Once it's installed, that button becomes Play stretched.",
             "When you close VALORANT, your normal resolution comes back by itself.",
             "Performance › My PC shows everything about your PC, with fixes. Settings lets you change anything.",
@@ -427,13 +442,16 @@ class WelcomeDialog(QDialog):
         ]
         for tip, text in zip(self.done_tips, tips):
             tip.setText(text)
-        if not self._shown_installed:
-            self.done_icon.setPixmap(icons.pixmap("alert", p["warning"], 56))
+        if not installed:
+            self.done_icon.setPixmap(icons.pixmap("download" if downloading else "alert",
+                                                  p["info" if downloading else "warning"], 56))
             self.done_title.setText("Almost there")
-            self.done_text.setText(f"Install {game.name} with the Riot Client — TrueStretch notices it by itself "
-                                   f"and gets ready. Your stretch size ({gs['width']} × {gs['height']}) is saved.")
+            self.done_text.setText((f"{game.name} is still downloading in the Riot Client. " if downloading else
+                                    f"Install {game.name} with the Riot Client. ")
+                                   + "TrueStretch notices it by itself and gets ready. Your stretch size "
+                                   f"({gs['width']} × {gs['height']}) is saved.")
             return
         self.done_icon.setPixmap(icons.pixmap("check-circle", p["success"], 56))
         self.done_title.setText("You're all set")
-        self.done_text.setText(f"Close this and press Play stretched — TrueStretch does the rest "
+        self.done_text.setText(f"Close this{f', close {game.name},' if running else ''} and press Play stretched — TrueStretch does the rest "
                                f"({gs['width']} × {gs['height']}{'' if mode else ', added automatically'}).")

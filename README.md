@@ -51,7 +51,7 @@ Doing it by hand instead? Read the step-by-step
 
 | | |
 |---|---|
-| **One click** | *Play stretched* prepares everything and starts VALORANT. Menus stay normal; the stretch switches on as soon as a match or the Range has loaded. |
+| **One click** | *Play stretched* prepares everything and starts VALORANT. Menus stay normal; the stretch switches on as soon as a match or the Range has loaded. The Stretch tab says in one line what's happening: waiting for the Riot Client, first session, stretched, or why this session doesn't stretch. |
 | **Fully automatic** | Adds the custom resolution to your graphics driver, sets full-screen scaling, turns the monitor drivers off and sets VALORANT to Windowed fullscreen + Fill. If a driver can't add a size, the closest one your screen already has is used. |
 | **Four stretch levels** | Light, Classic 4:3, Strong, Extreme — or any size. Change it live in a match with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> toggles. Keys taken by another app? TrueStretch picks free ones by itself, or choose your own in Settings. |
 | **Optimize Max** | Windows (power mode, Game Mode, Game Bar recording, windowed-game optimizations, GPU scheduling, refresh rate, Windows Update uploading to strangers' PCs, keyboard shortcut pop-ups (Sticky, Filter, Toggle Keys), a switched-off page file, and proof of which graphics chip VALORANT really ran on), the power plan (processor minimum and maximum state, boost mode, core parking, the cooling policy, fast cores on processors that mix fast and efficient ones, Intel and AMD graphics power, hard-drive sleep when VALORANT is on a hard drive, USB, PCI Express and Wi-Fi power saving), NVIDIA driver settings for VALORANT's profile only, VALORANT's graphics files for every account, the in-game settings (read from your account, with the value to pick), and your last match's real FPS and game delay with what limits the FPS (graphics card, processor or FPS cap), whether VALORANT itself or your other programs filled the memory or took the processor, and how it compares with your matches before Optimize Max. Every change verified and undoable; changes that need a PC restart are never pre-ticked, and a *Restart now* button finishes them; the score shows what the ticked changes are worth before you press Optimize; after Optimize a summary names every change under what it improves and what it did to the score, and *Your changes* lists everything TrueStretch changed with Undo per change. |
@@ -164,8 +164,8 @@ interacts with Vanguard. Riot doesn't officially support true stretched resoluti
 <summary><b>It's not stretched — what do I do?</b></summary>
 <br>
 <ol>
-<li>Make sure TrueStretch is running (tray icon) and you started VALORANT with <b>Play stretched</b>. Started it
-from the Riot Client instead? TrueStretch says at the start whether that session stretches.</li>
+<li>Make sure TrueStretch is running (tray icon) and you started VALORANT with <b>Play stretched</b>. While
+VALORANT is open, the card on the <b>Stretch</b> tab says whether this session stretches, and why not.</li>
 <li>Very first time on this PC: the first session plays normally (VALORANT creates your settings when you sign in).
 TrueStretch tells you once you've signed in — close VALORANT and press <b>Play stretched</b> to stretch right away.</li>
 <li>The stretch only switches on <i>after</i> the map has loaded — menus and agent select stay normal on purpose.</li>

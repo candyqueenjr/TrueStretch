@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.7.3 · updated 18 December 2026
+- Version 3.7.4 · updated 19 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -39,7 +39,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 Built for players who want to play — not dig through driver panels and .ini files.
 01
 ### One-click play
-Play stretched prepares everything and starts VALORANT. Menus stay normal; the stretch switches on once the map has loaded.
+Play stretched prepares everything and starts VALORANT. Menus stay normal; the stretch switches on once the map has loaded, and the app says in one line what's happening.
 02
 ### Fully automatic setup
 Adds the custom resolution to your graphics driver, sets full-screen scaling and the right game settings. No panels, no guides.
@@ -148,7 +148,7 @@ TrueStretch only changes your Windows resolution, graphics-driver settings and V
 ### 04Does it work on AMD, Intel and laptops?
 Yes. It adds the resolution through your graphics driver, and if a driver refuses, it automatically uses the closest stretched resolution your screen already has.
 ### 05It's not stretched — what now?
-- Keep TrueStretch running (tray icon) and start VALORANT with Play stretched. Started from the Riot Client, TrueStretch says whether that session stretches.
+- Keep TrueStretch running (tray icon) and start VALORANT with Play stretched. While VALORANT is open, the card on the Stretch tab says whether this session stretches, and why not.
 - The stretch switches on after the map loads — menus stay normal on purpose.
 - Very first time on this PC? That session plays normally. Once you've signed in, close VALORANT and press Play stretched.
 - Still not working? Settings › Report a problem › Support file, then open a bug report and attach it.

@@ -157,7 +157,8 @@ def start_stub(prepared=True, undone=False, drivers_on=False, ready=True, accoun
                                             path=Path(__file__)) for k in accounts]
     s.selected_targets = lambda gid: [types.SimpleNamespace(key="_default", is_default=True,
                                                             path=Path(__file__))] + s.targets_list
-    for name in ("start_check", "_session_target", "_watch_first_sign_in"):
+    s.changed = types.SimpleNamespace(emit=lambda: None)
+    for name in ("start_check", "_session_target", "_watch_first_sign_in", "_works_unprepared"):
         setattr(s, name, types.MethodType(getattr(eng.Engine, name), s))
     return s
 
@@ -165,12 +166,12 @@ def start_stub(prepared=True, undone=False, drivers_on=False, ready=True, accoun
 s = start_stub()
 check(s.start_check("valorant", launched=False) is None and not s.messages,
       "set up and started from the Riot Client: nothing to say, it stretches by itself")
-s = start_stub(prepared=False)
+s = start_stub(prepared=False, ready=False)
 check(s.start_check("valorant", launched=False) == "not_prepared" and len(s.messages) == 1
       and "Play stretched" in s.messages[0][1] and s.messages[0][2] is False,
       "never set up, started outside: one sentence, as a real notification the first time")
 check(s.settings.app["outside_hint_shown"], "...remembered")
-s = start_stub(prepared=False, outside_seen=True)
+s = start_stub(prepared=False, ready=False, outside_seen=True)
 s.start_check("valorant", launched=False)
 check(s.messages and s.messages[0][2] is True, "...after that it's a routine line in the window, never a pop-up")
 s = start_stub(prepared=False, undone=True)

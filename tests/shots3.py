@@ -42,7 +42,8 @@ THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
 ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:result,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:2,welcome:3,welcome:4,"
-             "update,troubleshoot,confirm,report,mouse,mouse:8000")
+             "game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
+             "welcome:2-downloading,update,troubleshoot,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
 settings = Settings({g.id: g.default_settings() for g in GAMES})
@@ -172,8 +173,40 @@ def _raise(text):
     return run
 
 
+def demo_live(kind=""):
+    """Example moments between Play stretched and the end of a game (nothing is started): live-starting, -waiting,
+    -first, -outside, -menu, -match. Empty: the game isn't running."""
+    for box in (e._launch_started, e._session_note, e._first_run, e._signed_in_seen):
+        box.clear()
+    e.running["valorant"], e._start_checked = kind not in ("", "starting", "waiting"), {"valorant"}
+    e.state.data.pop("stretched", None)
+    watcher = e.watchers["valorant"]
+    watcher.reset()
+    if kind in ("starting", "waiting"):
+        e._launch_started["valorant"] = time.monotonic() - (3600 if kind == "waiting" else 0)
+    elif kind == "first":
+        e._first_run.add("valorant")
+        e._signed_in_seen.add("valorant")
+    elif kind == "outside":
+        e._session_note["valorant"] = "not_prepared"
+    if kind in ("menu", "first", "outside"):
+        watcher.map, watcher.ready = "MainMenuV2", True
+    elif kind == "match":                   # only in memory: never saved, the screen isn't touched
+        watcher.map, watcher.ready = "Ascent", True
+        e.state.data.update(stretched=True, game="valorant", mode=[1440, 1080, 144])
+
+
 def make_dialog(key):
     kind, _, arg = key.partition(":")
+    if kind == "welcome" and arg.endswith("-downloading"):     # VALORANT on its way in the Riot Client
+        info = e.info["valorant"]
+        was = info.installed, info.extra.get("downloading")
+        info.installed, info.extra["downloading"] = False, True
+        from truestretch.ui.welcome import WelcomeDialog
+        d = WelcomeDialog(e, win)
+        d._go(int(arg.split("-")[0]))
+        info.installed, info.extra["downloading"] = was
+        return d
     if kind == "changes":
         page = win.pages["optimize"]
         if not page._scanned:
@@ -287,7 +320,8 @@ def shoot_page(page, w, h, prefix):
         mp.records = [] if tab == "empty" else demo_matches()
         mp.render()
     elif key.startswith("game:"):
-        win.pages[key].show_tab("aim" if tab == "aim-same" else "power" if tab.startswith("power") else
+        demo_live(tab[5:] if tab.startswith("live-") else "")
+        win.pages[key].show_tab("resolution" if tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
                                 tab or "resolution")
         if tab.startswith("power"):
             demo = demo_power(tab)
@@ -304,6 +338,7 @@ def shoot_page(page, w, h, prefix):
         if tab == "color":                      # shown switched on (settings only - the screen isn't touched)
             win.engine.gs("valorant").update(game_color=True, game_color_level="medium")
         win.pages[key].refresh()
+        win._refresh_footer()
     elif key == "settings":
         win.pages["settings"].show_tab(tab or "general")
         win.pages["settings"].refresh()
@@ -316,6 +351,8 @@ def shoot_page(page, w, h, prefix):
                 bar = area.verticalScrollBar()
                 bar.setValue(int(bar.maximum() * SCROLL))
         pump(0.2)
+    if tab.startswith("live-"):
+        demo_live()                             # the next page is photographed without a running game
     name = f"{prefix}{page.replace(':', '-')}-{w}x{h}{'-s%d' % int(SCROLL * 100) if SCROLL else ''}.png"
     win.grab().save(str(OUT / name))
     print("saved", name)

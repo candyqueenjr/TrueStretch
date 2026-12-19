@@ -668,15 +668,9 @@ class GamePage(Page):
         self.size_hint.setText(self._size_text())          # the hotkeys can change in Settings
         if self.auto_hint is not None:
             self.auto_hint.setText(self._auto_text())
-        state = engine.match_state(self.gid)
-        if engine.running.get(self.gid) and engine.is_stretched(self.gid):
-            self.status.set("In match · stretched", "accent")
-        elif state == "in match":
-            self.status.set(f"In match · native ({hotkeys.label('toggle')})", "warning")
-        elif engine.running.get(self.gid):
-            self.status.set("Menu · native", "success")
-        elif engine.is_launching(self.gid):
-            self.status.set("Starting…", "info")
+        live = engine.session_status(self.gid)          # the game is starting or running
+        if live:
+            self.status.set(live.badge, live.kind)
         elif engine.is_stretched(self.gid):
             self.status.set("Stretched", "accent")
         else:
@@ -702,6 +696,9 @@ class GamePage(Page):
              f"Stretch by hand with {hotkeys.label('toggle')} in a match.")
             + (f"  {len(selected)} of {len(targets)} accounts." if targets and len(selected) != len(targets) else ""))
         running = engine.running.get(self.gid)
+        if live:            # what this session does, instead of "Ready to play" while the game is open
+            self.summary_title.setText(live.title)
+            self.summary_detail.setText(live.detail)
         for b in (self.btn_apply, self.btn_restore):
             b.setEnabled(not running and info.installed)
             # Nothing to test or restore without the game: hide them instead of showing two dead buttons.
@@ -719,7 +716,7 @@ class GamePage(Page):
         bad = [c for c in checks if c.needs_player]
         auto = [c for c in checks if c.ok is not True and c.auto]     # Play stretched does these by itself
         if info.installed:
-            self.summary_caption.setText("Ready to play" if not bad else
+            self.summary_caption.setText(live.caption if live else "Ready to play" if not bad else
                                          f"{len(bad)} thing{'s' if len(bad) > 1 else ''} to fix before you play")
         if not bad and auto:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))

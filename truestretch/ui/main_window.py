@@ -296,7 +296,7 @@ class MainWindow(QMainWindow):
         self.play_btn.setFont(theme.button_font(12, spacing=2.4))
         self.play_btn.setMinimumWidth(230)
         self.play_btn.setCursor(Qt.PointingHandCursor)
-        self.play_btn.clicked.connect(lambda: self.play(self.gid))
+        self.play_btn.clicked.connect(self._play_clicked)
         self.top_status = Badge("", "info")
         self.top_status.setFont(theme.button_font(9, spacing=1.6))
         layout = hbox(brand, 18, nav, None, self.play_btn, None, self.top_status, spacing=10,
@@ -437,22 +437,26 @@ class MainWindow(QMainWindow):
     def _refresh_top(self):
         e, gid = self.engine, self.gid
         running = e.running.get(gid)
+        live = e.session_status(gid)
         if self._busy:
             text, kind = self._busy.upper() + "…", "info"
             self.play_btn.setText("Working…")
             self.play_btn.setEnabled(False)
             self.play_btn.setToolTip(self._busy + "…")
         elif running:
-            state = e.match_state(gid)
-            text, kind = (("IN MATCH · STRETCHED", "accent") if e.is_stretched(gid) else
-                          ("IN MATCH", "warning") if state == "in match" else ("MENU · NATIVE", "success"))
+            # the hotkey stays out of this badge: it's on the Stretch tab's card
+            text, kind = live.badge.split(" (")[0].upper(), live.kind
             self.play_btn.setText("In game" if getattr(self, "_compact", False) else "VALORANT running")
             self.play_btn.setEnabled(False)
+            self.play_btn.setToolTip(f"{live.title}. {live.detail}")
         elif e.is_launching(gid):
             # Starting: say so on the button and don't let a second click launch the game twice.
+            # After a while the Riot Client is asking for something: the button then brings it to the front.
             text, kind = "WAITING FOR VALORANT", "info"
-            self.play_btn.setText("Starting…")
-            self.play_btn.setEnabled(False)
+            self.play_btn.setText(("Riot Client" if getattr(self, "_compact", False) else "Show Riot Client")
+                                  if live.stuck else "Starting…")
+            self.play_btn.setEnabled(live.stuck)
+            self.play_btn.setToolTip(f"{live.title}. {live.detail}")
         elif not e.info.get(gid) or not e.info[gid].installed:
             # The one useful thing to do is get the game: the big button does that instead of sitting there dead.
             downloading = bool(e.info.get(gid) and e.info[gid].extra.get("downloading"))
@@ -595,6 +599,35 @@ class MainWindow(QMainWindow):
 
     # ---- flows ------------------------------------------------------------
 
+    def _play_clicked(self):
+        """The big button: Play, or - while VALORANT is slow to start - the Riot Client's window to the front."""
+        live = self.engine.session_status(self.gid)
+        if live is None or not live.stuck or self.engine.running.get(self.gid):
+            self.play(self.gid)
+            return
+        try:
+            self.engine.show_launcher(self.gid)
+        except StretchError as exc:
+            self._error(plain_error(exc))
+
+    def _launcher_ready(self, gid):
+        """Is there a Riot Client to start the game with? Asked BEFORE Play changes anything: without one the player
+        used to get the administrator prompt and changed files first, and only then an error."""
+        if self.engine.info[gid].launcher:
+            return True
+        self.engine.refresh(quiet=True)             # it may just have been installed again
+        if self.engine.info[gid].launcher:
+            return True
+        name = self.engine.games[gid].name
+        if self._ask("The Riot Client is missing", f"{name} is on this PC, but the Riot Client that starts it isn't. "
+                     f"Install it from Riot's {name} page. TrueStretch notices it by itself, then press Play "
+                     "stretched again. Nothing was changed.", "Get the Riot Client", "Not now"):
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+            from .game_page import GET_GAME
+            QDesktopServices.openUrl(QUrl(GET_GAME.get(gid, "")))
+        return False
+
     def play(self, gid, launch=True):
         game = self.engine.games[gid]
         info = self.engine.info.get(gid)
@@ -617,6 +650,8 @@ class MainWindow(QMainWindow):
                                            "a match loads.")
             else:
                 self._error(f"{game.name} is already running. Close it, then press Play stretched again.")
+            return
+        if launch and not self._launcher_ready(gid):
             return
         try:
             self.engine.prepare(gid)
@@ -861,7 +896,9 @@ class MainWindow(QMainWindow):
             info = self.engine.info.get(gid)
             action.setEnabled(not self.engine.running.get(gid) and bool(info and info.installed))
         self.tray_revert.setEnabled(self.engine.state.stretched)
-        self.tray.setToolTip(f"{APP_NAME} — stretched mode {'on' if self.engine.state.stretched else 'off'}")
+        live = self.engine.session_status(self.gid)     # Windows cuts tray tooltips at 127 characters
+        self.tray.setToolTip(f"{APP_NAME} — " + (live.title if live else "desktop stretched" if
+                                                self.engine.state.stretched else "ready")[:100])
 
     # ---- global hotkey (works while the game has focus) --------------------
 

@@ -91,3 +91,17 @@ class Page(QScrollArea):
                     and w.parentWidget() is not None and w.parentWidget().isVisible()):
                 w.show()
         self.widget().updateGeometry()
+
+    def settle_now(self):
+        """settle() and give the page its new height before anything is painted: a long list that was just rebuilt was
+        squeezed into the old height for a moment (Optimize, after a click on a filter)."""
+        self.settle()
+        body, lay = self.widget(), self.widget().layout()
+        for w in body.findChildren(QWidget):
+            if w.layout() is not None:
+                w.layout().activate()
+        lay.activate()
+        width = self.viewport().width()
+        tall = lay.heightForWidth(width) if lay.hasHeightForWidth() else lay.sizeHint().height()
+        if self.isVisible() and width > 0:
+            body.resize(width, max(tall, self.viewport().height()))

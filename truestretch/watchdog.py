@@ -86,6 +86,10 @@ def run(pid):
             continue
         break
     device = state.get("device")
+    try:
+        device = display.current_name(device, state.get("monitor", ""))     # Windows may have renumbered the screen
+    except Exception:
+        log.exception("Watchdog couldn't look the screen up; using its old name")
     target = Mode.from_list(state.get("previous"))
     try:
         try:

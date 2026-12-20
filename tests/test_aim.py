@@ -140,8 +140,9 @@ check(len(same) == 1 and same[0].level == "ok" and "All 3 accounts aim the same"
 diff = aim.findings([A("Alt", 0.5), A("Main", 0.35, last_signed_in=True), A("Third", 0.35)], 800)
 check(len(diff) == 1 and diff[0].level == "warning" and diff[0].title == "Alt turns 1.43× faster than Main",
       "the account that signed in last is the reference, wherever it is in the list")
-check("32.7 cm" in diff[0].text and "46.7 cm" in diff[0].text and "Sensitivity: Aim to 0.35 on Alt" in diff[0].text
+check("32.7 cm" in diff[0].text and "46.7 cm" in diff[0].text and "set Sensitivity: Aim to 0.35 there" in diff[0].text
       and "Settings → General → Mouse" in diff[0].text, "the warning says what to type and where")
+check("Alt" not in diff[0].text and "Main" not in diff[0].text, "...and the account is named once, in the title (3.7.5)")
 slow = aim.findings([A("Main", 0.5, last_signed_in=True), A("Alt", 0.25)], 800)
 check(slow[0].title == "Alt turns 2× slower than Main", "a slower account is described as slower")
 no_last = aim.findings([A("First", 0.3), A("Second", 0.6)], 800)
@@ -155,8 +156,7 @@ check(sum("scoped" in f.title for f in both) == 0 and len(both) == 1,
       "with a different base sensitivity the scoped multiplier isn't a second warning")
 
 sound = aim.findings([A("Main", 0.35, last_signed_in=True), A("Alt", 0.35, hrtf=False), A("C", 0.35, hrtf=None)], 800)
-check(len(sound) == 1 and sound[0].level == "warning" and "on for Main" in sound[0].text
-      and "off for Alt" in sound[0].text and "C" not in sound[0].text.split("so footsteps")[0].replace("HRTF", ""),
+check(len(sound) == 1 and sound[0].level == "warning" and sound[0].text.startswith("Alt plays without it,"),
       "3D sound on for one and off for another is a warning; an unknown one is left out")
 
 other = aim.read(ini(tmp, "other", sens="0.35", profiles=[profile("Dot", inner=False)])).crosshair

@@ -42,6 +42,7 @@ class _Bridge(QObject):
 
 
 VALUE_MIN, VALUE_ONE_LINE = 110, 180     # NOW / TARGET column: at least this wide, wider up to one line of text
+TITLE_ONE_LINE = 250        # row titles up to this width never wrap (a longer one shares the row with its badges)
 
 
 class ItemRow(QFrame):
@@ -59,7 +60,12 @@ class ItemRow(QFrame):
         self.check.toggled.connect(lambda on, iid=item.id: page.select(iid, on))
 
         badge_text, kind = STATE_BADGE[item.state]
-        top = hbox(label(item.title, "H3", wrap=True), spacing=8)   # a long title wraps instead of being cut
+        self.title = label(item.title, "H3", wrap=True)     # a long title wraps instead of being cut
+        self.title.ensurePolished()                         # ...but Qt wraps short ones too unless told their width
+        wide = self.title.fontMetrics().horizontalAdvance(item.title) + 6
+        if wide <= TITLE_ONE_LINE:
+            self.title.setMinimumWidth(wide)
+        top = hbox(self.title, spacing=8)
         if page.filter != item.state and not (page.filter == "todo" and item.state == opt.IMPROVE):
             top.addWidget(Badge(badge_text.upper(), kind))       # the chosen filter already says it otherwise
         if item.id in changed:
@@ -350,6 +356,7 @@ class OptimizePage(Page):
             self.list.addWidget(empty)
         self.update_count()
         self._update_changes_button()
+        self.settle_now()
 
     def _update_changes_button(self):
         n = len(self.opt.changed_ids())

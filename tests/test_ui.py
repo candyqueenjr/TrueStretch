@@ -328,6 +328,22 @@ check("in_game" in opt_page.filter_seg.buttons and opt_page.filter_seg.buttons["
       "Optimize has a Set in game filter")
 win.resize(900, 620); pump(0.2)
 seg = opt_page.filter_seg
+# 3.7.5: a filter click never shows the rows squeezed into the old list's height, and short titles keep one line
+for _size in ((900, 620), (1280, 800)):
+    win.resize(*_size); pump(0.2)
+    seg.buttons["todo"].click(); pump(0.3)
+    seg.buttons["all"].click()
+    _first = [r.height() for r in opt_page.rows]
+    pump(0.5)
+    check(_first and _first == [r.height() for r in opt_page.rows],
+          f"Optimize › Everything has its final row heights at once ({_size[0]} px)")
+    _over = [r.item.title for r in opt_page.rows for b in r.title.parentWidget().children()
+             if b is not r.title and getattr(b, "isVisible", lambda: False)() and hasattr(b, "geometry")
+             and b.geometry().intersects(r.title.geometry())]
+    check(not _over, f"no title runs into its badge ({_size[0]} px) {_over[:3]}")
+    _one = [r for r in opt_page.rows if r.title.minimumWidth() > 0]
+    check(_one and all(r.title.width() >= r.title.minimumWidth() for r in _one),
+          f"short titles have the width they need ({_size[0]} px)")
 check(all(b.width() >= b.sizeHint().width() - 2 for b in seg.buttons.values()) and seg.width() <= 880,
       f"the five filter buttons fit at 900 px (segment {seg.width()} px)")
 win.resize(1280, 800); pump(0.1)
@@ -942,8 +958,14 @@ check("isn't stretched" in _live()[1] and "press Play stretched" in win.play_btn
       "started outside: the card and the button's tooltip say what to do")
 engine._session_note.clear()
 check(win.tray is None or len(win.tray.toolTip()) <= 127, "the tray tooltip fits Windows' limit")
+_fine, engine.checks = engine.checks, lambda gid: []
+_live()
+check(game.checks_bar.isHidden() and game.checks_line_top.isHidden(),
+      "while the game runs the card has no 'nothing to fix before you play' line (3.7.5)")
+engine.checks = _fine
 engine.running["valorant"] = False
 cap, title, btn, on = _live()
+check(game.checks_bar.isVisible(), "...it is back when the game has closed")
 check(("Ready to play" in cap or "to fix" in cap) and " on " in title and btn == "Play stretched",
       "afterwards the card is about the next game again")
 # a Riot Client that is missing is found out before anything is changed
@@ -1014,6 +1036,18 @@ check(rows["Main account"].sens.value.text() == "0.35" and "46.7 cm" in _words(r
 check(rows["Second account"].differs == [rows["Second account"].sens, rows["Second account"].sound]
       and not rows["Main account"].differs and not rows["Third account"].differs,
       "only the values that differ from the last account are highlighted")
+# naming an account right where it is compared (3.7.5)
+_row = at.rows[1]
+check(_row.btn_name.isVisible() and _row.name_edit.isHidden(), "each account has a pencil next to its name")
+_row.btn_name.click(); pump(0.05)
+check(_row.name_edit.isVisible() and _row.title.isHidden() and _row.name_edit.text() == _row.aim.name,
+      "the pencil turns the name into a text field")
+_row.name_edit.setText("  Smurf   EU "); _row.name_edit.editingFinished.emit(); pump(0.2)
+check(engine.gs("valorant")["nicknames"].get(_row.aim.key) == "Smurf EU" and _row.name_edit.isHidden(),
+      "Enter saves the name for the whole app")
+engine.rename_account("valorant", _row.aim.key, "", "Account 1")
+check(_row.aim.key not in engine.gs("valorant")["nicknames"], "an empty name brings VALORANT's own ID back")
+at.set_demo(_mixed); pump(0.1)
 check(len({r.preview.zoom for r in at.rows}) == 1 and at.rows[0].preview.zoom >= 1,
       "every crosshair is drawn at the same enlargement, so they can be compared")
 img = QImage(at.rows[0].preview.size(), QImage.Format_ARGB32)
@@ -1023,6 +1057,9 @@ check(img.pixelColor(mid + int(3 * at.rows[0].preview.zoom), mid).green() > 200
       and img.pixelColor(mid, mid).green() < 100 and img.pixelColor(3, 3).green() < 100,
       "the crosshair is painted in its colour, with the gap in the middle")
 
+check(not at.converter.isVisible() and at.convert_toggle.text() == "Show", "the converter for other games is folded (3.7.5)")
+at.convert_toggle.click(); pump(0.1)
+check(at.converter.isVisible() and at.convert_toggle.text() == "Hide" and at.value.isVisible(), "...Show opens it")
 check(at.value.text() == "0.35" and at.source.currentData() == "valorant",
       "the converter starts with the last account's sensitivity")
 conv = dict((k, t) for k, _n, t in at.conversions())

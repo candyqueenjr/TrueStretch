@@ -253,7 +253,8 @@ class GamePage(Page):
         self.checks_bar.layout().setStretch(1, 1)
         self.checks_grid = ResponsiveGrid(min_width=290, max_cols=3, spacing=14)
         self.check_rows = []
-        card.add(top, divider(), self.checks_bar, self.checks_grid)
+        self.checks_line_top = divider()
+        card.add(top, self.checks_line_top, self.checks_bar, self.checks_grid)
         return card
 
     def _toggle_checks(self):
@@ -566,7 +567,7 @@ class GamePage(Page):
         self.monitor_combo = QComboBox()
         self.monitor_combo.setMinimumWidth(300)
         self.monitor_combo.currentIndexChanged.connect(
-            lambda _: self._set("display", self.monitor_combo.currentData()))
+            lambda _: self.engine.choose_screen(self.gid, self.monitor_combo.currentData()))
         group.add_row("Monitor", "The screen you play VALORANT on.", self.monitor_combo, "monitor")
         self.normal_combo = QComboBox()
         self.normal_combo.setMinimumWidth(300)
@@ -735,10 +736,14 @@ class GamePage(Page):
         else:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(f"All {len(checks)} checks passed")
+        # While the game is starting or running there is nothing to prepare: the line above says what this session does.
+        quiet_now = bool(live) and not bad
+        self.checks_line_top.setVisible(not quiet_now)
+        self.checks_bar.setVisible(not quiet_now)
         alert = bool(bad)                                   # the card is on the Stretch tab: flag it from the others
         self.tabs.setTabIcon(0, icons.icon("alert", p["warning"], 16, gap=4) if alert else QIcon())
         self.tabs.setTabToolTip(0, "Something here needs you before you can play" if alert else "")
-        show_grid = bool(bad) or self._checks_open
+        show_grid = bool(bad) or (self._checks_open and not quiet_now)
         self.checks_toggle.setText("Hide" if show_grid else "Show")
         self.checks_toggle.setVisible(info.installed)                  # never a "Show" next to Get VALORANT
         self.btn_get.setVisible(False)          # the big top button is "Get VALORANT" now: one button, not two
@@ -823,8 +828,13 @@ class GamePage(Page):
         items = [(f"Main display — {displays[0].title}" if displays else "Main display", "primary")]
         items += [(dd.label, dd.device) for dd in displays if not dd.primary]
         chosen = gs.get("display", "primary")
-        if chosen != "primary" and all(dd.device != chosen for dd in displays):
-            # A laptop away from its second screen: keep the choice visible instead of silently showing Main
+        missing = engine.chosen_screen_missing(self.gid)
+        if chosen != "primary" and not missing and d:
+            chosen = "primary" if d.primary else d.device       # found by the monitor, whatever its number is now
+        if missing:
+            # A laptop away from its second screen: keep the choice visible instead of silently showing Main. Its old
+            # number may belong to another screen by now; that one stays in the list under its own name.
+            chosen = chosen if all(chosen != data for _text, data in items) else "missing"
             items.append(("Other screen — not connected (using main)", chosen))
         fill_combo(self.monitor_combo, items, chosen)
         normal_items = [("What I was using before (recommended)", "previous")]

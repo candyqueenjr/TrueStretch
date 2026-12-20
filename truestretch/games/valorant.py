@@ -106,7 +106,7 @@ class Valorant(Game):
         return {
             "width": 1440, "height": 1080, "refresh": "max",
             "window_mode": "windowed_fullscreen", "lock_config": False, "auto_match": True,
-            "display": "primary", "normal": "previous",
+            "display": "primary", "display_monitor": "", "normal": "previous",
             "revert_on_exit": True, "revert_on_app_exit": True,
             "patchline": "live", "launch_timeout_min": 10,
             "excluded": [], "nicknames": {}, "gpu_scaling_confirmed": False,

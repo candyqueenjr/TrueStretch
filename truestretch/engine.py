@@ -151,6 +151,7 @@ class Engine(QObject):
                 from .games.base import InstallInfo
                 self.info[gid] = InstallInfo()
             self.running[gid] = game.is_running(procs)
+            self.follow_screen(gid)
         if not quiet:
             self.notify("info", "Re-scanned this PC.")
         self.changed.emit()
@@ -173,16 +174,44 @@ class Engine(QObject):
     # ---- display ----------------------------------------------------------
 
     def display_for(self, gid):
-        device = self.gs(gid).get("display", "primary")
-        return display.find_display(None if device == "primary" else device)
+        return self._chosen_screen(gid) or display.find_display(None)
+
+    def _chosen_screen(self, gid):
+        """The second screen the player picked, found by the monitor itself; None = main screen, or not connected."""
+        gs = self.gs(gid)
+        device = gs.get("display", "primary")
+        return None if device == "primary" else display.locate(device, gs.get("display_monitor", ""))
+
+    def choose_screen(self, gid, device):
+        """The player picks a screen ("primary" or a DISPLAYn name): remember which monitor that is."""
+        gs = self.gs(gid)
+        d = None if device == "primary" else display.locate(device)
+        if device != "primary" and d is None:
+            return                                      # the "not connected" line: the choice stays as it is
+        gs["display"], gs["display_monitor"] = device, d.monitor if d else ""
+        self.save()
+
+    def follow_screen(self, gid):
+        """Keep the stored name and path of the chosen screen up to date (Windows renumbered it, it moved to another
+        connector, or it was chosen before the path was remembered)."""
+        d, gs = self._chosen_screen(gid), self.gs(gid)
+        if d is None:
+            return
+        if gs.get("display") != d.device:
+            log.info("The chosen screen is %s now (was %s)", d.device, gs.get("display"))
+        path = getattr(d, "monitor", "")
+        if not path or (path.startswith("#?#") and gs.get("display_monitor")):
+            path = gs.get("display_monitor", "")        # never trade the full path for the connector number alone
+        if (gs.get("display"), gs.get("display_monitor", "")) != (d.device, path):
+            gs["display"], gs["display_monitor"] = d.device, path
+            self.settings.save()
 
     def chosen_screen_missing(self, gid):
         """True when the player picked a second screen that isn't connected now (a laptop away from its desk):
         everything then falls back to the main screen."""
-        device = self.gs(gid).get("display", "primary")
-        if device == "primary":
-            return False
-        return all(d.device != device for d in display.list_displays())
+        gs = self.gs(gid)
+        device = gs.get("display", "primary")
+        return device != "primary" and display.locate(device, gs.get("display_monitor", "")) is None
 
     def modes_for(self, gid):
         d = self.display_for(gid)
@@ -258,6 +287,15 @@ class Engine(QObject):
 
     def target_name(self, gid, target):
         return self.gs(gid).get("nicknames", {}).get(target.key) or target.label
+
+    def rename_account(self, gid, key, name, default=""):
+        """The player's own name for an account, used everywhere. Empty or the default label = no name of its own."""
+        name, names = " ".join(str(name or "").split())[:40], self.gs(gid).setdefault("nicknames", {})
+        if name and name != default:
+            names[key] = name
+        else:
+            names.pop(key, None)
+        self.save()
 
     def checks(self, gid):
         game, info, gs = self.games[gid], self.info[gid], self.gs(gid)
@@ -642,7 +680,7 @@ class Engine(QObject):
         # A stretched size is never the size to go back to (a leftover stretch was once remembered as "normal" and
         # saved in Windows by the switch back).
         normal_before = previous if previous != mode and not self._stretch_like(device, previous) else None
-        self.state.mark_stretched(gid, device, normal_before, mode)
+        self.state.mark_stretched(gid, device, normal_before, mode, getattr(d, "monitor", ""))
         self._ensure_stretch_scaling(gid, d)
         self._ensure_gpu_fullscreen(d)
         self.notify("success", f"Stretched to {mode}" + (f" ({reason})." if reason else "."), routine=True)
@@ -851,7 +889,7 @@ class Engine(QObject):
         if not self.state.stretched:
             return False
         gid = self.state.data.get("game") or next(iter(self.games))
-        device = self.state.data.get("device")
+        device = display.current_name(self.state.data.get("device"), self.state.data.get("monitor", ""))
         stretched = Mode.from_list(self.state.data.get("mode"))
         current = display.current_mode(device)
         if current is None:
@@ -1468,7 +1506,8 @@ class Engine(QObject):
         """In a match and stretched, but the chosen level changed (tile clicked, app restarted): follow it."""
         if not (watcher.in_match and self.is_stretched(gid)) or self.paused:
             return
-        current = display.current_mode(self.state.data.get("device"))
+        current = display.current_mode(display.current_name(self.state.data.get("device"),
+                                                            self.state.data.get("monitor", "")))
         try:
             wanted = self.ensure_stretch_mode(gid)
         except StretchError:

@@ -1,7 +1,7 @@
 """Aim tab of the VALORANT page: every account's sensitivity, scoped multiplier, crosshair and 3D sound side by
 side, what differs between them, and the same aim in other games (truestretch/aim.py). Read-only."""
 
-from PySide6.QtCore import QRectF, QSize, Qt
+from PySide6.QtCore import QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QDoubleValidator, QGuiApplication, QPainter
 from PySide6.QtWidgets import QComboBox, QLineEdit, QSpinBox, QWidget
 
@@ -92,7 +92,7 @@ def _stat(caption, value, sub="", width=150):
 class AccountRow(QWidget):
     """One account: crosshair, name, sensitivity with the turn distance, scoped multiplier, 3D sound."""
 
-    def __init__(self, a, dpi, ref=None):
+    def __init__(self, a, dpi, ref=None, rename=None):
         super().__init__()
         self.setObjectName("Transparent")
         self.aim = a
@@ -108,7 +108,17 @@ class AccountRow(QWidget):
             if a.profiles > 1:
                 ch_line += f"  ·  {a.profiles} saved"
         self.title = label(a.name, "H3")
-        head = hbox(self.title, spacing=8)
+        self._rename = rename
+        self.name_edit = QLineEdit(a.name)
+        self.name_edit.setMaxLength(40)
+        self.name_edit.setAccessibleName("Account name")
+        self.name_edit.hide()
+        self.name_edit.editingFinished.connect(self._name_done)          # Enter, or a click somewhere else
+        self.btn_name = button("", "edit", "Ghost", self.edit_name, "Give this account your own name")
+        self.btn_name.setAccessibleName(f"Rename {a.name}")
+        self.btn_name.setFixedWidth(32)
+        self.btn_name.setVisible(rename is not None)
+        head = hbox(self.title, self.name_edit, self.btn_name, spacing=8)
         if a.last_signed_in:
             head.addWidget(Badge("Signed in last", "info"))
         head.addStretch(1)
@@ -134,6 +144,24 @@ class AccountRow(QWidget):
         self.setLayout(hbox(self.preview, text, self.sens, self.scoped, self.sound, spacing=18, margins=(0, 12, 0, 12)))
         self.layout().setStretch(1, 1)
         self.layout().setAlignment(self.preview, Qt.AlignVCenter)
+
+
+    def edit_name(self):
+        self.title.hide()
+        self.btn_name.hide()
+        self.name_edit.show()
+        self.name_edit.setFocus()
+        self.name_edit.selectAll()
+
+    def _name_done(self):
+        if self.name_edit.isHidden():                   # Enter also takes the focus away: only the first one counts
+            return
+        self.name_edit.hide()
+        self.title.show()
+        self.btn_name.show()
+        name = " ".join(self.name_edit.text().split())
+        if self._rename and name != self.aim.name:
+            self._rename(self.aim.key, name)
 
 
 class AimTab(QWidget):
@@ -185,11 +213,19 @@ class AimTab(QWidget):
         self.value.textEdited.connect(lambda _t: self._convert(touched=True))
         self.results = vbox(spacing=0)
         self.turn_line = label("", "Faint", wrap=True)
+        # Folded (3.7.5): most players open this tab for their accounts, not for another game's number.
+        self.convert_toggle = button("Show", None, "Subtle", self._toggle_converter)
+        self.converter = QWidget()
+        self.converter.setObjectName("Transparent")
+        self.converter.setLayout(vbox(hbox(self.source, self.value, None, spacing=10), self.results, self.turn_line,
+                                      spacing=10))
+        self.converter.setVisible(False)
         layout.addWidget(Card().add(
-            label("Same aim in other games", "H2"),
-            _tip(label("Type a sensitivity from one game to get the same turn in the others.", "Muted", wrap=True),
-                 "It starts with the account that signed in last."),
-            hbox(self.source, self.value, None, spacing=10), self.results, self.turn_line))
+            hbox(label("Same aim in other games", "H2"), None, self.convert_toggle, spacing=8),
+            _tip(label("Your sensitivity for Counter-Strike 2, Apex Legends and Overwatch 2.", "Muted", wrap=True),
+                 "Type a sensitivity from any of these games to get the same turn in the others. It starts with the "
+                 "account that signed in last."),
+            self.converter))
 
     # ---- data -------------------------------------------------------------------------------------------------
 
@@ -206,6 +242,12 @@ class AimTab(QWidget):
             aims.append(aim.read(riotsettings.riot_settings_path(t.path), key=t.key,
                                  name=self.engine.target_name(self.gid, t), last_signed_in=t.last_signed_in))
         return aims
+
+    def rename(self, key, name):
+        """Saved in the settings and used everywhere the account is shown; empty brings VALORANT's ID back."""
+        default = next((t.label for t in self.engine.targets(self.gid) if t.key == key), "")
+        # After the event that ended the editing: saving refreshes the tab and replaces the row it came from.
+        QTimer.singleShot(0, lambda: self.engine.rename_account(self.gid, key, name, default))
 
     def mouse_hz(self):
         try:
@@ -301,7 +343,7 @@ class AimTab(QWidget):
         ref = aim.reference(self.aims)
         for a in self.aims:
             self.list.addWidget(divider())
-            row = AccountRow(a, dpi, ref)
+            row = AccountRow(a, dpi, ref, self.rename)
             self.rows.append(row)
             self.list.addWidget(row)
         drawn = [r.preview for r in self.rows if r.preview.crosshair and not r.preview.crosshair.hidden]
@@ -310,6 +352,14 @@ class AimTab(QWidget):
             preview.zoom = zoom
 
     # ---- converter --------------------------------------------------------------------------------------------
+
+    def _toggle_converter(self):
+        show = self.converter.isHidden()
+        self.converter.setVisible(show)
+        self.convert_toggle.setText("Hide" if show else "Show")
+        page = self.window.pages.get(f"game:{self.gid}") if hasattr(self.window, "pages") else None
+        if page is not None:
+            page.settle()
 
     def typed(self):
         try:

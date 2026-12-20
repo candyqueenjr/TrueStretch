@@ -21,13 +21,14 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.7.4 · updated 19 December 2026
+- Version 3.7.5 · updated 20 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
 - Full guide: true stretched in VALORANT, step by step →
 - Black bars? Find the cause in 10 seconds →
 - Best stretched resolution for your screen →
+- NVIDIA custom resolution not working? Every fix →
 - GPUNVIDIA
 - GPUAMD
 - GPUIntel
@@ -60,7 +61,7 @@ My PC explains every screen, graphics card, driver and Windows setting in plain 
 After every match: average FPS, slow frames and what held the FPS back, kept for you with before/after Optimize Max. Plus your ping to every VALORANT server, measured by the game itself, and Riot's live status.
 08
 ### Aim check
-Sensitivity, crosshair and 3D sound of every account side by side. See which account is the odd one out, what to type to match it, and the same aim in CS2, Apex Legends and Overwatch 2. Check my mouse measures your polling rate and says when Raw Input Buffer helps.
+Sensitivity, crosshair and 3D sound of every account side by side. See which account is the odd one out, what to type to match it, give each one your own name, and get the same aim in CS2, Apex Legends and Overwatch 2. Check my mouse measures your polling rate and says when Raw Input Buffer helps.
 09
 ### Game Color
 Vivid colours only while VALORANT is in front: NVIDIA digital vibrance or AMD saturation, back to normal the moment you alt-tab or close the game.
@@ -220,7 +221,7 @@ A little when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels 
 ### Does it work with VALORANT's TPM and Secure Boot rule?
 Yes — true stretched has nothing to do with it. VALORANT on Windows 11 needs TPM 2.0 and Secure Boot switched on either way; TrueStretch (Performance › My PC) tells you if one is off.
 Download TrueStretch — free
-More guides: Black bars fix · Best stretched resolution · Best settings for FPS · VAN / VAL error codes
+More guides: Black bars fix · Best stretched resolution · NVIDIA custom resolution · Best settings for FPS · VAN / VAL error codes
 
 ---
 Source: https://truestretch.pro/valorant-black-bars-fix/
@@ -266,7 +267,7 @@ AMD Software: Adrenalin › Settings › Display: GPU Scaling On and Scaling Mod
 Fill only works in Windowed fullscreen. If it stays greyed out there, the game's settings file is read-only or broken: back it up, delete it and let VALORANT make a fresh one.
 ### Do the black bars come back after a VALORANT update?
 They can: a patch, a graphics-driver update or a settings reset can switch letterboxing or the driver's scaling back. Check GPU scaling and Fill again. TrueStretch checks both before every launch.
-More guides: True stretched in VALORANT · Best stretched resolution · Best settings for FPS · VAN / VAL error codes
+More guides: True stretched in VALORANT · Best stretched resolution · NVIDIA custom resolution · Best settings for FPS · VAN / VAL error codes
 
 ---
 Source: https://truestretch.pro/best-stretched-resolution-valorant/
@@ -318,7 +319,61 @@ Both are 4:3 and make players equally wide. On a 1080p screen 1280 × 960 is low
 A little, when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the processor limits the FPS, which is common in VALORANT, the difference is small.
 ### Do I see less with a stretched resolution?
 Yes, a little at the sides: VALORANT keeps the picture's height and fills the wider screen, so players look wider and the edges of the view are cut. The stronger the stretch, the more is cut.
-More guides: True stretched in VALORANT · Black bars fix · Best settings for FPS · VAN / VAL error codes
+More guides: True stretched in VALORANT · Black bars fix · NVIDIA custom resolution · Best settings for FPS · VAN / VAL error codes
+
+---
+Source: https://truestretch.pro/nvidia-custom-resolution-valorant/
+
+// Guide · VALORANT
+# NVIDIA custom resolution for VALORANT: how to add it, and fixes when it doesn't work
+Updated 20 December 2026 · by candyqueenjr · how these guides are made
+Short answer: NVIDIA Control Panel › Display › Change resolution › Customize › Create Custom Resolution, type 1440 × 1080, press Test, then set scaling to Full-screen on the GPU. If the test fails, your monitor refuses the signal: try a lower refresh rate. If your screen isn't listed, it runs on your PC's other graphics chip.
+## How to add a custom resolution in NVIDIA Control Panel
+- Right-click the desktop and open NVIDIA Control Panel, then Display › Change resolution. Pick the screen you play on.
+- Press Customize…, tick Enable resolutions not exposed by the display and press Create Custom Resolution. Type 1440 × 1080 on a 1080p screen or 1920 × 1440 on a 1440p screen, with your own refresh rate. Press Test and keep it. (Sizes for other screens.)
+- Open Display › Adjust desktop size and position: Scaling mode Full-screen, Perform scaling on GPU, and tick Override the scaling mode set by games and programs. Apply.
+- In VALORANT › Settings › Video choose Windowed fullscreen and Aspect Ratio Method Fill at your screen's normal resolution. Close the game.
+- Start VALORANT at your normal resolution. When the map has loaded, switch Windows to 1440 × 1080 (Settings › System › Display). Switch back before the next agent select.
+## Why is my NVIDIA custom resolution not working?
+NVIDIA custom resolution problems in VALORANT and what to do
+| What you see | Why | What to do
+| The test fails or the screen goes black | Your monitor refuses the new signal. Wait: the old picture comes back by itself. | Try again with a lower refresh rate (60 Hz first), then with another entry under Timing › Standard.
+| It was saved but isn't in the list | Windows hasn't read the new size yet, or its box isn't ticked. | Tick the size in the Customize window, press OK, then restart the PC once.
+| There is no Display section, or your screen is missing | Your screen isn't connected to the NVIDIA card. Common on laptops: the built-in screen often runs on the Intel or AMD chip. | Make the size in that chip's panel, or use an external monitor on the NVIDIA port.
+| Customize is greyed out | Players report this with very fast 4K and 1440p monitors that compress the signal (DSC), and while DSR / DLDSR is on. We found no NVIDIA page that confirms it. | Turn DSR factors off in Manage 3D settings, or lower the refresh rate, and look again.
+| Black bars left and right | The driver keeps the picture's shape. | Step 3 above: Full-screen scaling on the GPU.
+| Black bars top and bottom in a match | VALORANT was started, or went into agent select, while Windows was already stretched. | Start at your normal resolution and switch after the map has loaded: black bars fix.
+| The size isn't in VALORANT's own menu | It doesn't have to be. The game stays on your normal resolution; only Windows is switched. | Leave VALORANT on Windowed fullscreen + Fill and change the size in Windows.
+| It's gone after a driver update | A clean driver install removes custom resolutions. | Make it again.
+## NVIDIA Control Panel or TrueStretch?
+Both give the same picture: the NVIDIA driver does the stretching either way. The difference is who does the steps.
+True stretched in VALORANT by hand and with TrueStretch
+| Step | NVIDIA Control Panel | TrueStretch
+| Make the custom resolution | Customize window, once per size | Added for you when you press Play
+| Full-screen scaling | Set it yourself | Set for you
+| VALORANT's settings file | Edit it for every account | Written for every account, with a backup
+| Switch after the map has loaded | By hand, every match | By itself, and back in menus
+| The monitor refuses the size | Try other timings | Tries a second signal, then the closest size that works
+| AMD and Intel | No, another panel | Yes
+| Price | Free with the driver | Free and open source
+Making a size once and switching by hand works fine if you play now and then. TrueStretch is for not having to think about it.
+Download TrueStretch — free
+## Where this comes from
+The Customize window is described in NVIDIA's own Control Panel help (read on 20 December 2026). The refused signals and the missing sizes are what TrueStretch runs into when it adds sizes to real NVIDIA drivers: one of our test monitors, a 75 Hz HDMI screen, refused every new signal and took the same sizes on the signal it already had.
+## FAQ
+### How do I add a custom resolution for VALORANT in NVIDIA Control Panel?
+NVIDIA Control Panel › Display › Change resolution › Customize, tick Enable resolutions not exposed by the display, press Create Custom Resolution, type 1440 × 1080 with your refresh rate, press Test and keep it. Then set scaling to Full-screen on the GPU.
+### Why does my NVIDIA custom resolution test fail?
+The monitor doesn't accept the signal the driver made for that size. Use a lower refresh rate or another timing standard. If the monitor refuses them all, use a 4:3 size it already offers, such as 1280 × 960 or 1024 × 768.
+### Why is the custom resolution not showing up in VALORANT?
+For true stretched it isn't needed there. VALORANT stays on your normal resolution in Windowed fullscreen with Fill, and Windows is switched to the custom size after the map has loaded.
+### What refresh rate should I use for a custom resolution?
+Your monitor's highest, the one you normally use. Go lower only when the test fails.
+### Can a custom resolution damage my monitor?
+The driver tests a size before saving it, and a monitor that can't show it normally goes black or says out of range until the old picture returns. NVIDIA still calls the page one for advanced users: change only width, height and refresh rate, and leave the timing numbers alone.
+### Do I need NVIDIA Control Panel for stretched resolution?
+No. TrueStretch adds the size to the NVIDIA, AMD or Intel driver itself when you press Play stretched.
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · Best settings for FPS · VAN / VAL error codes
 
 ---
 Source: https://truestretch.pro/privacy/
@@ -333,6 +388,7 @@ TrueStretch makes only these requests, and none of them contains anything about 
 Buttons such as Report a problem, Get VALORANT or Get the latest driver open a web page in your browser only when you click them.
 ## What stays on your PC
 - Settings, backups, logs and your match history are stored in %APPDATA%\TrueStretch. The program itself unpacks into %LOCALAPPDATA%\TrueStretch\<version>.
+- If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor), and while the desktop is stretched session.json does the same, so the right screen always goes back to normal.
 - While Game Color is on, color.json there remembers the screen's previous colour level and which monitor it belongs to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the colour is back.
 - Mouse check (VALORANT › Game setup › Aim › Check my mouse): only while its window is open, TrueStretch counts how many times a second your mouse reports a movement (Windows Raw Input). Keys, clicks and where the pointer is are not recorded; only the resulting number (for example 1000 Hz) is saved in the settings, and listening stops when the window closes.
 - TrueStretch reads VALORANT's own settings files and log (%LOCALAPPDATA%\VALORANT\Saved) to set the resolution, to know when a match has loaded, and to show your match statistics, ping and account settings side by side. My PC also checks whether the game's logs closed normally and reads the date and cause of VALORANT's crash reports (Saved\Crashes); the raw crash text is never shown, stored or sent. Account IDs found in the log are never stored or shown in reports. It never reads game memory and never sends any of it anywhere.
@@ -470,7 +526,7 @@ Not below your screen's refresh rate. Leave Limit FPS Always off, or set it at o
 Yes. VSync waits for the screen before every frame. Turn it off in VALORANT and in the graphics driver.
 ### Does stretched resolution give more FPS in VALORANT?
 A little: a stretched resolution has fewer pixels (1440 × 1080 has 25% fewer than 1920 × 1080), so the graphics card does less work. VALORANT is usually limited by the processor, so the gain is often small.
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · VAN / VAL error codes
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · VAN / VAL error codes
 
 ---
 Source: https://truestretch.pro/valorant-error-codes/
@@ -565,7 +621,7 @@ VAN 152 means: Hardware ban. Riot banned this PC's hardware, usually for about 4
 VAN codes come from Riot Vanguard, VALORANT's anti-cheat: they are about your PC's security features (TPM 2.0, Secure Boot), Vanguard not running, or a ban. VAL codes come from VALORANT and the Riot Client: mostly connection, login and server problems.
 ### Can a stretched resolution or TrueStretch cause VAN errors?
 No. A stretched resolution is a Windows and graphics-driver setting. TrueStretch only changes the resolution, driver settings and VALORANT's own settings file; it never reads game memory and never touches Vanguard or Windows security settings.
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · Best settings for FPS
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Best settings for FPS
 
 ---
 Source: https://truestretch.pro/about/
@@ -594,4 +650,4 @@ TrueStretch is made by candyqueenjr, an independent developer who plays VALORANT
 - Business and press: truestretchapp+business@gmail.com
 - Security: report privately on GitHub
 - Follow: GitHub · YouTube · TikTok · Instagram · Facebook · X · Threads
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · Best settings for FPS · VAN / VAL error codes
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Best settings for FPS · VAN / VAL error codes

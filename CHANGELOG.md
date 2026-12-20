@@ -2,6 +2,39 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.5] — 2026-12-20
+
+Sunday polish, sync & search (roadmap A14, Audit 2 "Aim", B accounts). Patch: the owner's 12-16 rule ("every day, small numbers").
+
+### Added
+- **The chosen screen is the monitor, not `DISPLAYn`.** `display.Display.monitor` (monitor device path; `#?#UID<n>` while Windows gives none), `display.locate(device, monitor)`: same monitor and connector, then the connector while the monitor is unnamed (drivers off / `Default_Monitor`), then the only monitor of the same model, else the name if nothing is known about it. New setting `display_monitor`; `Engine.choose_screen` / `follow_screen` (older choices learn their monitor at the next refresh), `chosen_screen_missing` uses it.
+- `session.json` records the stretched `monitor`; `Engine.revert_display`, `_keep_level` and the watchdog resolve it with `display.current_name`, so a renumbering during a match restores the right screen.
+- **Account names on the Aim tab:** a pencil per `AccountRow` (inline field, Enter saves), `Engine.rename_account`.
+- Website guide `/nvidia-custom-resolution-valorant/` (`make_site_pages.nvidia_page`): how-to, eight problems with fixes, by hand vs TrueStretch, FAQ.
+
+### Changed
+- Aim findings lead with what to set and name the account once; the converter is folded (*Show / Hide*).
+- Stretch card: the checks line is hidden while a session is starting or running and nothing needs the player.
+- Optimize rows: titles up to 250 px stay on one line (Qt wrapped short ones next to the impact text). Mouse check: the circle no longer runs through the caption.
+- Optimize: the page gets its new height before it is painted (`Page.settle_now`); after a filter click the rows were squeezed into the old height for a moment.
+- Generated guides keep their first `datePublished` (`PUBLISHED`) when they are refreshed.
+- PRIVACY.md: the settings and `session.json` hold Windows' ID of the chosen / stretched monitor.
+
+### Tests
+- `test_screens` (new, CI): swapped, re-docked, unplugged, replaced, moved and identical monitors, drivers off, older settings, reverting after a renumbering.
+- `test_valorant_files` (new, CI): every way VALORANT and the Riot Client are found, downloads in progress, the log, settings files (apply, lock, OMEN copy, restore, reset), Windows tweaks, launch, and paths.py (atomic writes, logging).
+- `test_watchdog`, `test_aim`, `test_ui` extended.
+
+### Checked today (full QA, 2026-12-20)
+
+- ✅ **Every code file:** 128 files in 6 folders, 30,558 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 40/40 test files, 1,745 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 85.7 % of the app (10,953 of 12,776 statements). Least covered: ui/main_window.py 66 %, ui/pages.py 73 %, system.py 73 %, engine.py 74 %, settings.py 74 %
+- ✅ **Website, README, docs:** check_docs + 246 local links on 11 pages
+- ✅ **Every screen:** 148 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+
 ## [3.7.4] — 2026-12-19
 
 Saturday new-player flows: from Play stretched to the first match. Patch: the owner's 12-16 rule ("every day, small numbers").

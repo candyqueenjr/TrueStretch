@@ -3,6 +3,7 @@
   docs/valorant-error-codes/index.html   every VAN / VAL code from truestretch/doctor.py (the app's crash check)
   docs/best-valorant-settings/index.html every setting Optimize Max checks (riotsettings, optimizer_more, optimizer)
   docs/best-stretched-resolution-valorant/  every stretch level for every common screen (games/valorant.py)
+  docs/nvidia-custom-resolution-valorant/  custom resolutions by hand in NVIDIA Control Panel, what goes wrong
   docs/about/index.html                  who makes TrueStretch, how it's tested, sources, contact (E-E-A-T page)
   docs/llms-full.txt                     the full text of every page in docs/sitemap.xml, for AI answer engines
 
@@ -30,11 +31,16 @@ SITE = "https://truestretch.pro/"
 DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
 UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-18", "about": "2026-12-12",
-           "best-stretched-resolution-valorant": "2026-12-19"}
+           "best-stretched-resolution-valorant": "2026-12-19",
+           "nvidia-custom-resolution-valorant": "2026-12-20"}
+# First day each page was online: never changes when a page is refreshed.
+PUBLISHED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12",
+             "best-stretched-resolution-valorant": "2026-12-13", "nvidia-custom-resolution-valorant": "2026-12-20"}
 GUIDES = [  # (path, link text) - the "More guides" block on every guide page and the footer of the home page
     ("valorant-true-stretched/", "True stretched in VALORANT"),
     ("valorant-black-bars-fix/", "Black bars fix"),
     ("best-stretched-resolution-valorant/", "Best stretched resolution"),
+    ("nvidia-custom-resolution-valorant/", "NVIDIA custom resolution"),
     ("best-valorant-settings/", "Best settings for FPS"),
     ("valorant-error-codes/", "VAN / VAL error codes"),
 ]
@@ -145,7 +151,7 @@ def shell(slug, *, title, description, og_title, graph, label, h1, tldr, body, o
 
 def article(slug, headline, description, about_game=True):
     a = {"@type": "TechArticle", "headline": headline, "description": description,
-         "datePublished": UPDATED[slug], "dateModified": UPDATED[slug], "author": AUTHOR, "publisher": AUTHOR,
+         "datePublished": PUBLISHED[slug], "dateModified": UPDATED[slug], "author": AUTHOR, "publisher": AUTHOR,
          "mainEntityOfPage": f"{SITE}{slug}/", "image": f"{SITE}assets/banner.png", "inLanguage": "en"}
     if about_game:
         a["about"] = [{"@type": "VideoGame", "name": "VALORANT"}]
@@ -491,6 +497,122 @@ def stretch_page():
                  h1="Best stretched resolution for VALORANT (2026)", tldr=tldr, body=body)
 
 
+# ---- NVIDIA custom resolution --------------------------------------------------------------------------------
+NVIDIA_HELP = ("https://www.nvidia.com/content/Control-Panel-Help/vLatest/en-us/mergedProjects/Display/"
+               "Manage_Custom_Resolutions_Page.htm")
+
+
+def nvidia_page():
+    slug = "nvidia-custom-resolution-valorant"
+    v = valorant_game()
+    sizes = {name: {p.note: p for p in v.presets_for(w, h)}["Classic 4:3"]
+             for name, w, h in (("1080p", 1920, 1080), ("1440p", 2560, 1440))}
+    p1080, p1440 = sizes["1080p"], sizes["1440p"]
+    size = f"{p1080.width} × {p1080.height}"
+    problems = [
+        ("test-fails", "<b>The test fails or the screen goes black</b>",
+         "Your monitor refuses the new signal. Wait: the old picture comes back by itself.",
+         "Try again with a lower refresh rate (60 Hz first), then with another entry under Timing › Standard."),
+        ("not-listed", "<b>It was saved but isn't in the list</b>", "Windows hasn't read the new size yet, or its box isn't ticked.",
+         "Tick the size in the Customize window, press OK, then restart the PC once."),
+        ("no-entry", "<b>There is no Display section, or your screen is missing</b>",
+         "Your screen isn't connected to the NVIDIA card. Common on laptops: the built-in screen often runs on the "
+         "Intel or AMD chip.", "Make the size in that chip's panel, or use an external monitor on the NVIDIA port."),
+        ("greyed", "<b>Customize is greyed out</b>",
+         "Players report this with very fast 4K and 1440p monitors that compress the signal (DSC), and while DSR / "
+         "DLDSR is on. We found no NVIDIA page that confirms it.",
+         "Turn DSR factors off in Manage 3D settings, or lower the refresh rate, and look again."),
+        ("bars-sides", "<b>Black bars left and right</b>", "The driver keeps the picture's shape.",
+         "Step 3 above: Full-screen scaling on the GPU."),
+        ("bars-top", "<b>Black bars top and bottom in a match</b>",
+         "VALORANT was started, or went into agent select, while Windows was already stretched.",
+         'Start at your normal resolution and switch after the map has loaded: '
+         '<a href="../valorant-black-bars-fix/">black bars fix</a>.'),
+        ("not-in-game", "<b>The size isn't in VALORANT's own menu</b>",
+         "It doesn't have to be. The game stays on your normal resolution; only Windows is switched.",
+         "Leave VALORANT on Windowed fullscreen + Fill and change the size in Windows."),
+        ("gone", "<b>It's gone after a driver update</b>", "A clean driver install removes custom resolutions.",
+         "Make it again."),
+    ]
+    versus = [
+        (None, "<b>Make the custom resolution</b>", "Customize window, once per size", "Added for you when you press Play"),
+        (None, "<b>Full-screen scaling</b>", "Set it yourself", "Set for you"),
+        (None, "<b>VALORANT's settings file</b>", "Edit it for every account", "Written for every account, with a backup"),
+        (None, "<b>Switch after the map has loaded</b>", "By hand, every match", "By itself, and back in menus"),
+        (None, "<b>The monitor refuses the size</b>", "Try other timings", "Tries a second signal, then the closest size that works"),
+        (None, "<b>AMD and Intel</b>", "No, another panel", "Yes"),
+        (None, "<b>Price</b>", "Free with the driver", "Free and open source"),
+    ]
+    faq = [
+        ("How do I add a custom resolution for VALORANT in NVIDIA Control Panel?",
+         f"NVIDIA Control Panel › Display › Change resolution › Customize, tick Enable resolutions not exposed by the "
+         f"display, press Create Custom Resolution, type {size} with your refresh rate, press Test and keep it. Then set "
+         "scaling to Full-screen on the GPU."),
+        ("Why does my NVIDIA custom resolution test fail?",
+         "The monitor doesn't accept the signal the driver made for that size. Use a lower refresh rate or another timing "
+         "standard. If the monitor refuses them all, use a 4:3 size it already offers, such as 1280 × 960 or 1024 × 768."),
+        ("Why is the custom resolution not showing up in VALORANT?",
+         "For true stretched it isn't needed there. VALORANT stays on your normal resolution in Windowed fullscreen with "
+         "Fill, and Windows is switched to the custom size after the map has loaded."),
+        ("What refresh rate should I use for a custom resolution?",
+         "Your monitor's highest, the one you normally use. Go lower only when the test fails."),
+        ("Can a custom resolution damage my monitor?",
+         "The driver tests a size before saving it, and a monitor that can't show it normally goes black or says out of "
+         "range until the old picture returns. NVIDIA still calls the page one for advanced users: change only width, height "
+         "and refresh rate, and leave the timing numbers alone."),
+        ("Do I need NVIDIA Control Panel for stretched resolution?",
+         "No. TrueStretch adds the size to the NVIDIA, AMD or Intel driver itself when you press Play stretched."),
+    ]
+    body = f"""
+      <h2 id="how">How to add a custom resolution in NVIDIA Control Panel</h2>
+      <ol>
+        <li>Right-click the desktop and open <b>NVIDIA Control Panel</b>, then <b>Display › Change resolution</b>. Pick the
+        screen you play on.</li>
+        <li>Press <b>Customize…</b>, tick <b>Enable resolutions not exposed by the display</b> and press <b>Create Custom
+        Resolution</b>. Type <b>{size}</b> on a 1080p screen or <b>{p1440.width} × {p1440.height}</b> on a 1440p screen, with
+        your own refresh rate. Press <b>Test</b> and keep it.
+        (<a href="../best-stretched-resolution-valorant/">Sizes for other screens</a>.)</li>
+        <li>Open <b>Display › Adjust desktop size and position</b>: Scaling mode <b>Full-screen</b>, Perform scaling on
+        <b>GPU</b>, and tick <b>Override the scaling mode set by games and programs</b>. Apply.</li>
+        <li>In VALORANT › Settings › Video choose <b>Windowed fullscreen</b> and Aspect Ratio Method <b>Fill</b> at your
+        screen's normal resolution. Close the game.</li>
+        <li>Start VALORANT at your normal resolution. When the map has loaded, switch Windows to {size} (Settings › System ›
+        Display). Switch back before the next agent select.</li>
+      </ol>
+
+      <h2 id="problems">Why is my NVIDIA custom resolution not working?</h2>
+{table("NVIDIA custom resolution problems in VALORANT and what to do", ["What you see", "Why", "What to do"], problems)}
+
+      <h2 id="versus">NVIDIA Control Panel or TrueStretch?</h2>
+      <p>Both give the same picture: the NVIDIA driver does the stretching either way. The difference is who does the
+      steps.</p>
+{table("True stretched in VALORANT by hand and with TrueStretch", ["Step", "NVIDIA Control Panel", "TrueStretch"], versus)}
+      <p>Making a size once and switching by hand works fine if you play now and then. <a href="../">TrueStretch</a> is for
+      not having to think about it.</p>
+      <p><a class="btn btn-red" href="{DOWNLOAD}"><span class="face">Download TrueStretch — free</span></a></p>
+
+      <h2 id="sources">Where this comes from</h2>
+      <p>The Customize window is described in <a href="{NVIDIA_HELP}" rel="nofollow">NVIDIA's own Control Panel help</a> (read on
+      20 December 2026). The refused signals and the missing sizes are what TrueStretch runs into when it adds sizes to
+      real NVIDIA drivers: one of our test monitors, a 75 Hz HDMI screen, refused every new signal and took the same
+      sizes on the signal it already had.</p>
+
+      <h2 id="faq">FAQ</h2>
+{faq_html([(q, e(a)) for q, a in faq])}"""
+    desc = ("Add a 1440 × 1080 custom resolution in NVIDIA Control Panel for VALORANT, and fix it when the test fails, the "
+            "size is missing or you get black bars.")
+    tldr = ("<b>Short answer:</b> NVIDIA Control Panel › Display › Change resolution › <b>Customize</b> › <b>Create Custom "
+            f"Resolution</b>, type <b>{size}</b>, press Test, then set scaling to <b>Full-screen</b> on the <b>GPU</b>. If "
+            "the test fails, your monitor refuses the signal: try a lower refresh rate. If your screen isn't listed, it "
+            "runs on your PC's other graphics chip.")
+    graph = [article(slug, "NVIDIA Custom Resolution for VALORANT: How To and Fixes", desc),
+             breadcrumb(slug, "NVIDIA custom resolution for VALORANT"), faq_ld(faq)]
+    return shell(slug, title="NVIDIA Custom Resolution for VALORANT: Not Working? (2026)", description=desc,
+                 og_title="NVIDIA Custom Resolution for VALORANT: How To and Fixes", graph=graph, label="Guide · VALORANT",
+                 h1="NVIDIA custom resolution for VALORANT: how to add it, and fixes when it doesn't work", tldr=tldr,
+                 body=body)
+
+
 # ---- About ---------------------------------------------------------------------------------------------------
 def about_page():
     slug = "about"
@@ -635,7 +757,8 @@ def page_text_from_html(text):
 
 def build():
     pages = {"valorant-error-codes": error_codes_page(), "best-valorant-settings": settings_page(),
-             "best-stretched-resolution-valorant": stretch_page(), "about": about_page()}
+             "best-stretched-resolution-valorant": stretch_page(), "about": about_page(),
+             "nvidia-custom-resolution-valorant": nvidia_page()}
     files = {ROOT / "docs" / slug / "index.html": text for slug, text in pages.items()}
     files[ROOT / "docs" / "llms-full.txt"] = llms_full(pages)
     return files

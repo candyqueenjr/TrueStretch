@@ -51,6 +51,9 @@ class Pad(QWidget):
         f = self.font()
         f.setPointSizeF(9.5)
         painter.setFont(f)
+        wide = painter.fontMetrics().horizontalAdvance(self.sub) + 16       # the circle stops where the caption is
+        if self.sub:
+            painter.fillRect(QRectF((self.width() - wide) / 2, self.height() / 2 + 12, wide, 22), QColor(p["surface2"]))
         painter.setPen(QColor(p["muted"]))
         painter.drawText(QRectF(0, self.height() / 2 + 12, self.width(), 22), Qt.AlignCenter, self.sub)
 

@@ -124,6 +124,7 @@ class Display:
     connection: str = ""     # HDMI, DisplayPort, Built-in screen...
     built_in: bool = False
     native: tuple = None     # the panel's real resolution
+    monitor: str = ""        # the monitor's own Windows path (see locate): stays the same when DISPLAYn changes
 
     @property
     def vendor(self):
@@ -197,6 +198,8 @@ def _list_displays():
             connection=mon.connection if mon else "",
             built_in=mon.built_in if mon else False,
             native=mon.native if mon and mon.native[0] else None,
+            # With the monitor drivers off Windows may give no path: the connector number is still known then.
+            monitor=(mon.device_path or f"#?#UID{mon.target_id}") if mon else "",
         ))
     displays.sort(key=lambda d: (not d.primary, d.number))
     return displays
@@ -222,6 +225,50 @@ def find_display(device=None):
         if device and d.device == device:
             return d
     return displays[0] if displays else None
+
+
+def _monitor_parts(path):
+    """(model, instance, connector) of a monitor path like \\\\?\\DISPLAY#AAA1111#5&111&0&UID100#{...}. Parts Windows
+    doesn't know are "" (monitor driver off: no path, or the model "Default_Monitor")."""
+    bits = str(path or "").upper().split("#")
+    if len(bits) < 3:
+        return "", "", ""
+    model = "" if bits[1] in ("?", "DEFAULT_MONITOR") else bits[1]
+    connector = re.search(r"UID(\d+)$", bits[2])
+    return model, bits[2], connector.group(1) if connector else ""
+
+
+def locate(device, monitor=""):
+    """The connected display that is this monitor, or None when it isn't connected.
+
+    Windows' own names (DISPLAY1, DISPLAY2) are handed out again after docking, re-plugging or a driver update, so the
+    monitor's path decides when it is known: the same monitor on the same connector, then that connector while Windows
+    can't name the monitor (its driver is off), then the same model on another connector if there is only one. Without a
+    path (chosen before 3.7.5, or Windows wouldn't say) the name decides, as before."""
+    displays = list_displays()
+    named = next((d for d in displays if d.device == device), None)
+    model, instance, connector = _monitor_parts(monitor)
+    if not instance:
+        return named
+    known = [(d, *_monitor_parts(getattr(d, "monitor", ""))) for d in displays]
+    for d, m, i, _c in known:
+        if i == instance and m == model:
+            return d
+    same_port = [d for d, m, _i, c in known if connector and c == connector and not (m and model)]
+    if same_port:
+        return named if named in same_port else same_port[0]
+    same_model = [d for d, m, _i, _c in known if model and m == model]
+    if len(same_model) == 1:
+        return same_model[0]
+    if named and (named in same_model or not _monitor_parts(getattr(named, "monitor", ""))[1]):
+        return named
+    return None
+
+
+def current_name(device, monitor=""):
+    """The DISPLAYn name this monitor has now (the old name when it can't be found)."""
+    d = locate(device, monitor) if monitor else None
+    return d.device if d else device
 
 
 def current_mode(device=None):

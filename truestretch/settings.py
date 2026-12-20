@@ -98,12 +98,13 @@ class SessionState:
     def stretched(self):
         return bool(self.data.get("stretched"))
 
-    def mark_stretched(self, game_id, device, previous, stretched):
+    def mark_stretched(self, game_id, device, previous, stretched, monitor=""):
         # Keep the very first "previous" mode if we're re-applying while already stretched.
         if not self.stretched:
             self.data["previous"] = previous.to_list() if previous else None
         self.data.update({
-            "stretched": True, "game": game_id, "device": device, "owner": os.getpid(),
+            "stretched": True, "game": game_id, "device": device, "monitor": monitor,
+            "owner": os.getpid(),
             "mode": stretched.to_list(), "since": datetime.now().isoformat(timespec="seconds"),
         })
         self._save()

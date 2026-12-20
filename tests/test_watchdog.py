@@ -144,6 +144,25 @@ c = run(set_mode_error="mode not supported")
 check([x[0] for x in c][-1] == "saved_mode", "the driver refuses the old mode: Windows' saved mode instead")
 check(not [x for x in c if x[0] == "scaling"], "no scaling recorded: scaling left alone")
 
+# ---- Windows renumbered the screens while VALORANT ran (3.7.5) ----------------------------------------------------
+real_name = watchdog.display.current_name
+watchdog.display.current_name = lambda device, monitor="": "\\\\.\\DISPLAY2" if monitor == "MON-A" else device
+session(stretched=True, previous=NATIVE, device="\\\\.\\DISPLAY1", monitor="MON-A", previous_scaling=2)
+c = run()
+check(("set_mode", (1920, 1080), "\\\\.\\DISPLAY2") in c and ("scaling", "\\\\.\\DISPLAY2", 2) in c,
+      "the stretched monitor is restored under its new number")
+
+
+def _no_lookup(device, monitor=""):
+    raise OSError("no display driver")
+
+
+watchdog.display.current_name = _no_lookup
+session(stretched=True, previous=NATIVE, device="\\\\.\\DISPLAY1", monitor="MON-A")
+c = run()
+check(("set_mode", (1920, 1080), "\\\\.\\DISPLAY1") in c, "the lookup fails: the recorded name is used")
+watchdog.display.current_name = real_name
+
 # ---- errors never crash the guard --------------------------------------------------------------------------------
 session(stretched=True, previous=NATIVE, device="\\\\.\\DISPLAY1", previous_scaling=3)
 c = run(color_error="driver gone", scaling_error="CCD failed")

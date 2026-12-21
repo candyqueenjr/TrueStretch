@@ -16,7 +16,7 @@ from .responsive import Reflow, ResponsiveGrid
 from .aim_tab import AimTab
 from .color_tab import ColorTab
 from .power_tab import PowerTab
-from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
+from .widgets import (Badge, BriefLabel, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
 
 def account_state(target, ticked=True):
@@ -288,8 +288,8 @@ class GamePage(Page):
 
     @staticmethod
     def _auto_text():
-        return ("Native resolution in menus, agent select and loading; stretched as soon as the map has loaded; back "
-                f"to native when you return to the menu. {hotkeys.label('toggle')} switches by hand any time.")
+        return ("Stretched once the map has loaded, normal in menus and agent select. "
+                f"{hotkeys.label('toggle')} switches by hand any time.")
 
     @staticmethod
     def _size_text():
@@ -448,9 +448,9 @@ class GamePage(Page):
         page, layout = tab_page()
         card = Card()
         card.add(label("Your VALORANT accounts", "H2"),
-                 label("Every account that has signed in on this PC has its own settings file, plus one for new "
-                       "accounts. Ticked accounts get stretched. Give them names so you know which is which.",
-                       "Muted", wrap=True))
+                 BriefLabel("Ticked accounts get stretched; give them names so you know which is which. Every "
+                            "account that has signed in on this PC has its own settings file, plus one for new "
+                            "accounts."))
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels(["Name", "Last played", "In VALORANT", "Locked"])
         self.tree.setRootIsDecorated(False)

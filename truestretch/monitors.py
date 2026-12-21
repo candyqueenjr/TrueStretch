@@ -49,7 +49,7 @@ cfgmgr32.CM_Get_DevNode_Status.argtypes = [ctypes.POINTER(wintypes.ULONG), ctype
 
 @dataclass
 class MonitorDevice:
-    instance_id: str          # DISPLAY\SAM707F\5&2f1b...&UID4352
+    instance_id: str          # DISPLAY\ABC1234\5&2f1b...&UID4352
     description: str          # "Generic PnP Monitor"
     disabled: bool
 

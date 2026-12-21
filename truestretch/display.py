@@ -120,7 +120,7 @@ class Display:
     gpu: str         # name of the graphics card driving it
     primary: bool
     number: int      # 1-based, as Windows numbers them
-    name: str = ""           # the monitor's own name, e.g. "LF27T35"
+    name: str = ""           # the monitor's own name, e.g. "XY27Q1"
     connection: str = ""     # HDMI, DisplayPort, Built-in screen...
     built_in: bool = False
     native: tuple = None     # the panel's real resolution
@@ -132,7 +132,7 @@ class Display:
 
     @property
     def title(self):
-        """Short human name: 'LF27T35 (HDMI)' or 'Built-in screen'."""
+        """Short human name: 'XY27Q1 (HDMI)' or 'Built-in screen'."""
         if not self.name:
             return f"Display {self.number}"
         if self.built_in or self.connection in ("", "Other") or self.name == self.connection:
@@ -206,7 +206,7 @@ def _list_displays():
 
 
 def monitor_ref(target):
-    """(monitor device id, index) the way games list monitors: 'MONITOR\\SAM707F\\{...}\\0004' and the screen's
+    """(monitor device id, index) the way games list monitors: 'MONITOR\\ABC1234\\{...}\\0004' and the screen's
     position in Windows' display order. None if Windows exposes no monitor (e.g. its driver is disabled)."""
     if target is None:
         return None

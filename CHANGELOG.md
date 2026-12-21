@@ -2,6 +2,33 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.6] — 2026-12-21
+
+Monday design (owner's rule "one sentence first, details behind a tooltip or More"; roadmap A15). Patch: the owner's 12-16 rule ("every day, small numbers").
+
+### Added
+- `widgets.split_brief` + `BriefLabel`: a description longer than `BRIEF_LIMIT` (120) with more than one sentence shows its first sentence and a *More* / *Less* link; the rest is also the tooltip, `text()` and the accessible description stay the whole text. Sentence ends skip "e.g." / "i.e." / decimals.
+- Used by `SettingsGroup.add_row`, `CheckRow` (Aim findings, game checks), My PC findings, Optimize rows (`item.why`), Play mode › Your screens rows and the Matches "What changed your FPS" lines.
+
+### Changed
+- Texts that lead with the answer: HP OMEN tip (the setting first), monitor drivers still on ("Nothing to do" first, driver names last), Optimize keyboard shortcut pop-ups (`HOTKEYS_WHY`), laptop built-in screen (`playmode`), Your VALORANT accounts intro (what the ticks do first).
+- Shorter: Optimize and Matches page intros, *Stretch automatically in matches* (one line).
+- `tools/qa.py`: the docs step no longer fails on the release note's missing "Checked today" alone (A15); check_docs still refuses the release until it is pasted in.
+- Code comments use invented monitor names instead of this PC's (A15).
+
+### Tests
+- `test_brief` (new, CI): sentence splitting, More / Less, tooltip, escaping, both themes, the rows that use it, the shortened texts.
+
+### Checked today (full QA, 2026-12-21)
+
+- ✅ **Every code file:** 129 files in 6 folders, 30,722 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 41/41 test files, 1,771 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 85.8 % of the app (11,001 of 12,824 statements). Least covered: ui/main_window.py 66 %, ui/pages.py 73 %, system.py 73 %, engine.py 74 %, settings.py 74 %
+- ✅ **Website, README, docs:** check_docs + 246 local links on 11 pages
+- ✅ **Every screen:** 148 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+
 ## [3.7.5] — 2026-12-20
 
 Sunday polish, sync & search (roadmap A14, Audit 2 "Aim", B accounts). Patch: the owner's 12-16 rule ("every day, small numbers").

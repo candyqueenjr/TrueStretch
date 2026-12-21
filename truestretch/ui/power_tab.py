@@ -8,7 +8,7 @@ from .. import display, playmode, riotsettings
 from . import icons
 from .base_page import quiet
 from .theme import palette
-from .widgets import Badge, Card, SettingsGroup, ToggleSwitch, button, clear_layout, divider, hbox, label, vbox
+from .widgets import Badge, BriefLabel, Card, SettingsGroup, ToggleSwitch, button, clear_layout, divider, hbox, label, vbox
 
 LEVEL_ICON = {"good": ("check-circle", "success"), "info": ("info", "info"), "warn": ("alert", "warning")}
 
@@ -27,7 +27,7 @@ class ScreenRow(QWidget):
         ic.setFixedSize(22, 22)
         self.title = label(note.title + ("  ·  VALORANT plays here" if note.plays else ""), "H3")
         self.headline = label(note.headline, "Muted", wrap=True)
-        self.detail = label(note.detail, "Faint", wrap=True)
+        self.detail = BriefLabel(note.detail, "Faint")
         if note.level == "good":
             # 3.7.2: a screen that is wired right said "The fastest way: every frame goes..." on every row; the
             # headline already says it - the explanation moved into the tooltip.

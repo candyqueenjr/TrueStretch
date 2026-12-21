@@ -130,9 +130,9 @@ def checks(engine, gid, optimizer=None):
                    background="Turning monitor drivers back on"))
     elif on:
         add(Health("monitor_driver", g, f"Monitor driver{'s' if len(on) > 1 else ''} still on", WARN,
-                   f"{', '.join(dv.description for dv in on)}: nothing to do — Play stretched turns "
-                   "it off before VALORANT starts (Windows asks for permission once), so the game can't squeeze the "
-                   "stretched picture back.",
+                   "Nothing to do: Play stretched turns it off before VALORANT starts. Windows asks for permission "
+                   "once; with the driver off the game can't squeeze the stretched picture back. On now: "
+                   f"{', '.join(dv.description for dv in on)}.",
                    "Turn off (admin)", lambda win: engine.set_monitor_drivers(False, int(win.winId())),
                    background="Turning monitor drivers off"))
 
@@ -142,10 +142,9 @@ def checks(engine, gid, optimizer=None):
     omen_copies = [c for t in engine.targets(gid) for c in getattr(game, "optimizer_copies", lambda t: [])(t)]
     if omen_copies or "omencommandcenterbackground.exe" in procs:
         add(Health("omen", g, "HP OMEN Gaming Hub (OMEN AI) changes VALORANT's settings", WARN,
-                   "OMEN AI keeps its own copy of VALORANT's settings and puts it back over the real file — that's "
-                   "how old values (Fullscreen, an old monitor, lower graphics) came back. TrueStretch now updates "
-                   "OMEN's copy too, but the safest is: OMEN Gaming Hub › OMEN AI › turn optimization off for "
-                   "VALORANT.", "Open OMEN Gaming Hub", lambda win: _open(open_omen, engine)))
+                   "Safest: OMEN Gaming Hub › OMEN AI › turn optimization off for VALORANT. OMEN AI keeps its own "
+                   "copy of VALORANT's settings and puts it back over the real file (that's how Fullscreen, an old "
+                   "monitor or lower graphics came back); TrueStretch updates OMEN's copy too.", "Open OMEN Gaming Hub", lambda win: _open(open_omen, engine)))
     if "nvidia overlay.exe" in procs or "nvidia app.exe" in procs:
         add(Health("nvapp", g, "NVIDIA App is installed", INFO,
                    "If VALORANT is “Optimized” in the NVIDIA App (Graphics › VALORANT), it can reset the "

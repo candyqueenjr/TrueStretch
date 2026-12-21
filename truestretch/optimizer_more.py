@@ -223,8 +223,9 @@ def page_file_item(pc=None, entries=..., live_mb=...):
 # ---- Windows accessibility keyboard shortcuts (the prompts that pop over the game) ---------------------------------
 
 HOTKEYS_TITLE = "Keyboard shortcut pop-ups (Sticky, Filter, Toggle Keys)"
-HOTKEYS_WHY = ("Pressing Shift five times, holding the right Shift key 8 seconds or Num Lock 5 seconds - all easy to do "
-               "while walking - pops a Windows prompt over the game and takes the focus away from VALORANT mid-round.")
+HOTKEYS_WHY = ("A Windows prompt can pop up over the game and take the focus away from VALORANT mid-round. It comes "
+               "from pressing Shift five times or holding the right Shift key 8 seconds or Num Lock 5 seconds - all "
+               "easy to do while walking.")
 HOTKEYS_NOTE = "Sticky, Filter and Toggle Keys themselves stay available in Windows Settings > Accessibility > Keyboard."
 
 

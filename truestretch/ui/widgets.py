@@ -1,5 +1,8 @@
 """Reusable widgets: cards, toggles, segmented controls, tiles, badges, toasts."""
 
+import html
+import re
+
 from PySide6.QtCore import (Property, QEasingCurve, QEvent, QFileInfo, QObject, QPoint, QPropertyAnimation, QRectF,
                             QSize, Qt, QTimer, Signal)
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
@@ -20,6 +23,74 @@ def label(text="", name=None, wrap=False, selectable=False):
     if selectable:
         lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
     return lbl
+
+
+# A sentence ends at . ! ? followed by a space and a capital / digit / bracket — but not after "e.g." or "i.e.".
+_SENTENCE_END = re.compile(r"(?<!e\.g\.)(?<!i\.e\.)(?<!\bvs\.)(?<=[.!?])\s+(?=[A-Z0-9(\"'“])")
+BRIEF_LIMIT = 120          # descriptions up to this many characters are shown whole
+
+
+def split_brief(text, limit=BRIEF_LIMIT):
+    """(first sentence, the rest) of a long description; ("whole text", "") when it is short or one sentence.
+
+    The owner's rule (12-15): every text block shows one sentence first, details one click away."""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text, ""
+    m = _SENTENCE_END.search(text)
+    if not m or m.start() < 25 or len(text) - m.end() < 30:   # nothing worth hiding
+        return text, ""
+    return text[:m.start()], text[m.end():]
+
+
+class BriefLabel(QLabel):
+    """A description that shows its first sentence; the rest is behind "More" (and in the tooltip).
+
+    `text()` returns the whole description, so callers and tests read it like a plain label."""
+
+    def __init__(self, text="", name="Muted", limit=BRIEF_LIMIT, parent=None):
+        super().__init__(parent)
+        self.setObjectName(name)
+        self.setWordWrap(True)
+        self.setTextFormat(Qt.RichText)
+        self.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
+        self._limit, self._open, self._full, self._rest = limit, False, "", ""
+        self.linkActivated.connect(self._toggle)
+        self.setText(text)
+
+    def setText(self, text):                                    # noqa: N802 (Qt name)
+        self._full = text or ""
+        self._first, self._rest = split_brief(self._full, self._limit)
+        self._open = False
+        self._render()
+
+    def text(self):
+        return self._full
+
+    def is_brief(self):
+        """True while part of the text is folded away."""
+        return bool(self._rest) and not self._open
+
+    def _toggle(self, _link=""):
+        self._open = not self._open
+        self._render()
+
+    def _render(self):
+        def esc(s):
+            return html.escape(s).replace("\n", "<br>")
+        self.setAccessibleDescription(self._full)
+        if not self._rest:
+            super().setText(esc(self._full))
+            self.setToolTip("")
+            return
+        link = (f' <a href="more" style="color:{palette()["text"]}; text-decoration:none; font-weight:600">'
+                f'{"Less" if self._open else "More"}</a>')
+        if self._open:
+            super().setText(esc(self._full) + link)
+            self.setToolTip("")
+        else:
+            super().setText(esc(self._first) + link)
+            self.setToolTip(f"<p>{esc(self._rest)}</p>")       # rich text: Qt wraps long tooltips
 
 
 def hbox(*items, spacing=10, margins=(0, 0, 0, 0)):
@@ -363,7 +434,7 @@ class SettingsGroup(Card):
         if isinstance(description, QWidget):
             text.addWidget(description)
         elif description:
-            text.addWidget(label(description, "Muted", wrap=True))
+            text.addWidget(BriefLabel(description))
         from .responsive import Reflow
         body = Reflow(breakpoint=620, spacing=12)       # control drops under the text on narrow windows
         body.add(text, 1)
@@ -493,7 +564,7 @@ class CheckRow(QWidget):
         self.icon = QLabel()
         self.icon.setFixedSize(22, 22)
         self.title = label("", "H3")
-        self.detail = label("", "Faint", wrap=True)
+        self.detail = BriefLabel("", "Faint")
         self.setLayout(hbox(self.icon, vbox(self.title, self.detail, spacing=1), spacing=12))
 
     def set(self, title, ok, detail, auto=False):

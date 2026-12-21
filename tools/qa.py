@@ -152,7 +152,11 @@ def step_docs():
     proc = subprocess.run([PY, str(ROOT / "tools" / "check_docs.py")], cwd=ROOT, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", env=ENV)
     problems = [line for line in proc.stdout.splitlines() if line.startswith("PROBLEM")]
-    if proc.returncode and not problems:
+    # The release note can't hold today's "Checked today" before this run has written it: that one problem is
+    # waited for (check_docs still refuses the release until QA.md is pasted in), everything else fails the step.
+    waiting = [p for p in problems if "'### Checked today" in p]
+    problems = [p for p in problems if p not in waiting]
+    if proc.returncode and not problems and not waiting:
         problems = (proc.stdout + proc.stderr).splitlines()[-5:]
     pages = sorted((ROOT / "docs").rglob("*.html"))
     links = 0
@@ -167,7 +171,8 @@ def step_docs():
                 target = target / "index.html"
             if not target.exists():
                 problems.append(f"{rel(page)}: broken local link {ref}")
-    return {"ok": not problems, "problems": problems, "pages": len(pages), "local_links": links}
+    return {"ok": not problems, "problems": problems, "pages": len(pages), "local_links": links,
+            "waiting": waiting}
 
 
 def step_screens():

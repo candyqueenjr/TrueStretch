@@ -10,7 +10,7 @@ from ..system import open_path
 from . import icons
 from .base_page import Page
 from .theme import palette
-from .widgets import Badge, Card, button, clear_layout, divider, hbox, label, vbox
+from .widgets import Badge, BriefLabel, Card, button, clear_layout, divider, hbox, label, vbox
 
 SCALING_WORDS = {1: "none", 2: "centred (black bars)", 3: "stretched to full screen",
                  4: "keeps the aspect ratio (black bars)", 5: "custom", 128: "driver default"}
@@ -45,7 +45,7 @@ class HealthRow(QWidget):
         ic.setPixmap(icons.pixmap(name, p[color], 20))
         ic.setFixedWidth(24)
         ic.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
-        text = vbox(label(item.title, "H3", wrap=True), label(item.detail, "Muted", wrap=True), spacing=3)
+        text = vbox(label(item.title, "H3", wrap=True), BriefLabel(item.detail), spacing=3)
         row = hbox(ic, spacing=14, margins=(20, 14, 20, 14))
         row.addLayout(text, 1)
         if item.fix:

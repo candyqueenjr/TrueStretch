@@ -106,7 +106,7 @@ class Monitor:
     native: tuple            # (width, height) the panel really has
     native_hz: float
     scaling: int             # SCALING_* value currently set for this screen
-    device_path: str = ""    # \\?\DISPLAY#SAM707F#... - links to the monitor's Device Manager entry
+    device_path: str = ""    # \\?\DISPLAY#ABC1234#... - links to the monitor's Device Manager entry
     target_id: int = 0       # matches "UID<n>" in the Device Manager instance id, even when that entry is disabled
 
     @property

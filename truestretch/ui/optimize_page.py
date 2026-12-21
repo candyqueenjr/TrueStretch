@@ -19,7 +19,7 @@ from . import icons
 from .base_page import Page
 from .responsive import Reflow
 from .theme import palette
-from .widgets import Badge, Card, Segmented, button, clear_layout, divider, hbox, label, vbox
+from .widgets import Badge, BriefLabel, Card, Segmented, button, clear_layout, divider, hbox, label, vbox
 
 STATE_BADGE = {
     opt.DONE: ("Optimized", "success"), opt.IMPROVE: ("To do", "warning"), opt.OPTIONAL: ("Optional", "info"),
@@ -75,7 +75,7 @@ class ItemRow(QFrame):
             top.addWidget(label(f"{item.impact} · {LEVEL[item.level].lower()} impact", "Faint"))
         top.addStretch(1)
         if item.why:
-            text.addWidget(label(item.why, "Muted", wrap=True))
+            text.addWidget(BriefLabel(item.why))
         extra = [x for x in (item.note, item.blocked) if x]
         if extra:
             text.addWidget(label("  ·  ".join(extra), "Faint", wrap=True))
@@ -143,8 +143,8 @@ class OptimizePage(Page):
         self.bridge.applied.connect(self._on_applied)
         self.bridge.undone.connect(self._on_undone)
 
-        self.add_header("Optimize Max", "Fixes the Windows, driver and game settings that cost VALORANT FPS or add "
-                        "input delay. Nothing changes until you press Optimize, and every change can be undone.",
+        self.add_header("Optimize Max", "Fixes the settings that cost VALORANT FPS. Nothing changes until you press "
+                        "Optimize, and every change can be undone.",
                         eyebrow="// Performance")
 
         summary = Card(padding=22, spacing=16, accent=True)

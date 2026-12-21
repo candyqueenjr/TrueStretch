@@ -13,7 +13,7 @@ from . import icons
 from .base_page import Page
 from .responsive import ResponsiveGrid
 from .theme import palette
-from .widgets import Card, StatCard, button, clear_layout, hbox, label, vbox
+from .widgets import BriefLabel, Card, StatCard, button, clear_layout, hbox, label, vbox
 
 CHART_MATCHES = 30
 
@@ -124,9 +124,7 @@ class MatchesPage(Page):
         self.bridge.loaded.connect(self._on_loaded)
         engine.history_changed.connect(self._on_history_changed)     # a method: disconnected when the page goes
         self.btn_refresh = button("Look for new matches", "refresh", "Ghost", self.load)
-        self.add_header("Your matches", "How every match really ran, from VALORANT's own statistics: average FPS, "
-                        "slow frames, game delay and what held the FPS back. TrueStretch keeps the history, and after "
-                        "each match it tells you how it went.", right=self.btn_refresh, eyebrow="// Performance")
+        self.add_header("Your matches", "How every match really ran, from VALORANT's own statistics.", right=self.btn_refresh, eyebrow="// Performance")
 
         self.cards = {k: StatCard(c) for k, c in (("matches", "Matches"), ("fps", "Average FPS"),
                                                   ("slow", "Slow frames"), ("latency", "Game delay"))}
@@ -308,7 +306,7 @@ class MatchesPage(Page):
             ic.setPixmap(icons.pixmap(name, color, 18))
             ic.setAlignment(Qt.AlignTop)
             row = hbox(ic, spacing=12)
-            row.addWidget(label(text, "Muted", wrap=True), 1)
+            row.addWidget(BriefLabel(text), 1)
             self.insights.addLayout(row)
 
     def refresh(self):

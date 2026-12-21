@@ -353,8 +353,8 @@ def screens(displays, gpus, game_device=None, laptop=True):
             detail = "The fastest way: every frame goes from the graphics card directly to this screen."
         elif d.built_in:
             level, head = "info", f"Runs through the {chip}"
-            detail = (f"Normal for laptops. VALORANT still renders on the {card} (Play stretched sets that); the "
-                      "finished picture takes a short detour through the built-in chip.")
+            detail = (f"Normal for laptops: VALORANT still renders on the {card}. The finished picture takes a short "
+                      "detour through the built-in chip; Play stretched sets the graphics card for you.")
         elif not laptop:
             level, head = "warn", f"Plugged into the motherboard, not into the {card}"
             detail = (f"This screen runs on the {chip} built into the processor, so VALORANT's frames are copied "

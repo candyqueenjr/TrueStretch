@@ -193,9 +193,9 @@ def run_elevated_each(commands, hwnd=None, timeout=60, what="the administrator c
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def running_processes():
-    """Lower-case exe names of every running process."""
-    names = set()
+def process_names():
+    """{process id: program file name} of every running process."""
+    names = {}
     snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
     if not snap or snap == INVALID_HANDLE_VALUE:
         return names
@@ -204,11 +204,16 @@ def running_processes():
         entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
         ok = kernel32.Process32FirstW(snap, ctypes.byref(entry))
         while ok:
-            names.add(entry.szExeFile.lower())
+            names[entry.th32ProcessID] = entry.szExeFile
             ok = kernel32.Process32NextW(snap, ctypes.byref(entry))
     finally:
         kernel32.CloseHandle(snap)
     return names
+
+
+def running_processes():
+    """Lower-case exe names of every running process."""
+    return {name.lower() for name in process_names().values()}
 
 
 def process_paths(exe_name):

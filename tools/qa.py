@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -38,6 +39,11 @@ import run_all                                                   # noqa: E402  (
 OUT = ROOT / "tests" / "out" / "qa" / date.today().isoformat()
 LEFT_OUT_ON_PURPOSE = {"test_guard.py": "stretches the real screen and starts a real watchdog"}
 ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+# These change something real for a moment (screen, power mode, colour, Windows settings) or are timed against it: one
+# after the other, before the rest. The others only read or use fakes, each with its own APPDATA: four at a time.
+ALONE = {n for n in run_all.SOURCE if n not in run_all.CI and n != "test_ui.py"} | {
+    "test_playmode.py", "test_gamecolor.py", "test_leftover.py", "test_powerplan.py", "test_readcache.py"}
+SIDE_BY_SIDE = 4
 
 
 def code_files():
@@ -102,8 +108,8 @@ def step_tests(with_coverage):
     not_listed = [n for n in on_disk if n not in names and n not in LEFT_OUT_ON_PURPOSE]
     cov_dir = OUT / "coverage"
     cov_dir.mkdir(parents=True, exist_ok=True)
-    results, checks_pass, checks_fail = [], 0, 0
-    for name in names:
+
+    def run_one(name):
         cmd = ([PY, "-m", "coverage", "run", "-p", f"--rcfile={cov_dir / 'rc'}", str(ROOT / "tests" / name)]
                if with_coverage else [PY, str(ROOT / "tests" / name)])
         start = time.time()
@@ -113,15 +119,20 @@ def step_tests(with_coverage):
         passed = sum(1 for line in out.splitlines() if line.startswith("PASS"))
         failed = [line for line in out.splitlines() if line.startswith("FAIL")]
         ok = proc.returncode == 0 and any(m in out for m in run_all.PASS_MARKERS) and "FAILED" not in out
-        checks_pass, checks_fail = checks_pass + passed, checks_fail + len(failed)
         # tracebacks in the output of a PASSING test are failures the test causes on purpose (logged, then handled)
         detail = failed[:6] if ok else (failed + [line for line in out.splitlines() if "Error" in line])[:6] \
             or out.splitlines()[-6:]
-        results.append({"test": name, "ok": ok, "checks": passed, "seconds": round(time.time() - start),
-                        "fails": detail})
         print(f"  {'PASS' if ok else 'FAIL'}  {name}  ({passed} checks)", flush=True)
-    return {"ok": all(r["ok"] for r in results) and not not_listed, "results": results, "checks": checks_pass,
-            "failed_checks": checks_fail, "not_in_run_all": not_listed, "left_out": LEFT_OUT_ON_PURPOSE}
+        return {"test": name, "ok": ok, "checks": passed, "failed": len(failed), "seconds": round(time.time() - start),
+                "fails": detail}
+
+    done = {n: run_one(n) for n in names if n in ALONE}
+    rest = sorted((n for n in names if n not in ALONE), key=lambda n: n != "test_ui.py")       # the longest one first
+    with ThreadPoolExecutor(SIDE_BY_SIDE) as pool:
+        done.update(zip(rest, pool.map(run_one, rest)))
+    results = [done[n] for n in names]
+    return {"ok": all(r["ok"] for r in results) and not not_listed, "results": results,
+            "checks": sum(r["checks"] for r in results), "failed_checks": sum(r["failed"] for r in results), "not_in_run_all": not_listed, "left_out": LEFT_OUT_ON_PURPOSE}
 
 
 def step_coverage():
@@ -178,11 +189,26 @@ def step_docs():
 def step_screens():
     shots = OUT / "screens"
     shots.mkdir(parents=True, exist_ok=True)
-    env = {**ENV, "SHOT_THEMES": "dark,light", "SHOT_OUT": str(shots)}
-    proc = subprocess.run([PY, str(ROOT / "tests" / "shots3.py")], cwd=ROOT, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", env=env, timeout=2400)
+    for old in shots.glob("*.png"):
+        old.unlink()                    # an earlier run of today: its pictures must not hide a page that failed now
+    source = (ROOT / "tests" / "shots3.py").read_text("utf-8")
+    pages = ast.literal_eval(re.search(r"^ALL_PAGES = (\(.*?\))$", source, re.S | re.M)[1]).split(",")
+    half = [pages[::2], pages[1::2]]
+
+    def shoot(job):
+        theme, part = job
+        env = {**ENV, "SHOT_THEMES": theme, "SHOT_PREFIX": "1", "SHOT_PAGES": ",".join(part), "SHOT_OUT": str(shots)}
+        proc = subprocess.run([PY, str(ROOT / "tests" / "shots3.py")], cwd=ROOT, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", env=env, timeout=2400)
+        return [] if proc.returncode == 0 else (proc.stdout + proc.stderr).splitlines()[-8:]
+
+    with ThreadPoolExecutor(SIDE_BY_SIDE) as pool:
+        problems = sum(pool.map(shoot, [(t, p) for t in ("dark", "light") for p in half]), [])
     pngs = sorted(shots.glob("*.png"))
-    problems = [] if proc.returncode == 0 else (proc.stdout + proc.stderr).splitlines()[-8:]
+    for page in pages:                                       # every page in both themes, or the step fails
+        for theme in ("dark", "light"):
+            if not any(p.name.startswith(f"{theme}-{page.replace(':', '-')}") for p in pngs):
+                problems.append(f"no {theme} picture of {page}")
     return {"ok": not problems and bool(pngs), "count": len(pngs), "folder": str(shots), "problems": problems}
 
 

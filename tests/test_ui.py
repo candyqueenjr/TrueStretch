@@ -1242,10 +1242,18 @@ check(pt.toggle.isChecked() and pt.warn_toggle.isChecked() and pt.limit_value.te
       "both switches on by default; VALORANT's own battery limit hidden while it's off (3.4.0)")
 check(len(pt.rows) == 2 and pt.rows[0].pick is None and pt.rows[1].pick is not None
       and "fastest there" in pt.screens_summary.text(), "the screen wired to the card offers Play on this screen")
-_before_display = engine.gs("valorant").get("display", "primary")
+_gs = engine.gs("valorant")
+_before_display = {k: _gs.get(k, d) for k, d in (("display", "primary"), ("display_monitor", ""))}
+import dataclasses as _dc                                    # noqa: E402
+from truestretch import display as _disp, gpuload as _gl     # noqa: E402
+_real_list, _MON = _disp.list_displays, "\\\\?\\DISPLAY#AAA1111#5&111&0&UID100#{x}"
+_disp.list_displays = lambda: [_panel, _dc.replace(_ext, monitor=_MON)]
+_gs["display_monitor"] = "\\\\?\\DISPLAY#BBB2222#5&222&0&UID200#{x}"        # another screen was chosen before
 pt.rows[1].pick.click(); pump(0.1)
-check(engine.gs("valorant").get("display") == _ext.device, "Play on this screen picks that screen for VALORANT")
-engine.gs("valorant")["display"] = _before_display
+check(_gs.get("display") == _ext.device, "Play on this screen picks that screen for VALORANT")
+check(_gs.get("display_monitor") == _MON, "...and remembers the monitor itself, not the one chosen before (3.7.7)")
+_disp.list_displays = _real_list
+_gs.update(_before_display)
 engine.save()
 game.refresh(); pump(0.05)
 check(game.tabs.tabIcon(1).isNull(), "plugged in: no warning icon on the tab")
@@ -1270,11 +1278,60 @@ check(not [c for c in engine.checks("valorant") if c.key == "battery"], "plugged
 pt.set_demo(_pm.Power(False), _pm.screens([_ext_slow], _gpus, _ext_slow.device, laptop=False), _BAL, None); pump(0.1)
 check(pt.source.text().startswith("Desktop PC") and not pt.warn_row.isVisible() and not pt.limit_row.isVisible(),
       "desktop PC: no battery rows")
+check(not pt.mode_card.isVisible() and not pt.group.isVisible() and pt.screens_card.isVisible(),
+      "desktop PC: Your screens without the laptop cards")
 check("motherboard" in pt.rows[0].headline.text() and "your PC" in pt.intro.text()
       and "Windows saves" in pt.intro.toolTip(),
       "desktop PC with the monitor in the motherboard port is told so")
 pt.set_demo(_pm.Power(False), [], _BAL, None); pump(0.1)
-check(not pt.screens_card.isVisible(), "one graphics card: no screens card")
+check(not pt.screens_card.isVisible(), "one screen on one graphics card: no screens card")
+
+# Other programs on the graphics card (3.7.7)
+_busy = _gl.Load([_gl.App("Google Chrome", 12.4, 6.0, 0.0, (_ext.device,)), _gl.App("Discord", 3.0)], 900, match=True)
+_two = [_dc.replace(_panel, gpu="NVIDIA GeForce RTX 4060"), _ext]
+_rates = {_panel.device: (75, 75), _ext.device: (144, 144)}
+_notes = _pm.screens(_two, _gpus[:1], _panel.device, False, _rates)
+for w, h in ((1280, 800), (900, 620)):
+    win.resize(w, h)
+    pt.set_demo(_pm.Power(False), _notes, _BAL, None, _busy); pump(0.2)
+    lr = pt.load_row
+    check(lr.isVisible() and lr.width() <= pt.width() and lr.check.geometry().right() <= lr.width(),
+          f"the other programs row fits at {w} px")
+check("15% of your graphics card in your last match" in lr.title.text() and "Example 27" in lr.apps.text()
+      and "Pause the video" in lr.advice.text() and lr.advice.isVisible(), "what took how much, where, and what to do")
+check(pt.rows[1].pick is not None and "144 Hz" in pt.screens_summary.text(), "the smoother screen offers Play on this screen")
+pt.set_demo(_pm.Power(False), _notes, _BAL, None, _gl.Load([], 1.0)); pump(0.1)
+check("Nothing else" in lr.title.text() and not lr.apps.isVisible() and not lr.advice.isVisible(), "nothing found: one line")
+pt.set_demo(_pm.Power(False), [], _BAL, None, _busy); pump(0.1)
+check(pt.screens_card.isVisible() and pt.screens_title.text() == "Your graphics card"
+      and not pt.screens_summary.isVisible(), "one screen, busy match: the card explains it without a screen list")
+pt._demo = None
+_real_snapshot = _gl.snapshot
+engine.gpu_load = None
+_gl.snapshot = lambda *a, **k: _gl.Load([_gl.App("Discord", 4.0)], 1.0)
+pt.check_load()
+check(not lr.check.isEnabled() and "Checking" in lr.title.text(), "Check now: the button waits while it measures")
+pump(0.3)
+check(engine.gpu_load and "4%" in lr.title.text() and lr.check.isEnabled(), "...and shows the result")
+
+
+def _no_counter(*_a, **_k):
+    raise OSError("no counter")
+
+
+_gl.snapshot, engine.gpu_load = _no_counter, None
+pt.check_load(); pump(0.3)
+check("doesn't count" in lr.apps.text() and lr.check.isEnabled(), "Windows without the counter: said in plain words")
+_gl.snapshot = _real_snapshot
+from truestretch import health as _health                     # noqa: E402
+engine._keep_match_load(_busy)
+_row = [c for c in _health.checks(engine, "valorant") if c.key == "gpu_load"]
+check(_row and _row[0].status == _health.WARN and "Google Chrome 12%" in _row[0].detail, "My PC names it after the match")
+_row[0].fix(win); pump(0.2)
+check(game.tabs.currentIndex() == 1, "...and Show me opens Game setup")
+engine._keep_match_load(_gl.Load([_gl.App("Discord", 3.0)], 900, match=True))
+check(not [c for c in _health.checks(engine, "valorant") if c.key == "gpu_load"], "a few percent: My PC stays quiet")
+win.navigate("game:valorant"); game.show_tab("power")
 pt.set_demo(_pm.Power(True, False, 87), [], _pm.BEST, None); pump(0.1)
 check(pt.state.text() == "Already full power", "already on Best performance: said, nothing to raise")
 pt.set_demo(_pm.Power(True, False, 87), [], "", None); pump(0.1)

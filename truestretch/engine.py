@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from . import display, displayconfig, gamecolor, hotkeys, monitors, pcinfo, playmode, session
+from . import display, displayconfig, gamecolor, gpuload, hotkeys, monitors, pcinfo, playmode, session
 from .backups import BackupManager
 from .display import DisplayError, Mode
 from .games import GAMES
@@ -63,6 +63,7 @@ class Engine(QObject):
     game_state = Signal(str, bool)      # game id, running
     history_changed = Signal()          # a finished match was added to the match history
     ping_changed = Signal()             # new ping measurements were added to the ping history
+    _match_load = Signal(object)        # gpuload.Load of a finished match, from the measuring thread
     _from_worker = Signal(str, str)     # (level, text) from a background thread -> notify() on the UI thread
 
     def __init__(self, settings):
@@ -75,6 +76,7 @@ class Engine(QObject):
         self.running = {}
         self.history = []
         self._ending_until = 0.0            # Windows shutting down: colour/power stay put back until then
+        self._match_load.connect(self._keep_match_load)
         self._from_worker.connect(self.notify)   # queued: the activity list is only ever changed on the UI thread
         self._launch_started = {}
         self._launch_watch = {}             # gid -> session.LaunchWatch while waiting for the game
@@ -107,6 +109,8 @@ class Engine(QObject):
         self.battery = playmode.BatteryWatch()
         self.power = playmode.power()       # the power source, read again every couple of seconds
         self._power_tick = 0.0
+        self.gpu_load = None                # gpuload.Load: what other programs took from the graphics card
+        self._gpu_recorder = None           # gpuload.Recorder while a match runs
         self._migrate_settings()
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
@@ -1018,7 +1022,8 @@ class Engine(QObject):
         every time and shown once."""
         # Each step on its own: a step that keeps failing (say, reading the game log) must never stop Game Color or
         # Play Mode from switching back when the game goes to the background or closes.
-        for step in (self._poll, self._retry_revert, self._tick_color, self._tick_power, self._watch_installs):
+        for step in (self._poll, self._retry_revert, self._tick_color, self._tick_power, self._tick_gpu_load,
+                     self._watch_installs):
             try:
                 step()
             except Exception as exc:
@@ -1199,6 +1204,24 @@ class Engine(QObject):
                 self.notify(level, text)
         if changed:
             self.changed.emit()
+
+    def _tick_gpu_load(self):
+        """While a match runs, measure what other programs take from the graphics card (gpuload.Recorder: one reading
+        every 20 seconds in its own thread). Shown on Your screens and My PC; never a notification."""
+        gid = self.POWER_GAME
+        watcher = self.watchers.get(gid)
+        playing = bool(self.running.get(gid) and watcher and watcher.in_match)
+        if playing and self._gpu_recorder is None:
+            self._gpu_recorder = gpuload.Recorder(self._match_load.emit, self.games[gid].process_names)
+            self._gpu_recorder.start()
+        elif not playing and self._gpu_recorder is not None:
+            self._gpu_recorder.stop()
+            self._gpu_recorder = None
+
+    def _keep_match_load(self, load):
+        self.gpu_load = load
+        log.info("%s", gpuload.title(load))
+        self.changed.emit()
 
     def _battery_check(self):
         """On battery is the one thing Play stretched can't fix: say it before the match, not after."""
@@ -1543,6 +1566,9 @@ class Engine(QObject):
 
     def shutdown(self):
         self.timer.stop()
+        if self._gpu_recorder is not None:
+            self._gpu_recorder.stop()
+            self._gpu_recorder = None
         try:
             self.color.preview_until = 0.0
             self.color.off()                      # never leave the colour boost on after quitting

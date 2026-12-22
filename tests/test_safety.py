@@ -232,6 +232,7 @@ p._poll = boom
 p._retry_revert = lambda: ran.append("revert")
 p._tick_color = lambda: ran.append("color")
 p._tick_power = lambda: ran.append("power")
+p._tick_gpu_load = lambda: ran.append("load")
 p._watch_installs = lambda: ran.append("installs")
 eng.Engine.poll(p)
 eng.Engine.poll(p)

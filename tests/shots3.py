@@ -6,6 +6,7 @@
     SHOT_OUT     tests/out                           where the PNGs go
     SHOT_SCROLL  0                                   0.5 / 1: scroll long pages to the middle / bottom
 
+SHOT_PREFIX=1: the theme in every file name, also with one theme (tools/qa.py runs the themes side by side).
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
 Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
@@ -32,14 +33,15 @@ from truestretch.ui import theme
 from truestretch.ui.main_window import ConfirmResolutionDialog, MainWindow
 
 if os.environ.get("SHOT_PUBLIC"):   # pictures that get published (social videos): never this PC's monitor names
-    display.Display.title = property(lambda self: {"DISPLAY1": "Main monitor", "DISPLAY2": "Example 27 (HDMI)"}.get(
-        self.device, "Main monitor"))
+    _own_title = display.Display.title.fget                       # the example screens keep their invented names
+    display.Display.title = property(lambda self: _own_title(self) if self.built_in or self.name.startswith("Example")
+                                     else "Main monitor" if self.primary else "Second monitor")
 
 OUT = Path(os.environ.get("SHOT_OUT", str(Path(__file__).resolve().parent / "out")))
 OUT.mkdir(parents=True, exist_ok=True)
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SHOT_SIZES", "1440x900,1100x760,900x620").split(",")]
 THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
-ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
+ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:power-desktop,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:result,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:2,welcome:3,welcome:4,"
              "game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
@@ -56,6 +58,8 @@ gs = e.gs("valorant")
 gs["width"], gs["height"] = 1440, 1080
 gs["nicknames"] = {t.key: ("Main account" if i == 0 else f"Account {i + 1}") for i, t in enumerate(e.targets("valorant"))}
 win = MainWindow(e)
+from truestretch.gpuload import Load as _Load                 # noqa: E402
+e.gpu_load = _Load([], 1.0)                                 # never the programs of this PC in a picture
 win.setWindowOpacity(0.0)
 win.show()
 win.apply_theme()
@@ -104,8 +108,12 @@ def demo_pings():
 
 
 def demo_power(kind="power"):
-    """Example laptop / PC for the Power tab (nobody's real hardware): (Power, notes, power mode, battery limit)."""
+    """Example laptop / PC for the Power tab (nobody's real hardware): (Power, notes, power mode, battery limit, what
+    other programs took from the graphics card)."""
     from truestretch import playmode
+    from truestretch.gpuload import App, Load
+    D1, D2 = r"\\.\DISPLAY1", r"\\.\DISPLAY2"
+    match = Load([App("Google Chrome", 12.4, 6.0, 0.0, (D2,)), App("Discord", 3.1, 0.0, 0.0, (D2,))], 1900, match=True)
     from truestretch.display import Display
     from truestretch.pcinfo import Gpu
     gpus = [Gpu("NVIDIA GeForce RTX 4060 Laptop GPU", "nvidia", "1"), Gpu("Intel Iris Xe Graphics", "intel", "1")]
@@ -114,14 +122,17 @@ def demo_power(kind="power"):
     if kind == "power-battery":
         ext = Display(r"\\.\DISPLAY2", "Intel Iris Xe Graphics", False, 2, "Example 27", "HDMI")
         return (playmode.Power(True, True, 54, 80, False), playmode.screens([panel, ext], gpus, ext.device),
-                balanced, True)
+                balanced, True, Load([App("Discord", 2.0, 0.0, 0.0, (D1,))], 1.0))
     if kind == "power-desktop":
-        gpus = [Gpu("NVIDIA GeForce RTX 4060", "nvidia", "1"), Gpu("Intel UHD Graphics 770", "intel", "1")]
-        ext = Display(r"\\.\DISPLAY1", "Intel UHD Graphics 770", True, 1, "Example 27", "HDMI")
-        return (playmode.Power(False), playmode.screens([ext], gpus, ext.device, laptop=False), balanced, None)
+        gpus = [Gpu("NVIDIA GeForce RTX 4060", "nvidia", "1")]
+        one = Display(D1, "NVIDIA GeForce RTX 4060", True, 1, "Example 24", "HDMI")
+        two = Display(D2, "NVIDIA GeForce RTX 4060", False, 2, "Example 27", "DisplayPort")
+        return (playmode.Power(False), playmode.screens([one, two], gpus, one.device, laptop=False,
+                                                        rates={D1: (75, 75), D2: (144, 144)}), balanced, None, match)
     ext = Display(r"\\.\DISPLAY2", "NVIDIA GeForce RTX 4060 Laptop GPU", False, 2, "Example 27", "HDMI")
-    return (playmode.Power(True, False, 87, None, False), playmode.screens([panel, ext], gpus, panel.device),
-            balanced, False)
+    return (playmode.Power(True, False, 87, None, False), playmode.screens([panel, ext], gpus, panel.device,
+                                                                               rates={D1: (144, 144), D2: (165, 165)}),
+            balanced, False, match)
 
 
 def demo_aims(same=False):
@@ -327,6 +338,7 @@ def shoot_page(page, w, h, prefix):
             demo = demo_power(tab)
             win.engine.power = demo[0]          # the tab's warning icon follows the example charger too
             win.pages[key].power.set_demo(*demo)
+            win.pages[key]._sections["power"].setVisible(True)
         else:
             from truestretch import playmode as _pm
             win.engine.power = _pm.Power(True, False, 87)
@@ -375,7 +387,7 @@ def shoot_dialog(page, prefix):
 
 DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse")
 for theme_name in THEMES:
-    prefix = f"{theme_name}-" if len(THEMES) > 1 else ""
+    prefix = f"{theme_name}-" if len(THEMES) > 1 or os.environ.get("SHOT_PREFIX") else ""
     if theme.palette() is not theme.resolve(theme_name):
         settings.app["theme"] = theme_name
         win.apply_theme()

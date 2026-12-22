@@ -2,6 +2,37 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.7] — 2026-12-22
+
+Tuesday feature (roadmap C10, second-monitor check). Patch: the owner's 12-16 rule ("every day, small numbers"); it lives inside the existing *Your screens* card.
+
+### Added
+- `truestretch/gpuload.py`: what other programs take from the graphics card, from Windows' `\GPU Engine(*)\Utilization Percentage` counters (pdh.dll, no administrator rights). `Recorder` takes one reading every 20 s in its own thread while a match runs (Windows averages in between, ~1 ms per reading), `snapshot` measures one second for *Check now*. Only the card the game draws on counts; processes of one program are added up, its busiest engine is its share; video and recording are told apart; `window_screens` says which screen a program's window is on. In memory only.
+- *Game setup › Your screens*: a row with the result of the last match (or right now), up to four programs and one sentence of advice from 10 %. My PC shows it under *Needs your attention* from 10 % too, with *Show me*.
+- `playmode.screens(..., rates=)`: Hz now / possible per screen, `smoother` (another screen has at least 20 Hz more) with *Play on this screen*, and the game's screen running below its full Hz.
+
+### Changed
+- *Your screens* is shown on desktop PCs with two or more screens (it was part of the laptop section); the Play Mode cards stay laptop-only.
+- A screen on the fast port is no longer recommended when it would cost Hz (60 Hz monitor over a 144 Hz laptop screen).
+- My PC's "… supports N Hz" tip opens *Your screens* instead of Windows' display settings.
+
+### Fixed
+- **Play on this screen** stored the new screen's name but kept the monitor chosen before (since 3.7.5), so the next refresh went back to the old one. It uses `Engine.choose_screen` now.
+
+### Tests
+- `test_gpuload` and `test_settings` (new, CI); `test_ui` extended. `tests/shots3.py`: example screens keep their names in public pictures.
+- `tools/qa.py` runs the tests that change nothing side by side and takes the screenshots in four processes; every page must have a picture in both themes.
+
+### Checked today (full QA, 2026-12-22)
+
+- ✅ **Every code file:** 132 files in 6 folders, 31,876 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 43/43 test files, 1,874 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 86.7 % of the app (11,498 of 13,261 statements). Least covered: ui/main_window.py 66 %, ui/pages.py 73 %, engine.py 74 %, nvdrs.py 75 %, updater.py 78 %
+- ✅ **Website, README, docs:** check_docs + 246 local links on 11 pages
+- ✅ **Every screen:** 154 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+
 ## [3.7.6] — 2026-12-21
 
 Monday design (owner's rule "one sentence first, details behind a tooltip or More"; roadmap A15). Patch: the owner's 12-16 rule ("every day, small numbers").

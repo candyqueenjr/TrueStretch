@@ -1,10 +1,14 @@
-"""Power tab of the VALORANT page: Laptop Play Mode (truestretch/playmode.py) - full power only while VALORANT
-runs, battery warnings, and which graphics chip each screen is wired to."""
+"""Power section of the VALORANT page: Laptop Play Mode (truestretch/playmode.py) - full power only while VALORANT
+runs, battery warnings - and Your screens: which one is the right one for the game, and what other programs take from
+the graphics card (truestretch/gpuload.py). A desktop PC sees Your screens only."""
 
-from PySide6.QtCore import Qt
+import threading
+
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QWidget
 
-from .. import display, playmode, riotsettings
+from .. import display, gpuload, playmode, riotsettings
+from ..paths import log
 from . import icons
 from .base_page import quiet
 from .theme import palette
@@ -28,7 +32,7 @@ class ScreenRow(QWidget):
         self.title = label(note.title + ("  ·  VALORANT plays here" if note.plays else ""), "H3")
         self.headline = label(note.headline, "Muted", wrap=True)
         self.detail = BriefLabel(note.detail, "Faint")
-        if note.level == "good":
+        if note.level == "good" and not (note.faster or note.smoother):
             # 3.7.2: a screen that is wired right said "The fastest way: every frame goes..." on every row; the
             # headline already says it - the explanation moved into the tooltip.
             self.detail.setVisible(False)
@@ -37,18 +41,60 @@ class ScreenRow(QWidget):
         row.setStretch(1, 1)
         row.setAlignment(ic, Qt.AlignTop)
         self.pick = None
-        if note.faster:
+        if note.faster or note.smoother:
             self.pick = button("Play on this screen", "monitor", None, lambda: on_pick(note),
                                "VALORANT opens on this screen from the next Play")
             row.addWidget(self.pick)
         self.setLayout(row)
 
 
+class LoadRow(QWidget):
+    """What other programs take from the graphics card: in the last match, or right now."""
+
+    def __init__(self, on_check):
+        super().__init__()
+        self.setObjectName("Transparent")
+        self.icon = QLabel()
+        self.icon.setFixedSize(22, 22)
+        self.title = label("", "H3", wrap=True)
+        self.apps = label("", "Muted", wrap=True)
+        self.advice = label("", "Faint", wrap=True)
+        self.check = button("Check now", "refresh", "Ghost", on_check, "Measures for a second what other programs "
+                            "take from your graphics card right now")
+        row = hbox(self.icon, vbox(self.title, self.apps, self.advice, spacing=2), self.check, spacing=12)
+        row.setStretch(1, 1)
+        row.setAlignment(self.icon, Qt.AlignTop)
+        self.setLayout(row)
+        self.setToolTip("The same numbers as the GPU column in Windows' Task Manager. TrueStretch measures them during "
+                        "every match; they stay on this PC and are forgotten when you close TrueStretch.")
+
+    def show_load(self, load, titles=None, busy=False, failed=False):
+        p = palette()
+        self.check.setEnabled(not busy)
+        if busy or failed or load is None:
+            name, color = "info", "info"
+            self.title.setText("Checking other programs…" if busy else "Other programs on your graphics card")
+            self.apps.setText("Windows doesn't count graphics card use per program on this PC." if failed else
+                              "" if busy else "See what a video, a stream or a chat app takes from VALORANT.")
+            self.advice.setText("")
+        else:
+            name, color = ("alert", "warning") if load.heavy else ("check-circle", "success")
+            self.title.setText(gpuload.title(load))
+            self.apps.setText("\n".join(gpuload.app_line(a, titles) for a in load.apps[:4]))
+            self.advice.setText(gpuload.advice(load))
+        self.icon.setPixmap(icons.pixmap(name, p[color], 20))
+        self.apps.setVisible(bool(self.apps.text()))
+        self.advice.setVisible(bool(self.advice.text()))
+
+
 class PowerTab(QWidget):
+    _measured = Signal(object)              # gpuload.Load, or None when Windows doesn't count it (worker thread)
+
     def __init__(self, engine, gid, window):
         super().__init__()
         self.setObjectName("Transparent")
         self.engine, self.gid, self.window = engine, gid, window
+        self._demo_load = None
         self._demo = None                   # (Power, [ScreenNote], power mode GUID, battery limit) for pictures
         self._screens_key = None
         self.power = playmode.Power()
@@ -63,10 +109,11 @@ class PowerTab(QWidget):
         self.source = label("", "H2")
         self.mode_line = label("", "Muted", wrap=True)
         head = hbox(label("Play Mode", "H1"), self.state, None, spacing=12)
-        layout.addWidget(Card().add(head, intro, divider(), hbox(self.source_icon, self.source, None, spacing=10),
-                                    self.mode_line))
+        self.mode_card = Card().add(head, intro, divider(), hbox(self.source_icon, self.source, None, spacing=10),
+                                    self.mode_line)
+        layout.addWidget(self.mode_card)
 
-        group = SettingsGroup("Settings")
+        self.group = group = SettingsGroup("Settings")
         self.toggle = ToggleSwitch()
         self.toggle.toggled.connect(self.engine.set_play_mode)
         full = group.add_row("Full power while VALORANT runs", "Best performance in game, your own mode after.",
@@ -88,15 +135,22 @@ class PowerTab(QWidget):
         self.screens_card = Card()
         self.screens_summary = label("", "Muted", wrap=True)
         self.screens_box = vbox(spacing=14)
-        self.screens_card.add(label("Your screens", "H2"), self.screens_summary, divider(), self.screens_box)
+        self.load_row = LoadRow(self.check_load)
+        self.screens_title = label("Your screens", "H2")
+        self.screens_line = divider()
+        self.screens_card.add(self.screens_title, self.screens_summary, divider(), self.screens_box,
+                              self.screens_line, self.load_row)
+        self._load_busy = self._load_failed = False
+        self._measured.connect(self._load_ready)
         self.rows = []
         layout.addWidget(self.screens_card)
 
     # ---- data -------------------------------------------------------------------------------------------------
 
-    def set_demo(self, power, notes=(), mode=None, limit=None):
+    def set_demo(self, power, notes=(), mode=None, limit=None, load=None):
         """Example laptop for screenshots and tests (nothing is read from the PC)."""
         self._demo = (power, list(notes), mode, limit)
+        self._demo_load = load
         self.refresh()
 
     def _set_warnings(self, on):
@@ -104,10 +158,57 @@ class PowerTab(QWidget):
         self.engine.settings.save()
 
     def _pick_screen(self, note):
-        self.engine.gs(self.gid)["display"] = note.device
-        self.engine.save()
+        d = next((d for d in display.list_displays() if d.device == note.device), None)
+        self.engine.choose_screen(self.gid, "primary" if d and d.primary else note.device)
         self.window.toast.show_message("success", f"VALORANT plays on {note.title} from the next Play.")
-        self.engine.changed.emit()
+
+    def check_load(self):
+        """Measure what other programs take right now, in a worker thread (about a second)."""
+        if self._load_busy or self._demo:
+            return
+        self._load_busy = True
+        self._draw_load()
+        d = self.engine.display_for(self.gid)
+        gpus = getattr(self.engine.pc, "gpus", [])
+        fast = playmode.fast_vendors(gpus)
+        card = next((g.name for g in gpus if g.vendor in fast), d.gpu if d else "")
+        exes = self.engine.games[self.gid].process_names
+
+        def work():
+            try:
+                load = gpuload.snapshot(card, exes)
+            except Exception as exc:
+                log.info("Graphics card use of other programs not measured: %s", exc)
+                load = None
+            try:
+                self._measured.emit(load)
+            except RuntimeError:
+                pass                            # the window was closed meanwhile
+
+        threading.Thread(target=work, name="gpu-now", daemon=True).start()
+
+    def _load_ready(self, load):
+        self._load_busy, self._load_failed = False, load is None
+        if load is not None:
+            self.engine.gpu_load = load
+        self._draw_load()
+
+    def _draw_load(self):
+        load = self._shown_load()
+        self.load_row.show_load(load, {n.device: n.title for n in self.notes}, self._load_busy,
+                                self._load_failed and load is None)
+
+    def _rates(self, displays):
+        """{device: (Hz now, most Hz at its own resolution)}; Hz now is None while TrueStretch has it stretched."""
+        out = {}
+        for d in displays:
+            now = display.current_mode(d.device)
+            size = d.native or (now.size if now else None)
+            rates = display.refresh_rates(display.available_modes(d.device), *size) if size else []
+            if rates:
+                own = now and now.size == tuple(size)
+                out[d.device] = (now.hz if own else None, rates[0])
+        return out
 
     def _battery_limit(self):
         targets = [t for t in self.engine.targets(self.gid) if not t.is_default]
@@ -121,8 +222,9 @@ class PowerTab(QWidget):
             return self._demo
         e = self.engine
         d = e.display_for(self.gid)
-        notes = playmode.screens(display.list_displays(), getattr(e.pc, "gpus", []), d.device if d else None,
-                                 laptop=bool(e.pc.laptop))
+        displays = display.list_displays()
+        notes = playmode.screens(displays, getattr(e.pc, "gpus", []), d.device if d else None,
+                                 laptop=bool(e.pc.laptop), rates=self._rates(displays))
         try:
             mode = None if playmode.fast_plan() else playmode.overlay_get()
         except OSError:
@@ -187,13 +289,20 @@ class PowerTab(QWidget):
         self.mode_line.setToolTip(tip)
         self.state.set(*badge)
 
+        self.mode_card.setVisible(power.laptop)         # full power and battery: laptop things
+        self.group.setVisible(power.laptop)
         self.warn_row.setVisible(power.laptop)
         self.limit_row.setVisible(power.laptop and limit is True)     # 3.4.0: only when it actually caps FPS
         self.limit_value.setText("On — FPS capped on battery" if limit is True else "Off" if limit is False
                                  else riotsettings.GAME_DEFAULT)
 
-        self.screens_card.setVisible(bool(notes))
-        key = [(n.device, n.level, n.plays, n.faster, n.headline) for n in notes]
+        self.screens_card.setVisible(self.has_screens())
+        # One screen on one graphics card has nothing to choose, but My PC can still send the player here after a
+        # match in which other programs took a lot.
+        self.screens_title.setText("Your screens" if notes else "Your graphics card")
+        for w in (self.screens_summary, self.screens_line):
+            w.setVisible(bool(notes))
+        key = [(n.device, n.level, n.plays, n.faster, n.smoother, n.headline) for n in notes]
         if key != self._screens_key:
             self._screens_key = key
             clear_layout(self.screens_box)
@@ -201,6 +310,21 @@ class PowerTab(QWidget):
             for row in self.rows:
                 self.screens_box.addWidget(row)
         self.screens_summary.setText(playmode.screens_summary(notes)[1])
+        self._draw_load()
+
+    def _shown_load(self):
+        return self._demo_load if self._demo else self.engine.gpu_load
+
+    def has_screens(self):
+        """Your screens has something to say on this PC."""
+        load = self._shown_load()
+        return bool(self.notes) or bool(load and load.match and load.heavy)
+
+    def showEvent(self, event):                                 # noqa: N802 (Qt name)
+        super().showEvent(event)
+        if (self.notes and self.engine.gpu_load is None and not self._load_failed
+                and not self.engine.running.get(self.gid)):
+            self.check_load()                   # the first look answers by itself; later ones: Check now
 
     def needs_attention(self):
         """The tab gets a warning icon: on battery, or the game's screen takes the detour."""

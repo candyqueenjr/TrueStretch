@@ -314,6 +314,10 @@ class ScreenNote:
     detail: str
     plays: bool = False   # VALORANT plays on this screen
     faster: bool = False  # wired to the fast card while the game's screen isn't: worth switching to
+    wiring: str = ""      # the level of the connection alone (level also counts a screen below its full Hz)
+    hz: int = None        # what the screen runs at now
+    max_hz: int = None    # what it can do at its own resolution
+    smoother: bool = False   # clearly more Hz than the game's screen: worth switching to
 
 
 def fast_vendors(gpus):
@@ -332,11 +336,16 @@ def _short(gpu):
     return gpu.replace(" Laptop GPU", "").strip() or "graphics card"
 
 
-def screens(displays, gpus, game_device=None, laptop=True):
-    """One note per screen: which graphics chip drives it and whether that costs FPS. [] when the PC has one
-    graphics card (nothing to choose)."""
+SMOOTHER_HZ = 20          # a second screen needs this many Hz more before moving the game there is worth a line
+STILL_OTHER = " If VALORANT still opens on the other one, make this your main display in Windows."
+
+
+def screens(displays, gpus, game_device=None, laptop=True, rates=None):
+    """One note per screen: which graphics chip drives it, how many Hz it runs at (`rates`: {device: (now, most)})
+    and whether the game is on the right one. [] when there is nothing to choose: one screen on one graphics card."""
     fast = fast_vendors(gpus)
-    if not fast or not displays:
+    rates = rates or {}
+    if not displays or (not fast and (len(displays) < 2 or not rates)):
         return []
     card = next((g.name for g in gpus if g.vendor in fast), "graphics card")
     card = _short(card)
@@ -345,7 +354,10 @@ def screens(displays, gpus, game_device=None, laptop=True):
         on_card = d.vendor in fast
         plays = bool(game_device) and d.device == game_device
         chip = _short(d.gpu)
-        if on_card and d.built_in:
+        if not fast:
+            level, head = "good", ""
+            detail = "Your PC has one graphics card, so every port is equally fast."
+        elif on_card and d.built_in:
             level, head = "good", f"Wired straight to the {card}"
             detail = "The fastest way: every frame goes from the graphics card directly to the screen."
         elif on_card:
@@ -366,11 +378,28 @@ def screens(displays, gpus, game_device=None, laptop=True):
             detail = (f"Every frame is copied from the {card} to the built-in chip first, which can cost FPS and "
                       "adds a little delay. Try your laptop's other video port (HDMI, USB-C or DisplayPort): when "
                       "it is wired to the graphics card, this line turns green.")
-        notes.append(ScreenNote(d.device, d.title, d.gpu, d.built_in, level, head, detail, plays))
+        note = ScreenNote(d.device, d.title, d.gpu, d.built_in, level, head, detail, plays, wiring=level)
+        note.hz, note.max_hz = rates.get(d.device, (None, None))
+        if note.hz and note.max_hz and note.hz < note.max_hz - 1:
+            note.headline = f"{note.hz} Hz now, can do {note.max_hz} Hz" + (f"  ·  {head}" if head else "")
+            if plays and level != "warn":
+                note.level = "warn"
+                note.detail = f"Performance › Optimize switches it to {note.max_hz} Hz for you."
+        elif note.hz:
+            note.headline = f"{note.hz} Hz" + (f"  ·  {head}" if head else "")
+        notes.append(note)
     playing = next((n for n in notes if n.plays), None)
-    if playing and playing.level != "good":
+    most = (playing.max_hz or 0) if playing else 0
+    if playing and most:
         for n in notes:
-            if n.level == "good" and not n.plays:
+            if not n.plays and (n.max_hz or 0) >= most + SMOOTHER_HZ:
+                n.smoother = True
+                n.detail = (f"Smoother than {playing.title}: up to {n.max_hz} pictures per second instead of {most}."
+                            + STILL_OTHER)
+    if playing and fast and not next(d for d in displays if d.device == playing.device).vendor in fast:
+        for n in notes:
+            # not when it would cost the player Hz: 60 Hz on the fast port is no gain over a 144 Hz laptop screen
+            if n.level == "good" and not n.plays and not n.smoother and (n.max_hz or most) > most - SMOOTHER_HZ:
                 n.faster = True
                 n.detail = (f"VALORANT plays on {playing.title} now. This screen skips the detour through the "
                             "built-in chip — play here for the most FPS.")
@@ -382,10 +411,17 @@ def screens_summary(notes):
     if not notes:
         return "good", ""
     playing = next((n for n in notes if n.plays), notes[0])
-    if playing.level == "warn":
+    if playing.wiring == "warn":
         return "warn", f"{playing.title} isn't connected to your graphics card directly."
+    best = max((n for n in notes if n.smoother), key=lambda n: n.max_hz, default=None)
+    if best:
+        return "info", f"{best.title} is smoother ({best.max_hz} Hz) than the screen VALORANT plays on ({playing.max_hz} Hz)."
+    if playing.hz and playing.max_hz and playing.hz < playing.max_hz - 1:
+        return "warn", f"{playing.title} runs below its full speed."
     if any(n.faster for n in notes):
         return "info", "One of your screens is wired straight to the graphics card — VALORANT runs fastest there."
+    if playing.level == "good" and not playing.headline.count("graphics") and playing.hz:
+        return "good", f"VALORANT plays on your smoothest screen, {playing.title}."
     if playing.level == "good":
         return "good", f"{playing.title} is wired straight to your graphics card."
     return "info", f"{playing.title} runs through the built-in chip, as on most laptops."

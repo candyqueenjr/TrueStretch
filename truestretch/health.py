@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from . import display, displayconfig, security
+from . import display, displayconfig, gpuload, security
 from .display import Mode
 from .pcinfo import DRIVER_PAGES, disk_free_gb
 from .guides import open_omen
@@ -167,10 +167,8 @@ def checks(engine, gid, optimizer=None):
             hz = best.get(other.device, (0, None))[0]
             if hz >= mine + 20:
                 add(Health("better_screen", g, f"{other.title} supports {hz} Hz", INFO,
-                           f"That's smoother than {where} ({mine} Hz). VALORANT plays on your main display — "
-                           f"to use {other.title}, make it the main display in Windows display settings, then pick "
-                           "it in TrueStretch's Display tab.",
-                           "Display settings", lambda win: open_uri("ms-settings:display")))
+                           f"That's smoother than {where} ({mine} Hz), where VALORANT plays now.",
+                           "Choose screen", lambda win: win.show_game(gid, tab="screens")))
 
     # ---- performance ------------------------------------------------------
     g = "Performance"
@@ -182,6 +180,11 @@ def checks(engine, gid, optimizer=None):
                    "to save power, which costs a lot of FPS."))
     elif pc.laptop:
         add(Health("battery", g, "Charger plugged in", GOOD, "Your laptop can run at full speed."))
+    load = engine.gpu_load
+    if load is not None and load.match and load.heavy:
+        add(Health("gpu_load", g, gpuload.title(load), WARN,
+                   f"Most of it: {gpuload.app_line(load.apps[0])}. " + gpuload.advice(load),
+                   "Show me", lambda win: win.show_game(gid, tab="screens")))
     for gpu in pc.gpus[:2]:
         age = gpu.driver_age_days
         when = gpu.driver_date.strftime("%B %Y") if gpu.driver_date else "an unknown date"

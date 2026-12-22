@@ -264,7 +264,7 @@ class GamePage(Page):
     # ---- tab: stretch -----------------------------------------------------
 
     TAB_KEYS = ["resolution", "setup", "advanced"]          # the three tabs, in order
-    SECTION_TAB = {"resolution": 0, "stretch": 0, "setup": 1, "color": 1, "aim": 1, "power": 1,
+    SECTION_TAB = {"resolution": 0, "stretch": 0, "setup": 1, "color": 1, "aim": 1, "power": 1, "screens": 1,
                    "advanced": 2, "accounts": 2, "display": 2, "launch": 2}
 
     def show_tab(self, name):
@@ -436,13 +436,14 @@ class GamePage(Page):
         self._add_section("setup", "aim", page)
 
     def _build_power_tab(self):
-        """Laptop Play Mode: full power only while VALORANT runs, battery warnings, screen wiring
+        """Laptop Play Mode (full power only while VALORANT runs, battery warnings) and Your screens
         (ui/power_tab.py)."""
         page, layout = tab_page()
         self.power = PowerTab(self.engine, self.gid, self.window)
         layout.addWidget(self.power)
         layout.addStretch(1)
         self._add_section("setup", "power", page)
+        self._sections["screens"] = self.power.screens_card
 
     def _build_accounts_tab(self):
         page, layout = tab_page()
@@ -812,11 +813,11 @@ class GamePage(Page):
         if tab == "setup":
             self.color.refresh()
             self.aim.refresh()
-            # Play Mode and battery warnings are laptop things: a desktop PC doesn't see the section at all
+            # Play Mode and battery warnings are laptop things: a desktop PC sees Your screens only, and nothing at
+            # all with one screen on one graphics card
+            self.power.refresh()
             laptop = bool(getattr(engine, "power", None) and engine.power.laptop)
-            self._sections["power"].setVisible(laptop)
-            if laptop:
-                self.power.refresh()
+            self._sections["power"].setVisible(laptop or self.power.has_screens())
         elif tab == "advanced":
             self._fill_tree(targets)
             self._refresh_display_tab(d, modes)

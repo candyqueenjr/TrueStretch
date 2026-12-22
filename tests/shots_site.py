@@ -169,14 +169,18 @@ save(card_of(game.aim.dpi), "aim.png")
 # Power tab with an example laptop (nobody's real hardware).
 from truestretch import playmode                                 # noqa: E402
 from truestretch.display import Display                          # noqa: E402
+from truestretch.gpuload import App, Load                        # noqa: E402
 from truestretch.pcinfo import Gpu as _Gpu                       # noqa: E402
 _gpus = [_Gpu("NVIDIA GeForce RTX 4060 Laptop GPU", "nvidia", "1"), _Gpu("Intel Iris Xe Graphics", "intel", "1")]
 _panel = Display("DISPLAY1", "Intel Iris Xe Graphics", True, 1, "Built-in screen", "Built-in screen", True)
 _ext = Display("DISPLAY2", "NVIDIA GeForce RTX 4060 Laptop GPU", False, 2, "Example 27", "HDMI")
 e.power = playmode.Power(True, False, 87)
 game.show_tab("power")
-game.power.set_demo(e.power, playmode.screens([_panel, _ext], _gpus, _panel.device),
-                    "00000000-0000-0000-0000-000000000000", False)
+game.power.set_demo(e.power, playmode.screens([_panel, _ext], _gpus, _panel.device,
+                                                       rates={"DISPLAY1": (144, 144), "DISPLAY2": (165, 165)}),
+                    "00000000-0000-0000-0000-000000000000", False,
+                    Load([App("Google Chrome", 12.4, 6.0, 0.0, ("DISPLAY2",)), App("Discord", 3.1, 0.0, 0.0, ("DISPLAY2",))],
+                         1900, match=True))
 game.refresh(); game.settle()
 pump(0.6)
 save(card_of(game.power.screens_summary), "power.png")

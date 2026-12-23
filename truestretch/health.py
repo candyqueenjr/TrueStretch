@@ -59,12 +59,13 @@ def checks(engine, gid, optimizer=None):
     else:
         add(Health("launcher", g, "Riot Client not found", WARN,
                    "Stretching still works, but you'll need to start VALORANT yourself."))
+    vanguard_up = pc.vanguard_running or engine.running.get(gid)       # VALORANT can't run without it
     if pc.vanguard_installed:
-        add(Health("vanguard", g, "Vanguard anti-cheat " + ("running" if pc.vanguard_running else "installed"),
-                   GOOD if pc.vanguard_running else WARN,
+        add(Health("vanguard", g, "Vanguard anti-cheat " + ("running" if vanguard_up else "isn't running"),
+                   GOOD if vanguard_up else WARN,
                    "Riot's anti-cheat is ready. TrueStretch never touches the game or Vanguard — only your "
-                   "display and VALORANT's own settings file." if pc.vanguard_running else
-                   "Vanguard is installed but not running. VALORANT won't start until you restart your PC."))
+                   "display and VALORANT's own settings file." if vanguard_up else
+                   "Restart your PC: VALORANT won't start until Vanguard runs, and it only starts with Windows."))
     elif info.installed:
         add(Health("vanguard", g, "Vanguard anti-cheat missing", BAD,
                    "VALORANT needs Vanguard. Start VALORANT through the Riot Client to reinstall it, then restart."))

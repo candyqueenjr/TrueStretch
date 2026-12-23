@@ -113,6 +113,7 @@ class Valorant(Game):
             "auto_scaling": True,
             "game_color": False, "game_color_level": "medium",
             "mouse_dpi": 800,
+            "stretch_test": {},           # what the player saw in the last Test stretch (Engine.remember_test)
         }
 
     # ---- detection --------------------------------------------------------

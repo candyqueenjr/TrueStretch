@@ -36,7 +36,8 @@ PROBLEMS = [
     ("Black bars at the left and right",
      "The graphics driver is keeping the 16:9 shape. TrueStretch sets Full-screen scaling by itself when you press "
      "Play or Test stretch — press Test stretch again. If the bars stay, restart the PC once (some drivers only "
-     "pick up the scaling change after a restart).", "test"),
+     "pick up the scaling change after a restart), then look in your monitor's own menu for Picture size: Full or "
+     "Wide.", "test"),
     ("Black bars at the top and bottom in a match",
      "VALORANT is letterboxing: the desktop switched too early. Press {toggle} twice (native, then stretched "
      "again) once the round has started.", None),
@@ -696,7 +697,8 @@ class GamePage(Page):
         self.summary_detail.setText(
             ("Stretches when the map loads, normal in menus." if gs.get("auto_match", True) else
              f"Stretch by hand with {hotkeys.label('toggle')} in a match.")
-            + (f"  {len(selected)} of {len(targets)} accounts." if targets and len(selected) != len(targets) else ""))
+            + (f"  {len(selected)} of {len(targets)} accounts." if targets and len(selected) != len(targets) else "")
+            + ("  Tested: it fills your screen." if engine.test_result(self.gid) == "fills" else ""))
         running = engine.running.get(self.gid)
         if live:            # what this session does, instead of "Ready to play" while the game is open
             self.summary_title.setText(live.title)

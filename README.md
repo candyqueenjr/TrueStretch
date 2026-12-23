@@ -72,7 +72,8 @@ Doing it by hand instead? Read the step-by-step
 2. Double-click it. Windows may show **"Windows protected your PC"** the first time → **More info → Run anyway**
    ([why?](#faq)). If it says **"Smart App Control blocked"** instead, use the
    [one-command install](#faq) (it works on those PCs).
-3. The welcome tour scans your PC (including Riot's TPM 2.0 / Secure Boot rule). Pick a stretch level.
+3. The welcome tour checks your PC (including Riot's TPM 2.0 / Secure Boot rule). Pick a stretch level and test it on
+   your own screen: click the picture that looks like yours, and black bars are fixed before your first match.
 4. Press **Play stretched**. Windows asks once for permission to turn the monitor drivers off — click **Yes**.
 5. Load into the Range or a match.
 
@@ -183,7 +184,7 @@ TrueStretch tells you once you've signed in — close VALORANT and press <b>Play
 (NVIDIA), <b>Full panel</b> (AMD) or <b>Stretch</b> (Intel). <b>Black bars top and bottom in a match:</b> VALORANT
 letterboxed itself because the desktop was stretched too early or the game could read the monitor's real shape.
 TrueStretch sets the scaling, turns the monitor drivers off before launch and switches only after the map has loaded,
-so neither happens. Every kind of black bars and its fix: <a href="https://truestretch.pro/valorant-black-bars-fix/">VALORANT black bars fix</a>.
+so neither happens. <b>Test stretch</b> shows it on your own screen first. Every kind of black bars and its fix: <a href="https://truestretch.pro/valorant-black-bars-fix/">VALORANT black bars fix</a>.
 </details>
 
 <details>

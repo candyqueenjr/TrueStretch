@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import QComboBox, QScrollArea, QWidget
 
-from .widgets import hbox, label, vbox
+from .widgets import hbox, label, show_added, vbox
 
 
 @contextmanager
@@ -86,10 +86,7 @@ class Page(QScrollArea):
         some flows (a refresh right after the page is first shown) that call never arrives, which left My PC with
         an empty "Your screens" card and health cards stretched to fill the gap until the window was resized. Show
         them now, exactly as Qt would (never a widget that was hidden on purpose), then ask for a layout pass."""
-        for w in self.widget().findChildren(QWidget):
-            if (w.isHidden() and not w.testAttribute(Qt.WA_WState_ExplicitShowHide)
-                    and w.parentWidget() is not None and w.parentWidget().isVisible()):
-                w.show()
+        show_added(self.widget())
         self.widget().updateGeometry()
 
     def settle_now(self):

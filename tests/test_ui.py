@@ -866,10 +866,10 @@ check(_upd_ui.player_notes("### Verify your download\nx\n### What's fixed\n- y")
 check(_upd_ui.player_notes(None) == ("", "") and _upd_ui.player_notes("plain") == ("", "plain"),
       "empty and plain notes work")
 
-dlg = ConfirmResolutionDialog(win, native, 15, test=True)
+dlg = ConfirmResolutionDialog(win, native, 15)
 dlg.timer.stop(); dlg.show(); pump(0.1)
-left = min(lb.mapTo(dlg, QPoint(0, 0)).x() for lb in dlg.findChildren(QLabel) if "stretched?" in lb.text())
-check(left < 90, f"the Test stretch question sits next to its icon (x = {left})")
+left = min(lb.mapTo(dlg, QPoint(0, 0)).x() for lb in dlg.findChildren(QLabel) if "Keep this" in lb.text())
+check(left < 90, f"the Keep this resolution question sits next to its icon (x = {left})")
 dlg.hide()
 
 from truestretch.ui.welcome import WelcomeDialog                  # noqa: E402
@@ -889,36 +889,131 @@ val.detect = _loading
 engine.refresh(quiet=True)
 wd = WelcomeDialog(engine, win)
 wd.show()
-wd._go(2); pump(0.1)
+
+
+def scan():
+    """The look at the PC, with its worker thread and the row animation."""
+    wd._go(1)
+    for _ in range(200):
+        pump(0.05)
+        if wd._scanned:
+            return
+
+
+scan()
 _shown = lambda: [b.text() for b in wd.findChildren(QPushButton) if b.isVisible()]
-check("still downloading" in " ".join(lb.text() for lb in wd.findChildren(QLabel) if lb.isVisible())
+check("still downloading" in " ".join(lb.text() for lb in wd.findChildren(QLabel) if lb.isVisible()).lower()
       and "Get VALORANT" not in _shown(), "the tour knows a download is under way")
 wd._go(4); pump(0.1)
 check("still downloading" in wd.done_text.text() and "says Downloading" in wd.done_tips[0].text(),
       "...and its last step points at the right button")
 val.detect = _missing
 engine.refresh(quiet=True); pump(0.1)
-wd._go(2); pump(0.1)
+scan()
 texts = lambda: " ".join(lb.text() for lb in wd.findChildren(QLabel) if lb.isVisible())
-check("isn't installed" in texts(), "the tour says the game is missing")
+check("Not on this PC yet" in texts() and "Get VALORANT" in _shown(), "the tour says the game is missing")
 wd._go(4); pump(0.1)
-check("Press Get VALORANT" in texts() and "Press Play stretched" not in texts() and "Performance › My PC" in texts(),
+check("Press Get VALORANT" in texts() and "Press Play stretched" not in texts() and "Almost there" in texts(),
       "game missing: the last step points at Get VALORANT, with today's page names")
-wd._go(2); pump(0.1)
+scan()
 installed_now[0] = True
 engine.refresh(quiet=True); pump(0.1)
-check("isn't installed" not in texts() and str(fake_dir) in texts(), "the tour notices the install by itself")
+check("Not on this PC" not in texts() and str(fake_dir) in texts(), "the tour notices the install by itself")
 wd._go(4); pump(0.1)
 check("You're all set" in texts() and "Press Play stretched" in texts(), "the last step follows")
 check(not wd.done_text.text().startswith("All set"), "the last step doesn't say 'all set' twice (3.7.0)")
 engine.running["valorant"] = True
 engine.changed.emit(); pump(0.1)
-check("close it first" in wd.done_tips[0].text() and "close VALORANT" in wd.done_text.text(),
+check("close it first" in wd.done_tips[0].text() and "close" not in wd.done_text.text(),
       "VALORANT open during the tour: close it first, then Play")
 engine.running["valorant"] = False
 engine.changed.emit(); pump(0.1)
-wd._go(3); pump(0.1)
+wd._go(2); pump(0.1)
 check(wd.tiles and all(tile.toolTip() for tile, _ in wd.tiles), "the tour's size tiles say who each size is for (3.7.0)")
+
+# 3.7.8: the tour tests the stretch on this screen. The answers are played: the desktop isn't touched.
+from truestretch.ui import stretch_test, welcome                    # noqa: E402
+engine.gs("valorant").pop("stretch_test", None)
+answers, asked, real_run = [], [], stretch_test.run
+
+
+def _fake_run(eng, gid, parent=None):
+    answer = answers.pop(0)
+    asked.append(answer)
+    eng.remember_test(gid, answer)
+    return stretch_test.Result(answer)
+
+
+stretch_test.run = _fake_run
+wd._go(3); pump(0.1)
+check(wd.next.text() == "Test my screen" and "Skip" in _shown(), "the tour offers the test, and it can be skipped")
+answers[:] = ["none", "bars", "bars", "fills"]
+wd._next(); pump(0.3)
+check(wd.stack.currentIndex() == 3 and "No answer" in texts() and wd.next.text() == "Test again",
+      "no answer: neutral, try again")
+wd._next(); pump(0.3)
+check("look once more" in texts() and "What you saw" in texts(), "black bars: fixed by itself, look again")
+engine.changed.emit(); pump(0.1)
+check("Your last test showed black bars" in game.checks_line.text() or any(
+      r.title.text() == "Your last test showed black bars" for r in game.check_rows), "...and the Stretch tab says so")
+wd._go(4); pump(0.1)
+check("One thing left" in texts() and "all set" not in texts(), "never 'all set' after black bars")
+wd._go(3); wd._next(); pump(0.3)
+check("Still black bars" in texts() and "Restart your PC once" in texts(), "bars twice: what helps then")
+wd._next(); pump(0.3)
+check("Your screen stretches" in texts() and wd.next.text() == "Next" and "Skip" not in _shown(), "it fills: go on")
+wd._next(); pump(0.1)
+check(wd.stack.currentIndex() == 4 and "fills your screen" in texts() and "all set" in texts(), "the end names the result")
+check("Tested: it fills your screen" in game.summary_detail.text(), "the Stretch tab remembers it")
+_w = engine.gs("valorant")["width"]
+engine.gs("valorant")["width"] = 1280
+check(engine.test_result("valorant") == "", "another size counts as not tested")
+engine.gs("valorant")["width"] = _w
+engine.running["valorant"] = True
+engine.gs("valorant").pop("stretch_test", None)
+wd._go(3); pump(0.1)
+check("open right now" in texts() and wd.next.text() == "Next", "VALORANT open: no test, the tour goes on")
+engine.running["valorant"] = False
+engine.changed.emit(); pump(0.1)
+check(wd.next.text() == "Test again" and "Skip" in _shown(), "...and offers it once VALORANT is closed")
+
+# Vanguard: a warning before the game, never a contradiction while it runs
+from truestretch import health as _checks                          # noqa: E402
+_was = engine.pc.vanguard_installed, engine.pc.vanguard_running
+engine.pc.vanguard_installed, engine.pc.vanguard_running = True, False
+_van = lambda: ([c.ok for c in engine.checks("valorant") if c.key == "vanguard"],
+                [h.title for h in _checks.checks(engine, "valorant") if h.key == "vanguard"])
+check(_van() == ([None], ["Vanguard anti-cheat isn't running"]), "Vanguard off: a title that names the problem")
+engine.running["valorant"] = True
+check(_van() == ([], ["Vanguard anti-cheat running"]), "VALORANT is running: no Vanguard warning")
+engine.running["valorant"] = False
+engine.pc.vanguard_installed, engine.pc.vanguard_running = _was
+
+# the main window's own Test stretch: bars -> fixed -> asked again -> Troubleshooting only after the second time
+shown_help, real_ask = [], win._ask
+win._ask, game.troubleshoot = (lambda *a: True), (lambda intro=None: shown_help.append(intro))
+answers[:] = ["bars", "fills"]
+win.test_stretch("valorant")
+check(not answers and not shown_help, "Test stretch: fixed after the first black bars, fine the second time")
+answers[:] = ["bars", "bars"]
+win.test_stretch("valorant")
+check(shown_help == [stretch_test.STILL_BARS], "bars twice: Troubleshooting opens")
+win._ask = real_ask
+del game.troubleshoot
+stretch_test.run = real_run
+engine.gs("valorant").pop("stretch_test", None)
+
+# a graphics driver that never answers: the tour goes on with what was read at the start
+real_scan, welcome.SCAN_TIMEOUT_S = engine.scan_pc, 0.3
+engine.scan_pc = lambda: time.sleep(3)
+_began = time.time()
+wd._go(1)
+check(time.time() - _began < 0.5 and not wd.next.isEnabled(), "a slow scan doesn't freeze the window")
+pump(1.8)
+check(wd._scanned and wd.next.isEnabled(), "...and doesn't keep the player waiting")
+pump(1.8)
+check(wd._scanned and engine.pc is not None, "the late answer changes nothing")
+engine.scan_pc, welcome.SCAN_TIMEOUT_S = real_scan, 20
 wd.hide()
 
 # ---- 3.7.4: from Play to the match - the card, the button, the tray --------------------------------------------

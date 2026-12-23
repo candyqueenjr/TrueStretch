@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.7.7 · updated 22 December 2026
+- Version 3.7.8 · updated 23 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -87,9 +87,9 @@ Native resolutionTrue stretched
 - 01
 Download one small .exe — nothing to install.
 - 02
-Open it. A quick tour scans your PC, including Riot's TPM 2.0 / Secure Boot rule.
+Open it. A quick tour checks your PC, including Riot's TPM 2.0 / Secure Boot rule.
 - 03
-Pick how much wider models should be.
+Pick how much wider models should be and test it on your own screen. Black bars get fixed right there.
 - 04
 Press Play stretched. One Windows prompt, then you're in.
 03 // 03 Optimize Max03 / 05
@@ -154,7 +154,7 @@ Yes. It adds the resolution through your graphics driver, and if a driver refuse
 - Very first time on this PC? That session plays normally. Once you've signed in, close VALORANT and press Play stretched.
 - Still not working? Settings › Report a problem › Support file, then open a bug report and attach it.
 ### 06Why do I get black bars with stretched res in VALORANT?
-Left and right: the graphics driver keeps the 16:9 shape — GPU scaling must be Full-screen (NVIDIA), Full panel (AMD) or Stretch (Intel). Top and bottom, in a match: VALORANT letterboxed itself because the desktop was stretched too early or the game could read the monitor's real shape. TrueStretch sets the scaling, turns the monitor drivers off before launch and switches only after the map has loaded, so neither happens. Every kind of black bars and its fix.
+Left and right: the graphics driver keeps the 16:9 shape — GPU scaling must be Full-screen (NVIDIA), Full panel (AMD) or Stretch (Intel). Top and bottom, in a match: VALORANT letterboxed itself because the desktop was stretched too early or the game could read the monitor's real shape. TrueStretch sets the scaling, turns the monitor drivers off before launch and switches only after the map has loaded, so neither happens. Test stretch shows it on your own screen first. Every kind of black bars and its fix.
 ### 07Will Optimize Max change things without asking?
 No. It only lists what it found. You choose what to apply, each change is verified afterwards, and Undo puts back the exact original value. It never touches security settings.
 ### 08Does it collect data?
@@ -228,7 +228,7 @@ Source: https://truestretch.pro/valorant-black-bars-fix/
 
 // Guide · VALORANT
 # VALORANT black bars fix: stretched res without black bars (2026)
-Updated 12 December 2026 · for VALORANT 13.11 · by candyqueenjr
+Updated 23 December 2026 · for VALORANT 13.11 · by candyqueenjr
 Short answer: black bars at the left and right come from your graphics driver — set GPU scaling to Full-screen (NVIDIA), Full panel (AMD) or Stretch (Intel). Black bars at the top and bottom in a match come from VALORANT itself — use Windowed fullscreen with Fill, start the game at your normal resolution and switch to the stretched size only after the map has loaded. TrueStretch does all of this for you, free.
 ## Where are your black bars? Find the cause in 10 seconds
 Black bars in VALORANT: where they are, why, and the fix
@@ -245,7 +245,8 @@ Black bars in VALORANT: where they are, why, and the fix
 - AMD: AMD Software: Adrenalin › Settings › Display › GPU Scaling: On, Scaling Mode: Full Panel.
 - Intel: Intel Graphics Command Center › Display › General › Scale: Stretch.
 - Laptops: the built-in screen usually runs on the Intel or AMD chip inside the processor, external monitors often on the NVIDIA card — change the panel of the chip your screen is connected to.
-Check it: switch Windows to your stretched size (Settings › System › Display › Display resolution). The desktop should fill the whole screen and look wider. If it does, the driver part is done.
+Check it: switch Windows to your stretched size (Settings › System › Display › Display resolution). The desktop should fill the whole screen and look wider. If it does, the driver part is done. With TrueStretch press Test stretch: the desktop stretches for 15 seconds, you click the picture that looks like your screen, and after black bars the scaling is set again by itself.
+Bars still there? Restart the PC once (some drivers only use the new scaling after a restart), then look in your monitor's own menu for the picture size and pick Full or Wide.
 ### 2. Put VALORANT on Windowed fullscreen + Fill
 In VALORANT › Settings › Video › General: Display Mode Windowed fullscreen, Aspect Ratio Method Fill, Resolution your screen's own size (1920 × 1080 on a 1080p screen). Then close the game. If Fill is greyed out, open %LOCALAPPDATA%\VALORANT\Saved\Config\<your account>\Windows\GameUserSettings.ini and in the [/Script/ShooterGame.ShooterGameUserSettings] section set bShouldLetterbox=False and bLastConfirmedShouldLetterbox=False. Each Riot account has its own folder — do it for every account you play on.
 ### 3. Start VALORANT at your normal resolution
@@ -389,6 +390,7 @@ Buttons such as Report a problem, Get VALORANT or Get the latest driver open a w
 ## What stays on your PC
 - Settings, backups, logs and your match history are stored in %APPDATA%\TrueStretch. The program itself unpacks into %LOCALAPPDATA%\TrueStretch\<version>.
 - If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor), and while the desktop is stretched session.json does the same, so the right screen always goes back to normal.
+- After Test stretch the settings keep your answer (fills / black bars), the size and which monitor it was (Windows' ID).
 - While Game Color is on, color.json there remembers the screen's previous colour level and which monitor it belongs to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the colour is back.
 - Mouse check (VALORANT › Game setup › Aim › Check my mouse): only while its window is open, TrueStretch counts how many times a second your mouse reports a movement (Windows Raw Input). Keys, clicks and where the pointer is are not recorded; only the resulting number (for example 1000 Hz) is saved in the settings, and listening stops when the window closes.
 - Other programs (VALORANT › Game setup › Your screens): during a match, and when you press Check now, TrueStretch reads from Windows how much of the graphics card each program uses (the numbers of Task Manager's GPU column) and which screen its window is on. Window contents and titles are never read. The result is kept in memory only and is gone when TrueStretch closes.

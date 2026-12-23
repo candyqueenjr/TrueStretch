@@ -135,6 +135,15 @@ def clear_layout(layout):
             clear_layout(item.layout())
 
 
+def show_added(root):
+    """Show widgets added to a visible page right away, exactly as Qt would (never one that was hidden on purpose). Qt
+    does it from a queued call, and in some flows that call comes late or never."""
+    for w in root.findChildren(QWidget):
+        if (w.isHidden() and not w.testAttribute(Qt.WA_WState_ExplicitShowHide)
+                and w.parentWidget() is not None and w.parentWidget().isVisible()):
+            w.show()
+
+
 def divider():
     line = QFrame()
     line.setObjectName("Divider")

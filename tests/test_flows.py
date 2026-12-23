@@ -56,7 +56,7 @@ rows = welcome.scan_summary(fake_engine(drivers_off=2), "valorant", screens, rea
 check(rows[4][0] == welcome.OK, "monitor drivers all off: good")
 
 rows = welcome.scan_summary(fake_engine(installed=False, accounts=0), "valorant", screens, no_sb_11)
-check(rows[0][0] == welcome.WARN and "next step" in rows[0][1], "game missing: the one warning that needs the player")
+check(rows[0][0] == welcome.WARN and "notices by itself" in rows[0][1], "game missing: the one warning that needs the player")
 check("Vanguard comes with VALORANT" in rows[6][1] and "not installed" not in rows[6][1],
       "game missing: no second 'Vanguard not installed' warning")
 check(rows[6][0] == welcome.WARN and "Secure Boot is off" in rows[6][1],
@@ -71,7 +71,7 @@ rows = welcome.scan_summary(fake_engine(installed=False, downloading=True), "val
 check(rows[0][0] == welcome.INFO and "downloading" in rows[0][1], "still downloading: said plainly, no warning")
 
 rows = welcome.scan_summary(fake_engine(vanguard=(True, False)), "valorant", screens, None)
-check(rows[6] == (welcome.INFO, "Vanguard starts after your next PC restart"),
+check(rows[6] == (welcome.WARN, "Restart your PC: VALORANT needs Vanguard running"),
       "Vanguard installed but not running; unreadable TPM leaves the row alone")
 
 # ---- a size the driver saved but Windows lists only after a restart ---------------------------------------------

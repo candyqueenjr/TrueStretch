@@ -30,6 +30,7 @@ when you click them.
   into `%LOCALAPPDATA%\TrueStretch\<version>`.
 - If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor),
   and while the desktop is stretched `session.json` does the same, so the right screen always goes back to normal.
+- After *Test stretch* the settings keep your answer (fills / black bars), the size and which monitor it was (Windows' ID).
 - While Game Color is on, `color.json` there remembers the screen's previous colour level and which monitor it belongs
   to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the
   colour is back.

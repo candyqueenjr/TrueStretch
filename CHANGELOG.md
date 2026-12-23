@@ -2,6 +2,41 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.8] — 2026-12-23
+
+Wednesday safety & code health, first slice of the weekly theme "From download to the first stretched match". Patch: the owner's 12-16 rule ("every day, small numbers").
+
+### Added
+- `ui/stretch_test.py`: Test stretch as a picture question. `StretchTestDialog` (two `AnswerTile`s, countdown, *Switch back now*), `ScreenPicture` / `draw_screen` (our own drawing), `run(engine, gid, parent)` → `Result(answer, text, mode, back)`. The desktop goes back in a `finally`; the window closes by itself when the engine switched back meanwhile (hotkey, tray, VALORANT starting). Enter and Esc are never an answer.
+- `Engine.remember_test` / `test_result`: the answer is kept per monitor (found with `display.locate`, so renumbering doesn't matter) and size in `stretch_test`. Black bars add the check *Your last test showed black bars* (`_test_check`, a warning on the Stretch tab and My PC); a full screen adds "Tested: it fills your screen".
+- Welcome tour: a test step with every outcome (fills, fixed and look again, still bars, no answer, driver error, VALORANT open).
+
+### Changed
+- Welcome tour: scan and results are one page (`scan_findings` puts each My PC finding on its own row with its fix button); the intro shows normal and stretched side by side; the last page says "One thing left" after black bars and has three tips instead of four.
+- `Engine.refresh` = `scan_pc()` (reads only, can run in a worker) + `apply_scan()`. The tour scans in a thread and goes on with the start-up scan after 20 s without an answer. The running state is always asked on the UI thread, so a slow scan can't bring back old news.
+- `MainWindow.test_stretch`: black bars → scaling set again → asked to look once more → Troubleshooting only after the second time.
+- My PC / Welcome: Vanguard installed but not running is titled "Vanguard anti-cheat isn't running" and is a warning in the tour too (VALORANT won't start until a restart).
+
+### Fixed
+- `set_monitor_drivers` clears `_create_tried` / `_resolved`: a custom size the driver refused while the monitor drivers were on was never asked for again until TrueStretch restarted.
+- "Vanguard isn't running" no longer shows while VALORANT runs (the PC was read before the game started). Found in today's screenshots.
+- Buttons added to the tour's visible scan page could stay hidden until Qt's queued show (`widgets.show_added`, shared with `Page.settle`). Found by today's QA run.
+
+### Tests
+- `test_stretch` (new, CI): every answer, countdown, Enter / Esc, VALORANT starting, a failing window, the pictures, the remembered answer per screen and size, the retry after the driver change, scan findings.
+- `test_ui`: the tour's test step in every state, Test stretch in the main window, a driver that doesn't answer. `test_flows` updated. `shots3`: `welcome:3-fills / -bars / -still`, `welcome:4-bars / -downloading`, `game:valorant:tested / :bars`, `confirm:change`.
+- Real screen: 1920 × 1080 → 1440 × 1080 → 1920 × 1080 through the new test window.
+
+### Checked today (full QA, 2026-12-23)
+
+- ✅ **Every code file:** 134 files in 6 folders, 32,558 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 44/44 test files, 1,925 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 87.3 % of the app (11,833 of 13,553 statements). Least covered: ui/main_window.py 68 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 76 %, updater.py 78 %
+- ✅ **Website, README, docs:** check_docs + 247 local links on 11 pages
+- ✅ **Every screen:** 178 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+
 ## [3.7.7] — 2026-12-22
 
 Tuesday feature (roadmap C10, second-monitor check). Patch: the owner's 12-16 rule ("every day, small numbers"); it lives inside the existing *Your screens* card.

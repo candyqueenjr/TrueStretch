@@ -140,20 +140,32 @@ class Engine(QObject):
     # ---- general ----------------------------------------------------------
 
     def refresh(self, quiet=False):
-        self._resolved = {}
+        self.apply_scan(self.scan_pc(), quiet)
+
+    def scan_pc(self):
+        """Look at the PC, the games and what runs. Only reads and touches nothing of the engine, so a worker thread
+        can do it (the welcome tour does); apply_scan() takes the result over on the UI thread."""
         try:
-            self.pc = pcinfo.scan()
+            pc = pcinfo.scan()
         except Exception:
             log.exception("PC scan failed")
-            self.pc = pcinfo.PcInfo()
-        procs = running_processes()
+            pc = pcinfo.PcInfo()
+        info = {}
         for gid, game in self.games.items():
             try:
-                self.info[gid] = game.detect()
+                info[gid] = game.detect()
             except Exception:  # detection must never take the app down
                 log.exception("Detection failed for %s", gid)
                 from .games.base import InstallInfo
-                self.info[gid] = InstallInfo()
+                info[gid] = InstallInfo()
+        return pc, info
+
+    def apply_scan(self, found, quiet=False):
+        self._resolved = {}
+        self.pc, info = found
+        self.info.update(info)
+        procs = running_processes()             # asked now, not in scan_pc: a slow scan must not bring back old news
+        for gid, game in self.games.items():
             self.running[gid] = game.is_running(procs)
             self.follow_screen(gid)
         if not quiet:
@@ -330,9 +342,36 @@ class Engine(QObject):
                   "Play stretched turns them off (admin prompt)" if self.monitor_drivers_on(gid)
                   else "VALORANT can't read the 16:9 shape", problem="Monitor drivers still on", auto=True),
             self._scaling_check(gid),
-        ] + self._vanguard_check(info) + self._security_check(info)
+        ] + self._test_check(gid) + ([] if self.running.get(gid) else self._vanguard_check(info)) + self._security_check(info)
+        # (The game runs: Vanguard does too, whatever the last look at the PC said.)
         # (Being on battery is not "something to fix before you play": the laptop section says it, and a warning
         # here never went away on a laptop that's often unplugged.)
+
+    def _test_check(self, gid):
+        """Only after a Test stretch that showed black bars on this screen at this size: say it before the match does."""
+        if self.test_result(gid) != "bars":
+            return []
+        return [Check("test", "Stretch tested", None, "Press Test stretch to look once more: TrueStretch has set the "
+                      "scaling again. Restart your PC once if the bars stay",
+                      problem="Your last test showed black bars")]
+
+    def test_result(self, gid):
+        """What the player saw in the last Test stretch: "fills", "bars", or "" when this screen wasn't tested at the
+        size chosen now."""
+        gs, d = self.gs(gid), self.display_for(gid)
+        test = gs.get("stretch_test") or {}
+        if not d or not isinstance(test, dict) or test.get("size") != [int(gs["width"]), int(gs["height"])]:
+            return ""
+        tested = display.locate(test.get("display"), test.get("monitor", ""))   # the monitor itself, not DISPLAYn
+        return test.get("answer", "") if tested is not None and tested.device == d.device else ""
+
+    def remember_test(self, gid, answer):
+        """Keep the answer of a Test stretch ("fills" / "bars") for this screen and size."""
+        gs, d = self.gs(gid), self.display_for(gid)
+        if d and answer in ("fills", "bars"):
+            gs["stretch_test"] = {"answer": answer, "size": [int(gs["width"]), int(gs["height"])],
+                                  "display": d.device, "monitor": getattr(d, "monitor", "")}
+            self.save()
 
     def _security_check(self, info):
         """Riot's TPM 2.0 + Secure Boot rule, the same check My PC shows: on Windows 11 VALORANT won't even start
@@ -821,6 +860,10 @@ class Engine(QObject):
                                "stretched again - or restart your PC if it doesn't finish.") from exc
         except OSError as exc:
             raise StretchError(str(exc)) from exc
+        # The driver takes other sizes now: one it refused before (Test stretch with the monitor drivers still on) is
+        # asked for again, instead of playing on the closest built-in size until TrueStretch restarts.
+        self._create_tried.clear()
+        self._resolved = {}
         still = [dev for _, dev in self.monitor_devices() if dev and dev.instance_id in targets
                  and dev.disabled != (not enabled)]
         if code == 3010 or still:

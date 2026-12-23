@@ -43,9 +43,9 @@ SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SHOT_SIZES
 THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
 ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:power-desktop,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:result,matches,"
-             "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:2,welcome:3,welcome:4,"
-             "game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
-             "welcome:2-downloading,update,troubleshoot,confirm,report,mouse,mouse:8000")
+             "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:1,welcome:2,welcome:3,welcome:3-fills,welcome:3-bars,welcome:3-still,welcome:4,"
+             "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
+             "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
 settings = Settings({g.id: g.default_settings() for g in GAMES})
@@ -215,8 +215,11 @@ def make_dialog(key):
         info.installed, info.extra["downloading"] = False, True
         from truestretch.ui.welcome import WelcomeDialog
         d = WelcomeDialog(e, win)
+        gs.pop("stretch_test", None)
+        real, e.scan_pc = e.scan_pc, lambda: (e.pc, dict(e.info))
         d._go(int(arg.split("-")[0]))
-        info.installed, info.extra["downloading"] = was
+        wait_for(lambda: d._scanned or d.stack.currentIndex() != 1, 60)
+        info.installed, info.extra["downloading"], e.scan_pc = *was, real
         return d
     if kind == "changes":
         page = win.pages["optimize"]
@@ -228,10 +231,16 @@ def make_dialog(key):
         return ChangesDialog(page)
     if kind == "welcome":
         from truestretch.ui.welcome import WelcomeDialog
+        from truestretch.ui.stretch_test import Result
         d = WelcomeDialog(e, win)
-        d._go(int(arg or 0))
-        if d.stack.currentIndex() == 1:           # the scan page: let the animation finish
-            wait_for(lambda: not d.scan_timer.isActive(), 60)
+        step, _, state = arg.partition("-")
+        gs.pop("stretch_test", None)
+        if state:                                 # an example answer: the desktop isn't touched
+            answer = "fills" if state == "fills" else "bars"
+            e.remember_test("valorant", answer)
+            d.test, d.bars_seen = Result(answer), 2 if state == "still" else 1
+        d._go(int(step or 0))
+        wait_for(lambda: d._scanned or d.stack.currentIndex() != 1, 60)
         return d
     if kind == "update":
         from truestretch.ui.update import UpdateDialog
@@ -240,7 +249,10 @@ def make_dialog(key):
         from truestretch.ui.game_page import TroubleshootDialog
         return TroubleshootDialog(win, lambda: None)
     if kind == "confirm":
-        return ConfirmResolutionDialog(win, display.Mode(1440, 1080, 144), 15, test=True)
+        if arg == "change":
+            return ConfirmResolutionDialog(win, display.Mode(1920, 1080, 144), 15)
+        from truestretch.ui.stretch_test import StretchTestDialog
+        return StretchTestDialog(win, display.Mode(1440, 1080, 144), 15)
     if kind == "undoall":                     # example steps: nothing is read from or changed on the PC
         from truestretch import undoall
         from truestretch.ui.undo_dialog import UndoEverythingDialog
@@ -331,6 +343,10 @@ def shoot_page(page, w, h, prefix):
         mp.records = [] if tab == "empty" else demo_matches()
         mp.render()
     elif key.startswith("game:"):
+        gs.pop("stretch_test", None)
+        if tab in ("tested", "bars"):             # an example answer of Test stretch: the desktop isn't touched
+            e.remember_test("valorant", "fills" if tab == "tested" else "bars")
+            tab = "resolution"
         demo_live(tab[5:] if tab.startswith("live-") else "")
         win.pages[key].show_tab("resolution" if tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
                                 tab or "resolution")

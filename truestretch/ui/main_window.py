@@ -23,6 +23,7 @@ from .mypc_page import MyPcPage
 from .optimize_page import OptimizePage
 from .pages import AboutPage, BackupsPage, SettingsPage
 from .welcome import WelcomeDialog
+from . import stretch_test
 from .widgets import Badge, FocusRing, TacticalButton, Toast, button, game_has_icon, game_pixmap, hbox, label, vbox
 
 LOGO = resource_path("assets/logo.svg")
@@ -65,9 +66,9 @@ def app_icon():
 
 
 class ConfirmResolutionDialog(QDialog):
-    """'Keep this resolution?' with a countdown, so a blank screen fixes itself."""
+    """'Keep this resolution?' with a countdown, so a blank screen fixes itself. (Test stretch: stretch_test.py)"""
 
-    def __init__(self, parent, mode, seconds, test=False):
+    def __init__(self, parent, mode, seconds):
         super().__init__(parent)
         self.setWindowTitle(APP_NAME)
         self.setWindowFlag(Qt.WindowStaysOnTopHint)
@@ -79,23 +80,14 @@ class ConfirmResolutionDialog(QDialog):
         ic = QLabel()
         ic.setPixmap(icons.pixmap("monitor", p["accent"], 30))
         self.countdown = label("", "Muted")
-        if test:
-            title = "Does your whole screen look stretched?"
-            text = (f"Your desktop is now {mode}. Look at the edges of your monitor: the picture should fill it "
-                    "completely and look wider than normal (round icons become ovals). Black bars at the left and "
-                    "right mean the graphics scaling isn't Full-screen yet.")
-            no, yes = "Black bars / not stretched", "Yes, it fills the screen"
-        else:
-            title, text = "Keep this resolution?", f"Your desktop is now {mode}. If everything looks right, keep it."
-            no, yes = "Switch back", "Keep it"
-        revert = button(no, "undo", None, self.reject)
-        keep = button(yes, "check", "Primary", self.accept)
-        self.timed_out = False
+        title, text = "Keep this resolution?", f"Your desktop is now {mode}. If everything looks right, keep it."
+        revert = button("Switch back", "undo", None, self.reject)
+        keep = button("Keep it", "check", "Primary", self.accept)
         ic.setFixedWidth(30)
         head = hbox(spacing=16)                         # the text takes the room, not the gap beside the icon
         head.addWidget(ic, 0, Qt.AlignTop)
         head.addLayout(vbox(label(title, "H2"), label(text, "Muted", wrap=True), spacing=4), 1)
-        (keep if test else revert).setDefault(True)     # a test: Enter means "it fills"; a real change: switch back
+        revert.setDefault(True)                         # Enter without looking: switch back
         self.setLayout(vbox(
             head,
             self.countdown,
@@ -110,7 +102,6 @@ class ConfirmResolutionDialog(QDialog):
         if not first:
             self.remaining -= 1
         if self.remaining <= 0:
-            self.timed_out = True
             self.reject()
             return
         self.countdown.setText(f"Switching back automatically in {self.remaining} s…")
@@ -702,31 +693,28 @@ class MainWindow(QMainWindow):
                 self._error(plain_error(exc))
 
     def test_stretch(self, gid):
-        """Stretch the desktop for a few seconds so the player can SEE whether the screen fills edge to edge."""
-        if self.engine.running.get(gid):
-            self._error("Close VALORANT first — during a match TrueStretch switches by itself (or press "
-                        f"{hotkeys.label('toggle')}).")
-            return
-        try:
-            result = self.engine.stretch_now(gid, "test")
-        except StretchError as exc:
-            self._error(plain_error(exc))
-            return
-        dialog = ConfirmResolutionDialog(self if self.isVisible() else None, result.mode,
-                                         self.engine.settings.app["confirm_seconds"], test=True)
-        kept = dialog.exec() == QDialog.Accepted
-        self.engine.revert_display("test finished")
-        if kept:
-            self.engine.notify("success", "Your screen stretches correctly — you're ready to play.")
-        elif dialog.timed_out:
-            self.engine.notify("info", "Test ended — your normal resolution is back. Press Test stretch any time.")
-        else:
-            self.engine.repair_scaling(gid)
-            page = self.pages.get(f"game:{gid}")
-            if page is not None:
-                page.troubleshoot("TrueStretch has just set the stretch scaling in your graphics driver and Windows "
-                                  "again. Press Test stretch once more — and if it still isn't right, find what you "
-                                  "see below.")
+        """Stretch the desktop for a few seconds so the player can SEE whether the screen fills edge to edge. Black
+        bars: the scaling is set again and the test offered once more; the Troubleshooting list only comes after that."""
+        for attempt in (1, 2):
+            result = stretch_test.run(self.engine, gid, self if self.isVisible() else None)
+            if result.answer in ("running", "error"):
+                self._error(result.text)
+                return
+            if result.answer == "fills":
+                self.engine.notify("success", "Your screen stretches correctly — you're ready to play.")
+                return
+            if result.answer != "bars":
+                if result.back:
+                    self.engine.notify("info", "Test ended — your normal resolution is back. Press Test stretch any "
+                                               "time.")
+                return
+            if attempt == 1 and not self._ask("Fixed — look once more?", "TrueStretch has just set the scaling to full "
+                                              "screen again, in your graphics driver and in Windows.", "Test again",
+                                              "Not now"):
+                return
+        page = self.pages.get(f"game:{gid}")
+        if page is not None:
+            page.troubleshoot(stretch_test.STILL_BARS)
 
     def restore(self, gid):
         game = self.engine.games[gid]

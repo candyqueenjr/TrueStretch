@@ -12,7 +12,7 @@ Download for Windows How it works
 - 23 MB · one file
 - No install
 - Free
-Follow Scroll
+Follow Scroll Normal1920 × 1080 Your stretch1.33× wider Drag to compare VALORANT footage: Riot Games 1568 × 10801.23× wider 1440 × 10801.33× wider 1280 × 10801.50× wider 1080 × 10801.78× wider
 ## // What is TrueStretch?
 TrueStretch is a free, open-source (GPL-3.0) Windows 10/11 app that gives VALORANT true stretched resolution — for example 1440 × 1080 or 1280 × 1080 on a 1920 × 1080 monitor — filling the whole screen with no black bars. It adds the custom resolution to your NVIDIA, AMD or Intel driver, sets GPU scaling to full screen, sets VALORANT to Windowed fullscreen, and switches the desktop to the stretched size only after the map has loaded (VALORANT stays sharp and normal in menus). It never reads game memory or touches Vanguard.
 Stretch levels TrueStretch offers (they keep your screen's height, so the picture stays sharp)
@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.7.8 · updated 23 December 2026
+- Version 3.8.0 · updated 23 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -45,8 +45,8 @@ Play stretched prepares everything and starts VALORANT. Menus stay normal; the s
 ### Fully automatic setup
 Adds the custom resolution to your graphics driver, sets full-screen scaling and the right game settings. No panels, no guides.
 03
-### Four stretch levels
-Light, Classic 4:3, Strong, Extreme — or custom. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those.
+### See your stretch
+Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those.
 04
 ### Optimize Max
 Scans every FPS and input-delay setting on your PC and lists each change on its own — current value, target, and why.
@@ -386,6 +386,7 @@ TrueStretch runs entirely on your PC. It has no account, no analytics, no teleme
 TrueStretch makes only these requests, and none of them contains anything about you or your PC beyond what any web request contains (your IP address, seen by the server).
 - Update check — GitHub. TrueStretch asks GitHub's public API for the latest release of this repository (https://api.github.com/repos/candyqueenjr/TrueStretch/releases/latest) when it starts and a few times a day while it runs. When a newer version exists, the new TrueStretch.exe is downloaded from GitHub (as TrueStretch-update.exe, the same file published twice so the website's download counter counts only people and not updates) and its SHA-256 checksum is checked before it replaces the old one. By default this happens by itself while TrueStretch sits in the tray and no game is running; if the new version doesn't start, the previous one is put back. See GitHub's privacy statement. Turn it off in Settings › Keep TrueStretch updated › Off.
 - Riot server status — Riot Games. When you open Performance → Servers, TrueStretch reads Riot's public VALORANT status feed for your region (for example https://valorant.secure.dyn.riotcdn.net/channels/public/x/status/eu.json), at most every 10 minutes, to show whether Riot reports a problem. The request contains only the region code. Turn it off in Settings → General → Riot server status.
+- The picture on the Stretch tab — our website. The first time you open the Stretch tab or the welcome tour, TrueStretch downloads one picture (about 250 KB) from https://truestretch.pro/assets/app/scene-1.jpg and keeps it in %APPDATA%\TrueStretch, so it happens once (if the website can't be reached, the same file comes from raw.githubusercontent.com). The website is hosted by GitHub Pages, and the request says only "TrueStretch" and its version. With Settings › Keep TrueStretch updated › Off it isn't downloaded and the tab works without it.
 Buttons such as Report a problem, Get VALORANT or Get the latest driver open a web page in your browser only when you click them.
 ## What stays on your PC
 - Settings, backups, logs and your match history are stored in %APPDATA%\TrueStretch. The program itself unpacks into %LOCALAPPDATA%\TrueStretch\<version>.

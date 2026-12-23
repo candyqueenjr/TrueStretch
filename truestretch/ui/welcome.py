@@ -14,6 +14,7 @@ from ..readcache import reads
 from . import icons, stretch_test
 from .theme import palette
 from .responsive import ResponsiveGrid
+from .stretch_view import StretchView
 from .widgets import ResolutionTile, button, clear_layout, hbox, label, show_added, stretch_factor, vbox
 
 GET_VALORANT = "https://playvalorant.com/download/"
@@ -131,7 +132,7 @@ class WelcomeDialog(QDialog):
         self.setWindowTitle(f"Welcome to {APP_NAME}")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.setModal(True)
-        self.resize(760, 600)
+        self.resize(820, 600)
         self._scan_id, self._scanned, self._shown_installed = 0, False, None
         self.test = None                    # stretch_test.Result of the test in this tour
         self.bars_seen = 0
@@ -152,6 +153,7 @@ class WelcomeDialog(QDialog):
         for build in (self._build_intro, self._build_scan, self._build_pick, self._build_test, self._build_done):
             build()
         self._go(INTRO)
+        self.view.want_picture(allowed=engine.settings.app.get("auto_update", True))     # there before that page opens
         engine.changed.connect(self._install_noticed)
 
     # ---- pages ------------------------------------------------------------
@@ -215,6 +217,11 @@ class WelcomeDialog(QDialog):
         layout.addWidget(label("Pick your stretch level", "H1"))
         self.pick_intro = label("", "Muted", wrap=True)
         layout.addWidget(self.pick_intro)
+        self.view = StretchView()                   # the same picture as on the Stretch tab: pick a size, see it
+        self.view.setFixedHeight(214)
+        self.view.setVisible(self.view.has_picture())
+        self.view.ready.connect(self._picture_here)
+        layout.addWidget(self.view)
         self.pick_grid = ResponsiveGrid(min_width=170, max_cols=4, spacing=10)
         self.tile_group = QButtonGroup(self)
         self.tiles = []
@@ -223,6 +230,12 @@ class WelcomeDialog(QDialog):
         layout.addWidget(self.pick_note)
         layout.addStretch(1)
         self.stack.addWidget(page)
+
+    def _picture_here(self):
+        """The game picture has arrived: the tour's small screens show it too."""
+        self.view.setVisible(True)
+        for small in self.findChildren(stretch_test.ScreenPicture):
+            small.update()
 
     def _build_test(self):
         page, layout = _page()
@@ -483,6 +496,10 @@ class WelcomeDialog(QDialog):
         gs = self.engine.gs(self.gid)
         mode = self.engine.stretch_mode(self.gid)
         w, h = gs["width"], gs["height"]
+        native = self.engine.native_mode(self.gid)
+        words = next((p.aspect for _, p in self.tiles if (p.width, p.height) == (int(w), int(h))), "")
+        self.view.set_stretch(stretch_factor(native, int(w), int(h)),
+                              f"{native.width} × {native.height}" if native else "", words)
         if mode:
             self.pick_note.setText(f"✔  {w} × {h} is ready on your screen at up to {mode.hz} Hz.")
         else:
@@ -515,6 +532,7 @@ class WelcomeDialog(QDialog):
         answer = self.test.answer if self.test else ""
         passed, can = self._passed(), self._can_test()
         self.bad_holder.setVisible(not passed)
+        self.test_good.setFixedSize(*((540, 314) if passed else (356, 210)))      # it works: show it big
         self.good_cap.setText("Your screen" if passed else "This is right")
         self.bad_cap.setText("What you saw" if answer == "bars" else "Black bars: we fix that")
         self.skip.setVisible(can and not passed)

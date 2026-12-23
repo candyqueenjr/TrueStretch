@@ -1,3 +1,3 @@
 APP_NAME = "TrueStretch"
-VERSION = "3.7.8"
+VERSION = "3.8.0"
 TAGLINE = "True stretched resolution, one click."

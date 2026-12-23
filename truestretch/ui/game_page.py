@@ -3,7 +3,7 @@
 from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHeaderView, QLabel,
-                               QMessageBox, QScrollArea, QSizePolicy, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
+                               QMessageBox, QScrollArea, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
 
 from .. import APP_NAME, display, hotkeys
 from ..engine import StretchError
@@ -16,6 +16,7 @@ from .responsive import Reflow, ResponsiveGrid
 from .aim_tab import AimTab
 from .color_tab import ColorTab
 from .power_tab import PowerTab
+from .stretch_view import StretchView
 from .widgets import (Badge, BriefLabel, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
 
@@ -187,6 +188,7 @@ class GamePage(Page):
         """Each tab fills itself only while it's on screen, so opening one must refresh it (Accounts, Display and
         Launch used to show what they had at the last engine change until something else happened)."""
         self._fit_tab(index)
+        self.verticalScrollBar().setValue(0)         # the tabs share one scroll: each opens at its top
         refresh = getattr(self.window, "_refresh_page", None)
         if refresh and self.isVisible():
             refresh(self)
@@ -276,7 +278,9 @@ class GamePage(Page):
             return
         self.tabs.setCurrentIndex(self.SECTION_TAB.get(name, 0))
         section = getattr(self, "_sections", {}).get(name)
-        if section is not None:
+        if section is None:
+            self.verticalScrollBar().setValue(0)
+        else:
             from PySide6.QtCore import QTimer
             QTimer.singleShot(0, lambda: self.ensureWidgetVisible(section, 0, 40))
 
@@ -299,15 +303,27 @@ class GamePage(Page):
 
     def _build_resolution_tab(self):
         page, layout = tab_page()
-        layout.addWidget(self._build_action_card())
+        self.stretch_layout = layout
+        self.action_card = self._build_action_card()
+        self.view = StretchView()                    # the picture and the sizes are one block: pick a size, see it
+        self.view.ready.connect(self._picture_ready)
         card = Card()
+        block = QWidget()
+        block.setObjectName("Transparent")
+        block.setLayout(vbox(self.view, card, spacing=0))
+        layout.addWidget(block)
+        layout.addWidget(self.action_card)
         self.size_hint = label("", "Muted", wrap=True)          # names the live hotkeys: set in refresh
         self.size_hint.setToolTip("Your desktop switches to this size once the map has loaded, and back to "
                                   "normal in menus, agent select and loading screens.")
         keys_link = button("Change hotkeys", "keyboard", "Ghost",
                            lambda: self.window.open_hotkeys() if hasattr(self.window, "open_hotkeys") else None,
                            "Pick other keys in Settings › Hotkeys (if another program already uses these)")
-        card.add(hbox(label("Stretched resolution", "H2"), None, keys_link), self.size_hint)
+        self.size_title = label("Stretched resolution", "H2")
+        head = Reflow(breakpoint=640, spacing=8)
+        head.add(vbox(self.size_title, self.size_hint, spacing=6), 1)
+        head.add(hbox(keys_link, button("Black bars or no stretch?", "info", "Ghost", lambda: self.troubleshoot()),
+                      spacing=4))
         self.tile_grid = ResponsiveGrid(min_width=180, max_cols=5, spacing=10)
         self.tile_group = QButtonGroup(self)
         self.tiles = []
@@ -315,7 +331,7 @@ class GamePage(Page):
         self.custom_tile = ResolutionTile("Custom", "Any size you like")
         self.custom_tile.clicked.connect(self._pick_custom)
         self._build_tiles((1920, 1080))
-        card.body.addWidget(self.tile_grid)
+        card.add(self.tile_grid)
 
         self.custom_w = self._spin(640, 7680)
         self.custom_h = self._spin(480, 4320)
@@ -326,18 +342,9 @@ class GamePage(Page):
         card.add(self.custom_row)
 
         self.avail = CheckRow()
-        foot = Reflow(breakpoint=640, spacing=8)
-        foot.add(self.avail, 1)
-        # When the size simply works, the ready card above already says "1440 × 1080 @ 75 Hz on <screen>": the row
-        # is hidden then and this gap keeps the two buttons on the right.
-        self.avail_gap = QWidget()
-        self.avail_gap.setObjectName("Transparent")
-        self.avail_gap.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
-        foot.add(self.avail_gap, 1)
-        # (3.6.1: no second "Check again" here - the one in the header does the same.)
-        foot.add(button("Black bars or no stretch?", "info", "Ghost", lambda: self.troubleshoot()))
-        card.add(foot)
-        layout.addWidget(card)
+        card.add(self.avail, head)
+        self.size_card, self.size_head = card, head
+        self._picture_ready()
 
         opts = SettingsGroup("Options")
         self.refresh_combo = QComboBox()
@@ -357,6 +364,32 @@ class GamePage(Page):
         layout.addWidget(opts)
         layout.addStretch(1)
         self.tabs.addTab(page, "Stretch")
+
+    def _picture_ready(self):
+        """With the picture there the sizes need no heading; without it (offline) the tab looks as it always did."""
+        shown = self.view.has_picture()
+        self.view.setVisible(shown)
+        self.size_title.setVisible(not shown)
+        body = self.size_card.body
+        body.removeWidget(self.size_head)
+        body.insertWidget(body.count() if shown else 0, self.size_head)
+
+    def _fit_picture(self):
+        """The picture takes what's left of the window above the sizes: they stay on screen without scrolling."""
+        above = 0
+        if self.stretch_layout.indexOf(self.action_card) == 0:       # something needs the player: that comes first
+            above = self.action_card.sizeHint().height() + self.stretch_layout.spacing()
+        height = max(190, min(400, self.viewport().height() - 400 - above))
+        if height != self.view.height():
+            self.view.setFixedHeight(height)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_picture()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.view.want_picture(allowed=self.engine.settings.app.get("auto_update", True))
 
     def _build_tiles(self, native_size):
         """The stretch sizes for THIS screen: they keep its own height (sharp picture) - 1440 × 1080 on a 1080p
@@ -387,7 +420,7 @@ class GamePage(Page):
     def _spin(self, lo, hi):
         spin = QSpinBox()
         spin.setRange(lo, hi)
-        spin.setButtonSymbols(QSpinBox.NoButtons)
+        spin.setObjectName("NoArrows")          # not setButtonSymbols(NoButtons): Qt 6.12 then leaves no room for the number
         spin.setFixedWidth(90)
         spin.setAlignment(Qt.AlignCenter)
         spin.editingFinished.connect(self._custom_changed)
@@ -734,8 +767,8 @@ class GamePage(Page):
             blocking = any(c.ok is False for c in bad)
             self.checks_icon.setPixmap(icons.pixmap("x-circle" if blocking else "alert",
                                                     p["danger" if blocking else "warning"], 18))
-            self.checks_line.setText(("Also: " if not info.installed else "") + ", ".join(c.headline for c in bad[:2])
-                                     + (" …" if len(bad) > 2 else ""))
+            self.checks_line.setText(("Also: " if not info.installed else "") + ("Play works once these are fixed" if blocking
+                                                                                  else "Worth a look before you play"))
         else:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(f"All {len(checks)} checks passed")
@@ -743,11 +776,20 @@ class GamePage(Page):
         quiet_now = bool(live) and not bad
         self.checks_line_top.setVisible(not quiet_now)
         self.checks_bar.setVisible(not quiet_now)
+        # What needs the player (or a running session) comes first; when all is well, the picture and sizes do.
+        first = bool(bad) or bool(live) or not info.installed
+        if (self.stretch_layout.indexOf(self.action_card) == 0) != first:
+            self.stretch_layout.removeWidget(self.action_card)
+            self.stretch_layout.insertWidget(0 if first else 1, self.action_card)
         alert = bool(bad)                                   # the card is on the Stretch tab: flag it from the others
         self.tabs.setTabIcon(0, icons.icon("alert", p["warning"], 16, gap=4) if alert else QIcon())
         self.tabs.setTabToolTip(0, "Something here needs you before you can play" if alert else "")
-        show_grid = bool(bad) or (self._checks_open and not quiet_now)
-        self.checks_toggle.setText("Hide" if show_grid else "Show")
+        # One problem fits on the line above, with what to do about it; more of them get a list.
+        if len(bad) == 1 and not self._checks_open:
+            self.checks_line.setText(("Also: " if not info.installed else "") + bad[0].headline
+                                     + (f" — {bad[0].detail}" if bad[0].detail else ""))
+        show_grid = len(bad) > 1 or (self._checks_open and not quiet_now)
+        self.checks_toggle.setText("Show less" if self._checks_open else "Show all" if bad else "Show")
         self.checks_toggle.setVisible(info.installed)                  # never a "Show" next to Get VALORANT
         self.btn_get.setVisible(False)          # the big top button is "Get VALORANT" now: one button, not two
         self.checks_grid.setVisible(show_grid)
@@ -759,6 +801,8 @@ class GamePage(Page):
             for row, c in zip(self.check_rows, sorted(shown, key=lambda c: (not c.needs_player, c.ok is True))):
                 row.set(c.headline, c.ok, c.detail, c.auto)
 
+        self._fit_picture()
+
         # stretch tab
         sizes = set(display.sizes(modes))
         native = engine.native_mode(self.gid, modes)
@@ -767,6 +811,8 @@ class GamePage(Page):
         def works(pw, ph):    # listed, or accepted by the driver as a custom size
             return (pw, ph) in sizes or bool(native and display.mode_accepted(
                 display.Mode(pw, ph, native.hz), d.device if d else None))
+        words = next((p.aspect for _, p in self.tiles if (p.width, p.height) == (w, h)), "")
+        self.view.set_stretch(stretch_factor(native, w, h), f"{native.width} × {native.height}" if native else "", words)
         matched = False
         for tile, preset in self.tiles:
             tile.set_available(works(preset.width, preset.height))
@@ -790,7 +836,6 @@ class GamePage(Page):
             self.custom_h.setValue(h)
         works = bool(mode) and not (native and w >= native.width)
         self.avail.setVisible(not works)
-        self.avail_gap.setVisible(works)
         if native and w >= native.width:
             self.avail.set(f"{w} × {h} isn't narrower than your screen", False, "Nothing would stretch.")
         elif mode:

@@ -13,6 +13,7 @@ from .. import APP_NAME, hotkeys
 from ..engine import StretchError
 from ..paths import log
 from ..system import plain_error
+from .stretch_view import picture, source_rect
 from .theme import display_font, palette
 from .widgets import button, draw_figure, hbox, label, paint_focus, vbox
 
@@ -45,11 +46,25 @@ def draw_screen(painter, rect, factor, bars=False, ink=None):
     if bars:
         w = inside.width() / max(1.05, factor)
         inside = QRectF(inside.center().x() - w / 2, inside.top(), w, inside.height())
+    photo = picture()
+    if photo.isNull():
+        _draw_plain(painter, inside, 1.0 if bars else factor, ink)
+    else:
+        painter.setRenderHint(QPainter.SmoothPixmapTransform)
+        painter.drawPixmap(inside, photo, source_rect(photo, inside.width(), inside.height(), 1.0 if bars else factor, 0.6))
+    painter.setPen(QPen(frame, 2))
+    painter.setBrush(Qt.NoBrush)
+    painter.drawRect(screen.adjusted(1, 1, -1, -1))
+    painter.restore()
+
+
+def _draw_plain(painter, inside, wide, ink):
+    """Without the game picture (offline): a simple scene of our own."""
+    p = palette()
     painter.setClipRect(inside)
     painter.fillRect(inside, QColor("#2b4257"))
     ground = QRectF(inside.left(), inside.bottom() - inside.height() * 0.2, inside.width(), inside.height() * 0.2)
     painter.fillRect(ground, QColor("#1c2d3d"))
-    wide = 1.0 if bars else factor
     fig = inside.height() * 0.62
     # two crates left and right of the player, stretched with everything else
     box = inside.height() * 0.24
@@ -59,16 +74,12 @@ def draw_screen(painter, rect, factor, bars=False, ink=None):
     draw_figure(painter, inside.center().x(), inside.bottom() - fig - inside.height() * 0.09, fig, wide,
                 QColor(ink or p["accent"]))
     painter.setClipping(False)
-    painter.setPen(QPen(frame, 2))
-    painter.setBrush(Qt.NoBrush)
-    painter.drawRect(screen.adjusted(1, 1, -1, -1))
-    painter.restore()
 
 
 class ScreenPicture(QWidget):
     """The drawing alone (welcome tour)."""
 
-    def __init__(self, factor=1.0, bars=False, size=(324, 192), parent=None):
+    def __init__(self, factor=1.0, bars=False, size=(356, 210), parent=None):
         super().__init__(parent)
         self.factor, self.bars = factor, bars
         self.setFixedSize(*size)

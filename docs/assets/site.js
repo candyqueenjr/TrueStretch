@@ -26,6 +26,53 @@
     });
   });
 
+  /* ---------- see your stretch: drag the line, pick a size ---------- */
+  (function () {
+    var box = $("#cmp"), words = $("#cmpk"), at = 42, down = false;
+    if (!box) return;
+    var buttons = $$(".cmp-b button");
+    function show(v) {
+      at = Math.max(0, Math.min(100, v));
+      var w = box.clientWidth, tag = function (s) { return $(s, box).offsetWidth + 44; };
+      box.style.setProperty("--s", at + "%");
+      box.setAttribute("aria-valuenow", Math.round(at));
+      box.classList.toggle("no-n", w * at / 100 < tag(".cmp-tn"));
+      box.classList.toggle("no-s", w * (100 - at) / 100 < tag(".cmp-ts"));
+    }
+    function to(e) {
+      var r = box.getBoundingClientRect();
+      box.classList.add("used");
+      show((e.clientX - r.left) / r.width * 100);
+    }
+    box.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      down = true;
+      try { box.setPointerCapture(e.pointerId); } catch (err) { /* the drag still works inside the picture */ }
+      to(e);
+    });
+    box.addEventListener("pointermove", function (e) { if (down) to(e); });
+    ["pointerup", "pointercancel"].forEach(function (n) { box.addEventListener(n, function () { down = false; }); });
+    box.addEventListener("keydown", function (e) {
+      var step = { ArrowLeft: -4, ArrowRight: 4 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      box.classList.add("used");
+      show(at + step);
+    });
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = parseFloat(b.getAttribute("data-k"));
+        buttons.forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+        box.style.setProperty("--k", k);
+        words.textContent = k.toFixed(2) + "× wider";
+        box.setAttribute("aria-valuetext", k.toFixed(2) + " times wider");
+        show(at);
+      });
+    });
+    window.addEventListener("resize", function () { show(at); });
+    show(at);
+  })();
+
   /* ---------- count-up ---------- */
   function fmt(v, pad) { var s = String(Math.round(v)); while (s.length < pad) s = "0" + s; return s; }
   function countUp(el, to) {

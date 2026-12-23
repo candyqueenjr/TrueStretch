@@ -4,6 +4,7 @@ import os, sys, tempfile, time
 from pathlib import Path
 os.environ["APPDATA"] = tempfile.mkdtemp(prefix="ts-site-")
 os.environ["QT_SCALE_FACTOR"] = "2"
+os.environ["TRUESTRETCH_SCENE"] = str(Path(__file__).resolve().parents[1] / "docs/assets/app/scene-1.jpg")
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_QPA_FONTDIR"] = "C:/Windows/Fonts"
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
@@ -92,7 +93,7 @@ win.navigate("game:valorant")
 pump()
 save(win, "app.png")
 game = win.pages["game:valorant"]
-save(card_of(game.tiles[0][0]), "stretch.png")
+save(game.view.parentWidget(), "stretch.png")          # the picture and the sizes under it
 win.navigate("optimize")
 page = win.pages["optimize"]
 for _ in range(400):

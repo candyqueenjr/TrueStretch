@@ -169,6 +169,7 @@ def stylesheet(p=None):
         border-radius:0; padding:6px 10px; min-height:22px; selection-background-color:{p['accent']}; }}
     QComboBox:hover, QSpinBox:hover, QLineEdit:hover {{ border-color:{p['border_strong']}; }}
     QComboBox:focus, QSpinBox:focus, QLineEdit:focus {{ border-color:{p['accent']}; }}
+    QSpinBox#NoArrows::up-button, QSpinBox#NoArrows::down-button {{ width:0; height:0; border:none; }}
     QComboBox::drop-down {{ border:none; width:26px; }}
     QComboBox::down-arrow {{ image:url("{CHEVRON}"); width:14px; height:14px; margin-right:8px; }}
     QComboBox QAbstractItemView {{ background:{p['surface']}; border:1px solid {p['border_strong']};

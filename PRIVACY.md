@@ -21,6 +21,11 @@ request contains (your IP address, seen by the server).
    whether Riot reports a problem. The request contains only the region code. Turn it off in
    **Settings → General → Riot server status**.
 
+3. **The picture on the Stretch tab — our website.** The first time you open the Stretch tab or the welcome tour, TrueStretch downloads one
+   picture (about 250 KB) from `https://truestretch.pro/assets/app/scene-1.jpg` and keeps it in `%APPDATA%\TrueStretch`,
+   so it happens once (if the website can't be reached, the same file comes from `raw.githubusercontent.com`). The website is hosted by GitHub Pages, and the request says only "TrueStretch" and its version.
+   With **Settings › Keep TrueStretch updated › Off** it isn't downloaded and the tab works without it.
+
 Buttons such as *Report a problem*, *Get VALORANT* or *Get the latest driver* open a web page in your browser only
 when you click them.
 

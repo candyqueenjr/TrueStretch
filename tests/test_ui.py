@@ -12,6 +12,7 @@ from pathlib import Path
 
 os.environ["APPDATA"] = tempfile.mkdtemp(prefix="ts-ui-")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ["TRUESTRETCH_SCENE"] = str(Path(__file__).resolve().parents[1] / "docs/assets/app/scene-1.jpg")
 os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -571,7 +572,7 @@ check("not found" not in game.checks_line.text().lower()
       and (any(w in game.checks_line.text().lower() for w in ("ready", "nothing else to fix")) if not _other
            else game.checks_line.text().startswith("Also:")),
       "the check line sums up what else there is instead of repeating 'not found'")
-check(game.checks_grid.isVisible() == bool(_other), "the check list is folded unless something else needs the player")
+check(game.checks_grid.isVisible() == (len(_other) > 1), "one problem fits on the line; the list opens for more")
 check(not game.checks_toggle.isVisible(), "no 'Show' button next to Get VALORANT")
 check(win.play_btn.text() == "Get VALORANT" and win.play_btn.isEnabled(), "the big button becomes Get VALORANT")
 check("Rescan" not in win.play_btn.toolTip(), "the Play tooltip no longer asks for a Rescan")
@@ -1497,7 +1498,31 @@ check(account_state(_NS(path=_tmpf.with_name("gone.ini"), stretched=False)) == "
       "a reset file")
 check(game.tree.headerItem().text(2) == "In VALORANT", "the account column has a plain name")
 win.navigate("game:valorant"); game.show_tab("resolution"); game.refresh(); pump(0.1)
-check(game.avail.isHidden() != game.avail_gap.isHidden(), "either the size row or its gap is shown, never both")
+check(game.avail.isHidden() == bool(engine.stretch_mode("valorant")), "the size row shows only when the size needs a word")
+_size = win.size()
+win.resize(1000, 640)
+win.navigate("game:valorant")
+game.show_tab("setup")
+pump(0.1)
+game.verticalScrollBar().setValue(game.verticalScrollBar().maximum())
+_down = game.verticalScrollBar().value()
+game.tabs.setCurrentIndex(0)
+pump(0.1)
+check(_down > 0 and game.verticalScrollBar().value() == 0, "a tab opens at its top, not where the last one was scrolled to")
+win.resize(_size)
+_custom = game.custom_row.isHidden()
+game.custom_row.setVisible(True)
+win.grab()
+check(all(s.lineEdit().width() >= 60 for s in (game.custom_w, game.custom_h)), "custom size: the numbers are readable")
+game.custom_row.setVisible(not _custom)
+_keep = engine.gs("valorant")["width"], engine.gs("valorant")["height"]
+for _tile, _preset in list(game.tiles):
+    engine.gs("valorant").update(width=_preset.width, height=_preset.height)
+    game.refresh()
+    if game.view.target > 1.004:
+        check(game.view.stretch_text() == _preset.aspect, f"picture and tile agree: {_preset.aspect}")
+engine.gs("valorant").update(width=_keep[0], height=_keep[1])
+game.refresh()
 check(game.avail.isHidden() or "works on" not in game.avail.title.text(),
       "a size that simply works isn't repeated under the tiles (the ready card says it)")
 check(len(game.size_hint.text()) < 90 and game.size_hint.toolTip(),

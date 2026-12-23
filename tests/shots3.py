@@ -8,7 +8,7 @@
 
 SHOT_PREFIX=1: the theme in every file name, also with one theme (tools/qa.py runs the themes side by side).
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
-Pages: game:valorant (+ :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
+Pages: game:valorant (+ :ready / :custom / :offline / :problems / :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000).
 Never run while VALORANT is running (it constructs an Engine)."""
@@ -19,6 +19,7 @@ os.environ["APPDATA"] = tempfile.mkdtemp(prefix="ts-shots-")
 SCALE = float(os.environ.get("SHOT_SCALE", "1"))
 if SCALE != 1:
     os.environ["QT_SCALE_FACTOR"] = str(SCALE)
+os.environ.setdefault("TRUESTRETCH_SCENE", str(Path(__file__).resolve().parents[1] / "docs/assets/app/scene-1.jpg"))
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
@@ -44,6 +45,7 @@ THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
 ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:power-desktop,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:result,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:1,welcome:2,welcome:3,welcome:3-fills,welcome:3-bars,welcome:3-still,welcome:4,"
+             "game:valorant:ready,game:valorant:custom,game:valorant:offline,game:valorant:problems,"
              "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
              "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
@@ -207,6 +209,23 @@ def demo_live(kind=""):
         e.state.data.update(stretched=True, game="valorant", mode=[1440, 1080, 144])
 
 
+_real_checks = e.checks
+
+
+def demo_stretch(kind):
+    """States of the Stretch tab: ready (nothing to fix), custom (own size), offline (no picture yet), problems (two)."""
+    import dataclasses
+    fine = lambda gid: [dataclasses.replace(c, ok=True) for c in _real_checks(gid)]      # noqa: E731
+    two = lambda gid: [dataclasses.replace(c, ok=False if i < 2 else True, auto=False)   # noqa: E731
+                       for i, c in enumerate(_real_checks(gid))]
+    e.checks = {"": _real_checks, "problems": two}.get(kind, fine)
+    gs["width"], gs["height"] = (1350, 1080) if kind == "custom" else (1440, 1080)
+    view = win.pages["game:valorant"].view
+    from truestretch.ui.stretch_view import picture
+    view.pixmap = type(view.pixmap)() if kind == "offline" else picture()
+    view.ready.emit()
+
+
 def make_dialog(key):
     kind, _, arg = key.partition(":")
     if kind == "welcome" and arg.endswith("-downloading"):     # VALORANT on its way in the Riot Client
@@ -348,7 +367,9 @@ def shoot_page(page, w, h, prefix):
             e.remember_test("valorant", "fills" if tab == "tested" else "bars")
             tab = "resolution"
         demo_live(tab[5:] if tab.startswith("live-") else "")
-        win.pages[key].show_tab("resolution" if tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
+        state = tab if tab in ("ready", "custom", "offline", "problems") else ""
+        demo_stretch(state)
+        win.pages[key].show_tab("resolution" if state or tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
                                 tab or "resolution")
         if tab.startswith("power"):
             demo = demo_power(tab)

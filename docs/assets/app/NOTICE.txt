@@ -1,0 +1,4 @@
+scene-1.jpg and scene-web.webp are a frame of VALORANT footage by Riot Games. They are not part of TrueStretch's source code and are NOT covered
+by TrueStretch's GPL-3.0 license. (c) Riot Games, Inc. Used under Riot Games' "Legal Jibber Jabber" policy.
+TrueStretch isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially
+involved in producing or managing Riot Games properties.

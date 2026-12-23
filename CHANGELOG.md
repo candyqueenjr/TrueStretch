@@ -2,6 +2,42 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.0] — 2026-12-23
+
+See your stretch: the owner-approved main screen. Minor number: a new part of the app on its first screen.
+
+### Added
+- `ui/stretch_view.py` `StretchView`: normal and stretched side by side on one game picture, both centred on the player, the
+  right half widened by `stretch_factor` for this screen; mouse, arrow keys, double click; glides to a new size.
+- `scene.py`: the picture is not part of the program. Downloaded once from truestretch.pro (then raw.githubusercontent.com),
+  SHA-256 pinned, kept as `%APPDATA%\\TrueStretch\\stretch-picture.jpg`; never with updates switched off. PRIVACY.md updated.
+- Welcome tour: the picture on the size step; the small screens of the tour and of Test stretch show it (own drawing offline).
+- Website: the same compare picture on the first screen, with size buttons.
+
+### Changed
+- Stretch tab: picture and sizes are one block; the status card is on top only when something needs the player or a session
+  runs. One problem is shown on one line with its fix.
+
+### Fixed
+- Custom size: `NoButtons` left the number 1 px of room in Qt 6.12, so both boxes looked empty.
+- The three VALORANT tabs share one scroll position: a tab now opens at its top.
+- The checks' "Hide" button unfolded the full list when a problem was shown.
+- Website: a table pushed phones into sideways scrolling.
+
+### Tests
+- `test_stretch_view` (new): download, wrong and damaged files, fallback address, factors, every panel size, drag, keys, offline.
+- `test_ui`: picture and tile name the same factor. `shots3`: `game:valorant:ready / :custom / :offline / :problems`.
+
+### Checked today (full QA, 2026-12-23)
+
+- ✅ **Every code file:** 137 files in 6 folders, 33,131 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 45/45 test files, 1,958 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 87.5 % of the app (12,105 of 13,841 statements). Least covered: ui/main_window.py 68 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 76 %, updater.py 78 %
+- ✅ **Website, README, docs:** check_docs + 248 local links on 11 pages
+- ✅ **Every screen:** 202 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — looked at one by one
+
 ## [3.7.8] — 2026-12-23
 
 Wednesday safety & code health, first slice of the weekly theme "From download to the first stretched match". Patch: the owner's 12-16 rule ("every day, small numbers").

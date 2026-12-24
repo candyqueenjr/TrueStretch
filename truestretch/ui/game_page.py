@@ -10,7 +10,8 @@ from ..engine import StretchError
 from ..guides import open_display_settings
 from ..system import open_path
 from . import icons
-from .base_page import Page, fill_combo, quiet
+from . import live as live_text
+from .base_page import Page, check_again_button, fill_combo, quiet
 from .theme import palette
 from .responsive import Reflow, ResponsiveGrid
 from .aim_tab import AimTab
@@ -212,11 +213,14 @@ class GamePage(Page):
         self.subtitle.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.subtitle.setWordWrap(True)
         self.status = Badge("", "info")
-        rescan = button("Check again", "refresh", "Ghost", lambda: self.engine.refresh(),
-                        "Look for VALORANT, your accounts and your screens again")
+        rescan = check_again_button(self.window, "Look for VALORANT, your accounts and your screens again")
+        self.btn_mini = button("Small window", "monitor", "Ghost", lambda: self.window.open_mini(),
+                               "For your second monitor: stretched or not, less, wider, back to normal. It opens by "
+                               "itself with every game until you close it.")
         text = vbox(hbox(self.title, self.status, None, spacing=14), self.subtitle, spacing=0)
         row = hbox(self.icon, spacing=14)
         row.addLayout(text, 1)
+        row.addWidget(self.btn_mini, 0, Qt.AlignVCenter)
         row.addWidget(rescan, 0, Qt.AlignVCenter)
         self.content.addLayout(row)
 
@@ -307,6 +311,7 @@ class GamePage(Page):
         self.action_card = self._build_action_card()
         self.view = StretchView()                    # the picture and the sizes are one block: pick a size, see it
         self.view.ready.connect(self._picture_ready)
+        self.view.acted.connect(lambda action: self.window.stretch_action(action, self.gid))
         card = Card()
         block = QWidget()
         block.setObjectName("Transparent")
@@ -367,9 +372,11 @@ class GamePage(Page):
 
     def _picture_ready(self):
         """With the picture there the sizes need no heading; without it (offline) the tab looks as it always did."""
-        shown = self.view.has_picture()
+        shown = self.view.has_picture() or self.view.live is not None       # a session is shown offline too
         self.view.setVisible(shown)
         self.size_title.setVisible(not shown)
+        if (self.size_card.body.indexOf(self.size_head) != 0) == shown:
+            return
         body = self.size_card.body
         body.removeWidget(self.size_head)
         body.insertWidget(body.count() if shown else 0, self.size_head)
@@ -379,7 +386,8 @@ class GamePage(Page):
         above = 0
         if self.stretch_layout.indexOf(self.action_card) == 0:       # something needs the player: that comes first
             above = self.action_card.sizeHint().height() + self.stretch_layout.spacing()
-        height = max(190, min(400, self.viewport().height() - 400 - above))
+        least = 236 if self.view.live else 190                       # the live picture has its bar inside
+        height = max(least, min(400, self.viewport().height() - 400 - above))
         if height != self.view.height():
             self.view.setFixedHeight(height)
 
@@ -701,17 +709,20 @@ class GamePage(Page):
         version = info.extra.get("version") if info.installed else None     # no "version 13.10 · not found"
         self.subtitle.setText("  ·  ".join(x for x in (self.game.publisher, f"version {version}" if version else "",
                                                       where) if x))
-        self.size_hint.setText(self._size_text())          # the hotkeys can change in Settings
         if self.auto_hint is not None:
             self.auto_hint.setText(self._auto_text())
         live = engine.session_status(self.gid)          # the game is starting or running
+        # the hotkeys can change in Settings; during a session the bar on the picture names them
+        self.size_hint.setText("Narrower means wider player models." if live else self._size_text())
         if live:
             self.status.set(live.badge, live.kind)
         elif engine.is_stretched(self.gid):
             self.status.set("Stretched", "accent")
         else:
             self.status.set("Not running", "info")
-        self.status.setVisible(info.installed or engine.is_stretched(self.gid))
+        # said once: during a session the picture on the Stretch tab says it, on the other tabs this badge does
+        self.status.setVisible((info.installed or engine.is_stretched(self.gid))
+                               and not (live and self.current_tab() == "resolution"))
 
         d = engine.display_for(self.gid)
         modes = display.available_modes(d.device if d else None)
@@ -726,20 +737,17 @@ class GamePage(Page):
             target_text = f"{w} × {h} after a restart (now {fallback.width} × {fallback.height})"
         else:
             target_text = f"{w} × {h}" + (f" (or {fallback.width} × {fallback.height})" if fallback else "")
+        tested = engine.test_result(self.gid) == "fills"
         self.summary_title.setText(f"{target_text}  on  {d.title if d else 'your screen'}")
         self.summary_detail.setText(
             ("Stretches when the map loads, normal in menus." if gs.get("auto_match", True) else
              f"Stretch by hand with {hotkeys.label('toggle')} in a match.")
             + (f"  {len(selected)} of {len(targets)} accounts." if targets and len(selected) != len(targets) else "")
-            + ("  Tested: it fills your screen." if engine.test_result(self.gid) == "fills" else ""))
-        running = engine.running.get(self.gid)
-        if live:            # what this session does, instead of "Ready to play" while the game is open
-            self.summary_title.setText(live.title)
-            self.summary_detail.setText(live.detail)
+            + ("  Tested: it fills your screen." if tested else ""))
         for b in (self.btn_apply, self.btn_restore):
-            b.setEnabled(not running and info.installed)
-            # Nothing to test or restore without the game: hide them instead of showing two dead buttons.
-            b.setVisible(info.installed or engine.is_stretched(self.gid))
+            b.setEnabled(info.installed)
+            # Nothing to test or restore without the game, or while it runs: no dead buttons.
+            b.setVisible((info.installed or engine.is_stretched(self.gid)) and not live)
 
         checks = engine.checks(self.gid)
         if not info.installed:
@@ -753,8 +761,8 @@ class GamePage(Page):
         bad = [c for c in checks if c.needs_player]
         auto = [c for c in checks if c.ok is not True and c.auto]     # Play stretched does these by itself
         if info.installed:
-            self.summary_caption.setText(live.caption if live else "Ready to play" if not bad else
-                                         f"{len(bad)} thing{'s' if len(bad) > 1 else ''} to fix before you play")
+            self.summary_caption.setText("Ready to play" if not bad else
+                                         f"{len(bad)} thing{'s' if len(bad) > 1 else ''} to fix before {'your next game' if live else 'you play'}")
         if not bad and auto:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(("Nothing to fix" if info.installed else "Nothing else to fix")
@@ -772,12 +780,13 @@ class GamePage(Page):
         else:
             self.checks_icon.setPixmap(icons.pixmap("check-circle", p["success"], 18))
             self.checks_line.setText(f"All {len(checks)} checks passed")
-        # While the game is starting or running there is nothing to prepare: the line above says what this session does.
-        quiet_now = bool(live) and not bad
-        self.checks_line_top.setVisible(not quiet_now)
-        self.checks_bar.setVisible(not quiet_now)
-        # What needs the player (or a running session) comes first; when all is well, the picture and sizes do.
-        first = bool(bad) or bool(live) or not info.installed
+        # While the game is starting or running the picture is the status and there is nothing to prepare: the card only
+        # stays, under the sizes, when something is left to fix before the next game.
+        self.action_card.setVisible(not live or bool(bad))
+        self.view.set_live(live_text.describe(engine, self.gid), self.window.waits_to_play(self.gid))
+        self._picture_ready()
+        # What needs the player comes first; when all is well or a session runs, the picture and sizes do.
+        first = not live and (bool(bad) or not info.installed)
         if (self.stretch_layout.indexOf(self.action_card) == 0) != first:
             self.stretch_layout.removeWidget(self.action_card)
             self.stretch_layout.insertWidget(0 if first else 1, self.action_card)
@@ -788,7 +797,7 @@ class GamePage(Page):
         if len(bad) == 1 and not self._checks_open:
             self.checks_line.setText(("Also: " if not info.installed else "") + bad[0].headline
                                      + (f" — {bad[0].detail}" if bad[0].detail else ""))
-        show_grid = len(bad) > 1 or (self._checks_open and not quiet_now)
+        show_grid = len(bad) > 1 or (self._checks_open and not live)
         self.checks_toggle.setText("Show less" if self._checks_open else "Show all" if bad else "Show")
         self.checks_toggle.setVisible(info.installed)                  # never a "Show" next to Get VALORANT
         self.btn_get.setVisible(False)          # the big top button is "Get VALORANT" now: one button, not two
@@ -813,6 +822,7 @@ class GamePage(Page):
                 display.Mode(pw, ph, native.hz), d.device if d else None))
         words = next((p.aspect for _, p in self.tiles if (p.width, p.height) == (w, h)), "")
         self.view.set_stretch(stretch_factor(native, w, h), f"{native.width} × {native.height}" if native else "", words)
+        self.view.tested = tested
         matched = False
         for tile, preset in self.tiles:
             tile.set_available(works(preset.width, preset.height))
@@ -820,8 +830,10 @@ class GamePage(Page):
             with quiet(tile):
                 is_it = (preset.width, preset.height) == (w, h)
                 tile.setChecked(is_it)
+                tile.set_tested(is_it and tested)
                 matched = matched or is_it
         self.custom_tile.set_available(works(w, h) if not matched else None)
+        self.custom_tile.set_tested(tested and not matched)
         self.custom_tile.set_factor(stretch_factor(native, w, h) if not matched else None)
         if not matched:
             self.custom_tile.subtitle = f"{w} × {h}"

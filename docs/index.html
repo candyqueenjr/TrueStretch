@@ -38,9 +38,9 @@
       "alternateName": "TrueStretch for VALORANT",
       "url": "https://truestretch.pro/",
       "downloadUrl": "https://github.com/candyqueenjr/TrueStretch/releases/latest",
-      "softwareVersion": "3.8.0",
+      "softwareVersion": "3.8.1",
       "datePublished": "2026-11-05",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Game utility",
       "operatingSystem": "Windows 10, Windows 11",
@@ -115,7 +115,7 @@
           "name": "Is it safe for my account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "TrueStretch only changes your Windows resolution, graphics-driver settings and VALORANT's own settings file — the same things you could change by hand. It never reads or modifies game memory and never interacts with Vanguard. Riot doesn't officially support true stretched resolution and we can't speak for Riot, so use it at your own risk."
+            "text": "Nobody can promise that. TrueStretch is a third-party app. It changes your Windows resolution, the scaling in your graphics driver, the monitor drivers in Device Manager and VALORANT's own settings file (backed up first). It never reads or changes game memory and never touches Vanguard. Riot doesn't officially support true stretched. In patch 9.09 it removed one stretched trick, a wider picture in windowed mode at 4:3, and called it an exploit. We found no Riot announcement of bans for true stretched (last checked 24 December 2026), but some players have reported account penalties after using it, and we can't check those reports. We can't speak for Riot: if you're not sure, don't use it."
           }
         },
         {
@@ -131,7 +131,7 @@
           "name": "It's not stretched — what now?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Keep TrueStretch running and start VALORANT with Play stretched (while VALORANT is open, the card on the Stretch tab says whether this session stretches, and why not). The stretch switches on after the map loads; menus stay normal on purpose. The very first session on a new PC plays normally: close VALORANT after signing in and press Play stretched. Still not working? Settings, Report a problem, Support file, then open a bug report on GitHub."
+            "text": "Keep TrueStretch running and start VALORANT with Play stretched (while VALORANT is open, the picture on the Stretch tab shows whether this session stretches, and why not). The stretch switches on after the map loads; menus stay normal on purpose. The very first session on a new PC plays normally: close VALORANT after signing in and press Play stretched. Still not working? Settings, Report a problem, Support file, then open a bug report on GitHub."
           }
         },
         {
@@ -304,7 +304,7 @@
         </tbody>
       </table>
       <ul class="facts">
-        <li><b>Version 3.8.0</b> · updated 23 December 2026</li>
+        <li><b>Version 3.8.1</b> · updated 24 December 2026</li>
         <li><b>One 24 MB file</b> · no install · updates itself</li>
         <li><b>NVIDIA, AMD, Intel</b> · desktops and laptops</li>
         <li><b>Open source</b> · built by GitHub Actions · SHA-256 for every release</li>
@@ -343,7 +343,7 @@
     <div class="cards">
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">01<span class="sq"></span></div><h3>One-click play</h3><p><b>Play stretched</b> prepares everything and starts VALORANT. Menus stay normal; the stretch switches on once the map has loaded, and the app says in one line what's happening.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">02<span class="sq"></span></div><h3>Fully automatic setup</h3><p>Adds the custom resolution to your graphics driver, sets full-screen scaling and the right game settings. No panels, no guides.</p></article>
-      <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">03<span class="sq"></span></div><h3>See your stretch</h3><p>Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> — or keys you pick, if another app holds those.</p></article>
+      <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">03<span class="sq"></span></div><h3>See your stretch</h3><p>Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a <b>small window</b> for your second monitor.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">04<span class="sq"></span></div><h3>Optimize Max</h3><p>Scans every FPS and input-delay setting on your PC and lists each change on its own — current value, target, and why.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">05<span class="sq"></span></div><h3>Safe, and updates itself</h3><p>Backs up every file first, and Undo everything lists what it changed and puts it back; a guard restores your screen even if the app crashes. New versions install by themselves while it waits in the tray (or in one click), checked with SHA-256.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">06<span class="sq"></span></div><h3>Knows your PC</h3><p><b>My PC</b> explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. On laptops, <b>Play Mode</b> gives VALORANT full power only while it runs, warns you when the charger comes out and shows which graphics chip each screen is wired to. <b>Your screens</b> tells you after every match what a video on your second monitor, Discord or a recorder took from your graphics card. It also checks whether your PC is ready for Riot's <b>TPM 2.0 + Secure Boot</b> rule and opens Riot's guide if not. Got a <b>VAN or VAL error code</b>? Type it in and get Riot's meaning in plain words, plus whether VALORANT closed properly lately.</p></article>
@@ -523,7 +523,7 @@
         <div class="qa" data-r="cell">
           <h3><button class="q" type="button" id="q2" aria-controls="a2"><span class="q-n">03</span><span>Is it safe for my account?</span><span class="q-i" aria-hidden="true"></span></button></h3>
           <div class="a" id="a2" role="region" aria-labelledby="q2"><div class="a-in">
-            <p>TrueStretch only changes your Windows resolution, graphics-driver settings and VALORANT's own settings file — the same things you could change by hand. It never reads or modifies game memory and never interacts with Vanguard. Riot doesn't officially support true stretched resolution and we can't speak for Riot, so use it at your own risk.</p>
+            <p>Nobody can promise that. TrueStretch is a third-party app. It changes your Windows resolution, the scaling in your graphics driver, the monitor drivers in Device Manager and VALORANT's own settings file (backed up first). It never reads or changes game memory and never touches Vanguard. Riot doesn't officially support true stretched. In <a href="https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-9-09/">patch 9.09</a> it removed one stretched trick, a wider picture in windowed mode at 4:3, and called it an exploit. We found no Riot announcement of bans for true stretched (last checked 24 December 2026), but some players have reported account penalties after using it, and we can't check those reports. We can't speak for Riot: if you're not sure, don't use it.</p>
           </div></div>
         </div>
         <div class="qa" data-r="cell">
@@ -535,7 +535,7 @@
         <div class="qa" data-r="cell">
           <h3><button class="q" type="button" id="q4" aria-controls="a4"><span class="q-n">05</span><span>It's not stretched — what now?</span><span class="q-i" aria-hidden="true"></span></button></h3>
           <div class="a" id="a4" role="region" aria-labelledby="q4"><div class="a-in">
-            <ol><li>Keep TrueStretch running (tray icon) and start VALORANT with <b>Play stretched</b>. While VALORANT is open, the card on the <b>Stretch</b> tab says whether this session stretches, and why not.</li>
+            <ol><li>Keep TrueStretch running (tray icon) and start VALORANT with <b>Play stretched</b>. While VALORANT is open, the picture on the <b>Stretch</b> tab shows whether this session stretches, and why not.</li>
               <li>The stretch switches on after the map loads — menus stay normal on purpose.</li>
               <li>Very first time on this PC? That session plays normally. Once you've signed in, close VALORANT and press <b>Play stretched</b>.</li>
               <li>Still not working? <b>Settings › Report a problem › Support file</b>, then <a href="https://github.com/candyqueenjr/TrueStretch/issues/new?template=bug_report.yml">open a bug report</a> and attach it.</li></ol>

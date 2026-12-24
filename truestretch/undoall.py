@@ -169,4 +169,5 @@ def finish(engine, gid_list, keys):
             gs = engine.gs(gid)
             gs["prepared"] = False
             gs["undone"] = True
+            gs.pop("stretch_test", None)    # tested with settings that are gone now
     engine.settings.save()

@@ -169,8 +169,17 @@ class Engine(QObject):
             self.running[gid] = game.is_running(procs)
             self.follow_screen(gid)
         if not quiet:
-            self.notify("info", "Re-scanned this PC.")
+            self.notify("info", self.scan_text())
         self.changed.emit()
+
+    def scan_text(self):
+        """What "Check again" found, in one line."""
+        gid, screens = next(iter(self.games)), len(display.list_displays())
+        name, info = self.games[gid].name, self.info[gid]
+        accounts = sum(1 for t in self.targets(gid) if not getattr(t, "is_default", False)) if info.installed else 0
+        found = f"{name} found, {count(accounts, 'account')}" if info.installed else (
+            f"{name} is still downloading" if info.extra.get("downloading") else f"{name} isn't on this PC")
+        return f"Checked: {found}, {count(screens, 'screen')}."
 
     def notify(self, level, text, routine=False):
         """routine=True: something that happens every round (stretched / back to native). It is logged and shown in
@@ -989,6 +998,7 @@ class Engine(QObject):
         # stretched values back into the files that were just restored.
         gs["prepared"] = False
         gs["undone"] = True
+        gs.pop("stretch_test", None)        # the scaling goes back too: "tested, fills your screen" isn't true any more
         self._first_run.discard(gid)
         self.settings.save()
         failed = []

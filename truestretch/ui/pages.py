@@ -357,11 +357,10 @@ RIOT_LEGAL = ("TrueStretch isn't endorsed by Riot Games and doesn't reflect the 
               "all associated properties are trademarks or registered trademarks of Riot Games, Inc. Game icons are "
               "loaded from your own installation and are not distributed with TrueStretch.")
 
-FAIR_PLAY = ("TrueStretch only changes your Windows display resolution and the game's own settings file — the "
-             "same things you'd change by hand. It never touches the game while it's running, never reads or "
-             "modifies game memory, and never interacts with anti-cheat. Riot doesn't officially support true "
-             "stretched resolution, and some players have reported account penalties after using it. "
-             "Use it at your own risk.")
+FAIR_PLAY = ("TrueStretch is a third-party app. It changes your Windows resolution, your graphics driver's scaling, the "
+             "monitor drivers and the game's own settings file (backed up first). It never reads or changes game memory and "
+             "never touches Vanguard. Riot doesn't officially support true stretched resolution, and some players have "
+             "reported account penalties after using it. Nobody can promise anything for Riot: use it at your own risk.")
 
 
 class AboutPage(Page):

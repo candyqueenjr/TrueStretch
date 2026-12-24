@@ -41,6 +41,13 @@ def _one_read(fn):
     return run
 
 
+# "Is it bannable?" is the first thing players ask: answered before anything is changed, without a promise.
+SAFETY = [("monitor", "What it changes", "Screen size, graphics driver scaling, monitor drivers and VALORANT's own settings "
+           "file (backed up first)."),
+          ("shield", "What it never touches", "Game memory and Vanguard. All the code is public on GitHub."),
+          ("info", "What Riot says", "This is a third-party app, and Riot doesn't officially support true stretched. Some players "
+           "report penalties: your choice.")]
+
 OK, WARN, INFO = "ok", "warn", "info"
 SCAN_STEPS = ("VALORANT", "Accounts", "Screens", "Graphics card", "Monitor drivers", "Windows", "Anti-cheat")
 FIX_ROW = {"installed": 0, "launcher": 0, "configs": 1, "vanguard": 6, "security": 6}    # health row -> scan row
@@ -176,9 +183,17 @@ class WelcomeDialog(QDialog):
             vbox(normal, label("Normal", "Caption"), spacing=8), 28,
             vbox(wide, label("True stretched", "Caption"), spacing=8), None, spacing=0))
         layout.addSpacing(10)
-        layout.addWidget(label("Three quick steps: a look at your PC, your stretch level, and a test on your own screen.",
-                               None, wrap=True))
-        layout.addWidget(label("Nothing changes until you say so, and every file is backed up first.", "Faint", wrap=True))
+        facts = hbox(spacing=24)
+        for icon_name, title, text in SAFETY:
+            ic = QLabel()
+            ic.setPixmap(icons.pixmap(icon_name, palette()["accent"], 18))
+            body = label(text, "Muted", wrap=True)
+            body.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+            facts.addLayout(vbox(hbox(ic, label(title, "H3"), None, spacing=8), body, None, spacing=4), 1)
+        layout.addLayout(facts)
+        layout.addSpacing(4)
+        layout.addWidget(label("Next: a look at your PC, your stretch level, and a test on your own screen. Nothing changes "
+                               "until you say so.", "Faint", wrap=True))
         layout.addStretch(1)
         self.stack.addWidget(page)
 

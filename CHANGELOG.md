@@ -2,6 +2,40 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.1] — 2026-12-24
+
+Playing a match: the picture is the live status, plus the small window. Patch: the owner's 12-16 rule ("every day, small numbers"); 3.8.0 was yesterday.
+
+### Added
+- `ui/live.py` `describe`: one description of a running session (tone, word, line, keys, factor) for the Stretch tab and the small window; `session.Status` has `word`, `line` and `again`.
+- `StretchView.set_live` / `LiveBar`: one whole picture at the factor the desktop really has, label, corners, hotkeys as clickable keys, or one sentence with *Play when I close it*. Offline it draws a plain figure.
+- `ui/mini_window.py`: the small window. Opens on a screen the game isn't on, keeps its place (`mini_place`), comes back with the game while `mini_window` is on (two or more screens), `WA_ShowWithoutActivating` then. Never `WindowStaysOnTopHint`.
+- `MainWindow.play_when_closed`: starts VALORANT again 6 s after the player closed it (files are saved and set up by then); a second click cancels, it expires after 15 minutes.
+- Welcome tour: what it changes, what it never touches, what Riot says. Website FAQ, true stretched guide, README and llms.txt: the same facts with Riot's patch 9.09 note.
+
+### Changed
+- The action card is hidden during a session unless something is left to fix, then it stands under the sizes. The title badge is hidden on the Stretch tab during a session. About › Fair play names everything TrueStretch changes.
+- *Check again* (VALORANT, My PC) = `MainWindow.check_again`: `scan_pc` in a worker thread with a 20 s limit; `Engine.scan_text` says what was found.
+- The Test stretch answer shows on the picture and on the tile.
+
+### Fixed
+- `Engine.restore` and `undoall.finish` forget `stretch_test`.
+- Neighbour levels are named from the presets, like the tiles (1.23×, not 1.22×).
+- `QuietUpdater.why_not`: waits while the small window is open.
+
+### Tests
+- `test_live` (new, CI): every session state, the bar, taken hotkeys, offline, play again after closing, Check again, the small window's places and buttons. `test_ui` updated. `shots3`: more `live-*` states and `mini`.
+
+### Checked today (full QA, 2026-12-24)
+
+- ✅ **Every code file:** 140 files in 6 folders, 34,113 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 46/46 test files, 2,036 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 87.2 % of the app (12,434 of 14,255 statements). Least covered: ui/main_window.py 71 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 76 %, ui/matches_page.py 76 %
+- ✅ **Website, README, docs:** check_docs + 248 local links on 11 pages
+- ✅ **Every screen:** 246 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — compared with the last release, every changed one looked at
+
 ## [3.8.0] — 2026-12-23
 
 See your stretch: the owner-approved main screen. Minor number: a new part of the app on its first screen.

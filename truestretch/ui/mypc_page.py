@@ -8,7 +8,7 @@ from .. import APP_NAME, VERSION, display, displayconfig, doctor, health
 from ..paths import DATA_DIR, LOG_DIR, log
 from ..system import open_path
 from . import icons
-from .base_page import Page
+from .base_page import Page, check_again_button
 from .theme import palette
 from .widgets import Badge, BriefLabel, Card, button, clear_layout, divider, hbox, label, vbox
 
@@ -59,7 +59,7 @@ class MyPcPage(Page):
         super().__init__(engine, window)
         self.gid = game_id
         self.add_header("My PC", "What needs your attention first, then what's fine.",
-                        hbox(button("Check again", "refresh", "Ghost", lambda: self.engine.refresh()),
+                        hbox(check_again_button(window),
                              button("Copy report", "copy", "Ghost", self._copy), spacing=8), eyebrow="// This PC")
 
         self.summary = Card(padding=20)

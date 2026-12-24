@@ -966,6 +966,8 @@ check("Your screen stretches" in texts() and wd.next.text() == "Next" and "Skip"
 wd._next(); pump(0.1)
 check(wd.stack.currentIndex() == 4 and "fills your screen" in texts() and "all set" in texts(), "the end names the result")
 check("Tested: it fills your screen" in game.summary_detail.text(), "the Stretch tab remembers it")
+check(game.view.tested and [t.tested for t, p in game.tiles if t.isChecked()] in ([True], []) and
+      sum(t.tested for t, _ in game.tiles) + game.custom_tile.tested == 1, "...on the picture and on that size's tile (3.8.1)")
 _w = engine.gs("valorant")["width"]
 engine.gs("valorant")["width"] = 1280
 check(engine.test_result("valorant") == "", "another size counts as not tested")
@@ -1024,17 +1026,19 @@ win.navigate("game:valorant"); game.show_tab("resolution"); win.resize(1280, 800
 
 def _live():
     engine.changed.emit(); pump(0.1)
-    return game.summary_caption.text(), game.summary_title.text(), win.play_btn.text(), win.play_btn.isEnabled()
+    shown = game.view.live
+    return (shown.word if shown else game.summary_caption.text(), shown.tip if shown else game.summary_title.text(),
+            win.play_btn.text(), win.play_btn.isEnabled())
 
 
 real_launch, launched = val.launch, []
 val.launch = lambda info, g: launched.append(1)
 engine._launch_started["valorant"] = _time.monotonic()
 cap, title, btn, on = _live()
-check(title == "Starting VALORANT…" and btn == "Starting…" and not on, "just pressed Play: starting, one launch only")
+check(title.startswith("Starting VALORANT…") and btn == "Starting…" and not on, "just pressed Play: starting, one launch only")
 engine._launch_started["valorant"] -= 60
 cap, title, btn, on = _live()
-check(title == "Look at the Riot Client" and btn == "Show Riot Client" and on,
+check(title.startswith("Look at the Riot Client") and cap == "Riot Client" and btn == "Show Riot Client" and on,
       "no game after 45 s: the card and the button point at the Riot Client")
 win.play_btn.click()
 check(launched == [1] and engine.is_launching("valorant"), "Show Riot Client only asks the client again")
@@ -1056,12 +1060,20 @@ engine._session_note.clear()
 check(win.tray is None or len(win.tray.toolTip()) <= 127, "the tray tooltip fits Windows' limit")
 _fine, engine.checks = engine.checks, lambda gid: []
 _live()
-check(game.checks_bar.isHidden() and game.checks_line_top.isHidden(),
-      "while the game runs the card has no 'nothing to fix before you play' line (3.7.5)")
+check(game.action_card.isHidden() and game.view.bar.isVisible() and game.view.live.key == "loading",
+      "while the game runs the picture is the status: no card around it (3.8.1)")
+check(game.status.isHidden(), "...and the picture says it, not a badge above it too")
+game.show_tab("setup"); _live()
+check(game.status.isVisible(), "on the other tabs the badge says it")
+game.show_tab("resolution"); _live()
+engine.checks = lambda gid: [Check("x", "Fine", False, "", problem="Something to fix")]
+_live()
+check(game.action_card.isVisible() and game.stretch_layout.indexOf(game.action_card) == 1
+      and "before your next game" in game.summary_caption.text(), "something to fix during a session: under the sizes, for the next game")
 engine.checks = _fine
 engine.running["valorant"] = False
 cap, title, btn, on = _live()
-check(game.checks_bar.isVisible(), "...it is back when the game has closed")
+check(game.action_card.isVisible() and game.checks_bar.isVisible() and game.view.live is None, "...it is back when the game has closed")
 check(("Ready to play" in cap or "to fix" in cap) and " on " in title and btn == "Play stretched",
       "afterwards the card is about the next game again")
 # a Riot Client that is missing is found out before anything is changed

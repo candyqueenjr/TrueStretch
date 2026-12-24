@@ -180,6 +180,8 @@ class QuietUpdater(QObject):
         w, e = self.window, self.engine
         if w.isVisible() and not w.isMinimized():
             return "the window is open"
+        if getattr(w, "mini", None) is not None:
+            return "the small window is open"
         if QApplication.activeModalWidget() is not None:
             return "a dialog is open"
         if any(e.running.values()):

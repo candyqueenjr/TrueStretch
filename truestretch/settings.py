@@ -24,6 +24,7 @@ APP_DEFAULTS = {
     "riot_status": True,              # Servers: ask Riot's public status feed for the player's region            # a short "how the match ran" note after every match
     "play_mode": True,                # Windows power mode on Best performance only while VALORANT runs (playmode.py)
     "battery_warnings": True,         # say it when the charger comes out or the battery runs low mid-game
+    "mini_window": False,             # the small window comes back with every game (until the player closes it)
     "hotkeys": "auto",                # auto | ctrl+alt | ctrl+alt+shift | ctrl+shift (see hotkeys.py)
 }
 

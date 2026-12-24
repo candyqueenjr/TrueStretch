@@ -498,6 +498,7 @@ class ResolutionTile(QAbstractButton):
         self.title, self.subtitle, self.note = title, subtitle, note
         self.available = None
         self.factor = None
+        self.tested = False                 # the player saw this size fill the screen (Test stretch)
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setAttribute(Qt.WA_Hover)
@@ -508,6 +509,11 @@ class ResolutionTile(QAbstractButton):
     def set_available(self, available):
         self.available = available
         self.update()
+
+    def set_tested(self, tested):
+        if tested != self.tested:
+            self.tested = tested
+            self.update()
 
     def set_factor(self, factor):
         if factor != self.factor:
@@ -560,7 +566,7 @@ class ResolutionTile(QAbstractButton):
             painter.drawRect(QRectF(14, self.height() - 23, 6, 6))
             painter.setPen(color)
             painter.drawText(QRectF(27, self.height() - 29, rect.width() - 40, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                             "Ready" if self.available else "Set up when you Play")
+                             "Tested, fills your screen" if self.tested else "Ready" if self.available else "Set up when you Play")
         paint_focus(self, painter)
 
 

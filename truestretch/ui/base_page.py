@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import QComboBox, QScrollArea, QWidget
 
-from .widgets import hbox, label, show_added, vbox
+from .widgets import button, hbox, label, show_added, vbox
 
 
 @contextmanager
@@ -25,6 +25,13 @@ def fill_combo(combo: QComboBox, items, current):
             combo.addItem(text, data)
         index = combo.findData(current)
         combo.setCurrentIndex(index if index >= 0 else 0)
+
+
+def check_again_button(window, tooltip=None):
+    """Every "Check again" does the same: MainWindow.check_again, in the background."""
+    b = button("Check again", "refresh", "Ghost", lambda: window.check_again(), tooltip)
+    b.setProperty("check_again", True)
+    return b
 
 
 MAX_WIDTH = 1240

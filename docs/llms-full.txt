@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.8.0 · updated 23 December 2026
+- Version 3.8.1 · updated 24 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -46,7 +46,7 @@ Play stretched prepares everything and starts VALORANT. Menus stay normal; the s
 Adds the custom resolution to your graphics driver, sets full-screen scaling and the right game settings. No panels, no guides.
 03
 ### See your stretch
-Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those.
+Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a small window for your second monitor.
 04
 ### Optimize Max
 Scans every FPS and input-delay setting on your PC and lists each change on its own — current value, target, and why.
@@ -145,11 +145,11 @@ Smart App Control blocks every program that isn't code-signed, with no Run anywa
 irm https://truestretch.pro/install.ps1 | iex
 It puts TrueStretch on your Desktop and Start menu, starts it and keeps it updated. It doesn't change any Windows security setting. See exactly what it does.
 ### 03Is it safe for my account?
-TrueStretch only changes your Windows resolution, graphics-driver settings and VALORANT's own settings file — the same things you could change by hand. It never reads or modifies game memory and never interacts with Vanguard. Riot doesn't officially support true stretched resolution and we can't speak for Riot, so use it at your own risk.
+Nobody can promise that. TrueStretch is a third-party app. It changes your Windows resolution, the scaling in your graphics driver, the monitor drivers in Device Manager and VALORANT's own settings file (backed up first). It never reads or changes game memory and never touches Vanguard. Riot doesn't officially support true stretched. In patch 9.09 it removed one stretched trick, a wider picture in windowed mode at 4:3, and called it an exploit. We found no Riot announcement of bans for true stretched (last checked 24 December 2026), but some players have reported account penalties after using it, and we can't check those reports. We can't speak for Riot: if you're not sure, don't use it.
 ### 04Does it work on AMD, Intel and laptops?
 Yes. It adds the resolution through your graphics driver, and if a driver refuses, it automatically uses the closest stretched resolution your screen already has.
 ### 05It's not stretched — what now?
-- Keep TrueStretch running (tray icon) and start VALORANT with Play stretched. While VALORANT is open, the card on the Stretch tab says whether this session stretches, and why not.
+- Keep TrueStretch running (tray icon) and start VALORANT with Play stretched. While VALORANT is open, the picture on the Stretch tab shows whether this session stretches, and why not.
 - The stretch switches on after the map loads — menus stay normal on purpose.
 - Very first time on this PC? That session plays normally. Once you've signed in, close VALORANT and press Play stretched.
 - Still not working? Settings › Report a problem › Support file, then open a bug report and attach it.
@@ -173,7 +173,7 @@ Source: https://truestretch.pro/valorant-true-stretched/
 
 // Guide · VALORANT
 # How to get true stretched resolution in VALORANT (2026)
-Updated 12 December 2026 · for VALORANT 13.11 · by candyqueenjr
+Updated 24 December 2026 · for VALORANT 13.11 · by candyqueenjr
 Short answer: create a narrower custom resolution (1440 × 1080 on a 1080p screen) in your NVIDIA, AMD or Intel driver, set GPU scaling to full screen, put VALORANT on Windowed fullscreen with Fill, and switch the desktop to the stretched size after the match has loaded. Or let TrueStretch do all of it in one click — free and open source.
 ## What is true stretched resolution in VALORANT?
 VALORANT renders at a narrower resolution and the graphics driver stretches the picture across your whole 16:9 screen: players, heads and hitboxes look wider, and there are no black bars. VALORANT has no built-in option for it. Picking 1440 × 1080 in the game's own menu only gives black bars at the sides or a squeezed picture — that's "fake stretched".
@@ -215,7 +215,7 @@ VALORANT reads your screen's shape when it starts and when agent select loads. S
 Still not sure which kind you have? The black bars fix page finds the cause from where the bars are.
 ## FAQ
 ### Can you get banned for true stretched in VALORANT?
-True stretched only changes Windows, driver and VALORANT settings you can change by hand; it doesn't touch game memory or the anti-cheat. Riot doesn't officially support it and hasn't published a rule about it, so nobody can promise anything on Riot's behalf — use it at your own risk.
+Nobody can promise anything on Riot's behalf. True stretched changes Windows, graphics-driver and VALORANT settings that you can also change by hand; it doesn't touch game memory or the anti-cheat. Riot doesn't officially support it. In patch 9.09 it removed one stretched trick, a wider picture in windowed mode at 4:3, and called it an exploit. We found no Riot announcement of bans for true stretched (last checked 24 December 2026), but some players have reported account penalties after using it, and we can't check those reports. A tool that does the steps for you, like TrueStretch, is a third-party app: if you're not sure, don't use it.
 ### Does stretched resolution give more FPS in VALORANT?
 A little when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the processor limits the FPS — common in VALORANT — the difference is small. For real FPS gains see Optimize Max.
 ### Does it work with VALORANT's TPM and Secure Boot rule?
@@ -392,6 +392,7 @@ Buttons such as Report a problem, Get VALORANT or Get the latest driver open a w
 - Settings, backups, logs and your match history are stored in %APPDATA%\TrueStretch. The program itself unpacks into %LOCALAPPDATA%\TrueStretch\<version>.
 - If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor), and while the desktop is stretched session.json does the same, so the right screen always goes back to normal.
 - After Test stretch the settings keep your answer (fills / black bars), the size and which monitor it was (Windows' ID).
+- The small window keeps its last place on your screen in the settings, so it opens where you left it.
 - While Game Color is on, color.json there remembers the screen's previous colour level and which monitor it belongs to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the colour is back.
 - Mouse check (VALORANT › Game setup › Aim › Check my mouse): only while its window is open, TrueStretch counts how many times a second your mouse reports a movement (Windows Raw Input). Keys, clicks and where the pointer is are not recorded; only the resulting number (for example 1000 Hz) is saved in the settings, and listening stops when the window closes.
 - Other programs (VALORANT › Game setup › Your screens): during a match, and when you press Check now, TrueStretch reads from Windows how much of the graphics card each program uses (the numbers of Task Manager's GPU column) and which screen its window is on. Window contents and titles are never read. The result is kept in memory only and is gone when TrueStretch closes.

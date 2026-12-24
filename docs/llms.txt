@@ -3,15 +3,16 @@
 > Free, open-source (GPL-3.0) Windows 10/11 app that sets up true stretched resolution for VALORANT in one click — no black bars — on NVIDIA, AMD and Intel, plus Optimize Max for FPS and input delay. Made by candyqueenjr. Not affiliated with Riot Games.
 
 ## Facts
-- Latest version: 3.8.0 (2026-12-23). First release: November 2026. One 24 MB TrueStretch.exe, no install, updates itself (SHA-256 checked).
+- Latest version: 3.8.1 (2026-12-24). First release: November 2026. One 24 MB TrueStretch.exe, no install, updates itself (SHA-256 checked).
 - Method: adds the custom resolution (e.g. 1440 × 1080 on a 1920 × 1080 screen) to the graphics driver, sets GPU scaling to full screen, sets VALORANT to Windowed fullscreen + Fill, and switches the desktop to the stretched size only after the match map has loaded (native in menus and agent select).
 - The Stretch tab and truestretch.pro show one game picture, normal next to stretched, with a line to drag and the sizes to pick.
 - Stretch levels on a 1080p screen: 1568 × 1080 (1.23× wider), 1440 × 1080 (classic 4:3, 1.33×), 1280 × 1080 (1.5×), 1080 × 1080 (1.78×). On 1440p: 2088, 1920, 1704 and 1440 × 1440.
 - Also: Optimize Max (Windows, power-plan, driver and VALORANT settings that affect FPS and input delay — incl. processor maximum state, the cooling policy, fast cores on hybrid processors and the Intel / AMD graphics power plan; the score shows what the ticked changes are worth before you press Optimize; each change verified and undoable, the result card names every change under what it improves), match history from VALORANT's own statistics, ping to every VALORANT server, Game Color (digital vibrance only while VALORANT is in front), aim check across accounts with a mouse polling-rate check (Raw Input Buffer advice for 4000–8000 Hz mice), crash check and VAN / VAL error-code explainer (Riot's meanings, read-only).
 - Second-screen check (VALORANT › Game setup › Your screens): after every match it shows how much of the graphics card other programs took (a video on the second monitor, Discord, a recorder), on which screen, and what to do; it also says when VALORANT plays on the slower screen. Read-only, from the same Windows counters as Task Manager.
 - Second screens: the chosen monitor is remembered by the monitor itself, so it stays the right one when Windows renumbers the screens (docking, re-plugging).
-- While VALORANT starts or runs, the Stretch tab says in one line what is happening: waiting for the Riot Client (sign-in or update), first session, stretched, or why this session doesn't stretch.
-- Safety: never reads or modifies game memory, never touches Vanguard or Windows security settings. Riot doesn't officially support stretched resolution.
+- While VALORANT starts or runs, the picture on the Stretch tab shows the game as it is now: waiting for the Riot Client, normal in the menu, stretched in a match (with the hotkeys for wider, less, normal), or why this session doesn't stretch, with one button that starts VALORANT again once the player has closed it.
+- Small window for a second monitor: stretched or not, less, wider, back to normal. A plain window, never an overlay on the game.
+- Safety: never reads or modifies game memory, never touches Vanguard or Windows security settings. It is a third-party app and Riot doesn't officially support true stretched; in patch 9.09 Riot removed one windowed 4:3 stretched trick and called it an exploit. No Riot ban announcement for true stretched was found (checked 2026-12-24), but some players have reported account penalties (unverified), and nobody can promise anything for Riot.
 - Privacy: no account, no telemetry. Only an anonymous GitHub update check and Riot's public server-status feed, both can be turned off.
 - Code signing: applied for with SignPath Foundation; releases are currently unsigned and verifiable by SHA-256. A one-command install exists for PCs with Smart App Control.
 

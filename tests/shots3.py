@@ -10,7 +10,8 @@ SHOT_PREFIX=1: the theme in every file name, also with one theme (tools/qa.py ru
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
 Pages: game:valorant (+ :ready / :custom / :offline / :problems / :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
 example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
-Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000).
+Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000),
+mini (the small window; :match / :menu / :first ...).
 Never run while VALORANT is running (it constructs an Engine)."""
 import os, sys, tempfile, time
 from datetime import datetime, timedelta
@@ -47,6 +48,8 @@ ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valor
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:1,welcome:2,welcome:3,welcome:3-fills,welcome:3-bars,welcome:3-still,welcome:4,"
              "game:valorant:ready,game:valorant:custom,game:valorant:offline,game:valorant:problems,"
              "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
+             "game:valorant:live-starting,game:valorant:live-outside,game:valorant:live-again,game:valorant:live-paused,game:valorant:live-native,game:valorant:live-offline,"
+             "mini,mini:match,mini:menu,mini:first,"
              "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
@@ -188,11 +191,13 @@ def _raise(text):
 
 def demo_live(kind=""):
     """Example moments between Play stretched and the end of a game (nothing is started): live-starting, -waiting,
-    -first, -outside, -menu, -match. Empty: the game isn't running."""
+    -first, -outside, -locked, -menu, -paused, -match, -native. Empty: the game isn't running."""
     for box in (e._launch_started, e._session_note, e._first_run, e._signed_in_seen):
         box.clear()
     e.running["valorant"], e._start_checked = kind not in ("", "starting", "waiting"), {"valorant"}
     e.state.data.pop("stretched", None)
+    e.paused = kind == "paused"
+    win._again.clear()
     watcher = e.watchers["valorant"]
     watcher.reset()
     if kind in ("starting", "waiting"):
@@ -202,8 +207,13 @@ def demo_live(kind=""):
         e._signed_in_seen.add("valorant")
     elif kind == "outside":
         e._session_note["valorant"] = "not_prepared"
-    if kind in ("menu", "first", "outside"):
+    elif kind == "again":                   # the player has pressed "Play when I close it"
+        e._session_note["valorant"] = "locked"
+        win._again["valorant"] = time.monotonic() + 600
+    if kind in ("menu", "first", "outside", "again", "paused"):
         watcher.map, watcher.ready = "MainMenuV2", True
+    elif kind == "native":
+        watcher.map, watcher.ready = "Ascent", True
     elif kind == "match":                   # only in memory: never saved, the screen isn't touched
         watcher.map, watcher.ready = "Ascent", True
         e.state.data.update(stretched=True, game="valorant", mode=[1440, 1080, 144])
@@ -239,6 +249,13 @@ def make_dialog(key):
         d._go(int(arg.split("-")[0]))
         wait_for(lambda: d._scanned or d.stack.currentIndex() != 1, 60)
         info.installed, info.extra["downloading"], e.scan_pc = *was, real
+        return d
+    if kind == "mini":                        # the small window for the second monitor
+        from truestretch.ui.mini_window import SIZE, MiniWindow
+        demo_live(arg)
+        demo_stretch("ready")
+        d = MiniWindow(e, win, "valorant")
+        d.resize(*SIZE)
         return d
     if kind == "changes":
         page = win.pages["optimize"]
@@ -367,7 +384,9 @@ def shoot_page(page, w, h, prefix):
             e.remember_test("valorant", "fills" if tab == "tested" else "bars")
             tab = "resolution"
         demo_live(tab[5:] if tab.startswith("live-") else "")
-        state = tab if tab in ("ready", "custom", "offline", "problems") else ""
+        if tab.startswith("live-") and tab.endswith("offline"):
+            demo_live("match")
+        state = "offline" if tab == "live-offline" else tab if tab in ("ready", "custom", "offline", "problems") else ""
         demo_stretch(state)
         win.pages[key].show_tab("resolution" if state or tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
                                 tab or "resolution")
@@ -417,12 +436,14 @@ def shoot_dialog(page, prefix):
     name = f"{prefix}{page.replace(':', '-')}.png"
     d.grab().save(str(OUT / name))
     print("saved", name)
+    if page.startswith("mini"):
+        demo_live()
     d.hide()
     d.deleteLater()
     pump(0.1)
 
 
-DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse")
+DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse", "mini")
 for theme_name in THEMES:
     prefix = f"{theme_name}-" if len(THEMES) > 1 or os.environ.get("SHOT_PREFIX") else ""
     if theme.palette() is not theme.resolve(theme_name):

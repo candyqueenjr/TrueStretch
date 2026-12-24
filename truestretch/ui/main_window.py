@@ -2,6 +2,7 @@
 
 import ctypes
 import threading
+import time
 from ctypes import wintypes
 from datetime import datetime
 
@@ -223,6 +224,9 @@ class MainWindow(QMainWindow):
         self._tray_hint_shown = False
         self._current = None
         self._busy = None               # caption of the background step running right now (see run_background)
+        self.mini = None                # the small window for the second monitor (mini_window.py), while it's open
+        self._again = {}                # gid -> until when "Play when I close it" counts
+        self._checking = False          # Check again is reading the PC
         self._hotkeys = None            # hotkeys.Hotkeys, made on first registration
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(app_icon())
@@ -260,6 +264,7 @@ class MainWindow(QMainWindow):
             self._register_hotkey()
             engine.changed.connect(self.refresh_all)
             engine.message.connect(self.on_message)
+            engine.game_state.connect(self._game_state)
             self.footer_timer = QTimer(self)
             self.footer_timer.timeout.connect(self._refresh_footer)
             self.footer_timer.start(3000)
@@ -425,6 +430,99 @@ class MainWindow(QMainWindow):
         threading.Thread(target=run, name="background-step", daemon=True).start()
         return True
 
+    # ---- Check again --------------------------------------------------------
+
+    CHECK_LIMIT_S = 20                  # a driver that doesn't answer never leaves the button on "Checking…"
+
+    def check_again(self):
+        """Look at the PC again in a worker thread (the window used to stand still meanwhile), then say what was found."""
+        if self._checking:
+            return
+        self._checking = number = object()
+        self._show_checking(True)
+        bridge = _Background(self)
+
+        def finish(found, error):
+            if self._checking is not number:            # took too long, the button is free again
+                return
+            self._checking = False
+            self._show_checking(False)
+            if found is None:
+                log.warning("Check again gave no answer: %s", error)
+                self.engine.notify("warning", "Your PC didn't answer in time. Try Check again in a moment.")
+            else:
+                self.engine.apply_scan(found)
+
+        def read():
+            try:
+                found, error = self.engine.scan_pc(), None
+            except Exception as exc:
+                found, error = None, exc
+            try:
+                bridge.done.emit(found, error)
+            except RuntimeError:                        # the window was closed meanwhile
+                pass
+
+        bridge.done.connect(finish, Qt.QueuedConnection)
+        threading.Thread(target=read, name="check-again", daemon=True).start()
+        QTimer.singleShot(int(self.CHECK_LIMIT_S * 1000), lambda: finish(None, "timeout"))
+
+    def _show_checking(self, on):
+        for b in self.findChildren(QPushButton, "Ghost"):
+            if b.property("check_again"):
+                b.setText("Checking…" if on else "Check again")
+                b.setEnabled(not on)
+
+    # ---- the small window, and playing again after closing the game -------------
+
+    def open_mini(self, quietly=False):
+        """The small window for a second monitor. It comes back with every game until the player closes it."""
+        if self.mini is None:
+            from .mini_window import MiniWindow
+            self.mini = MiniWindow(self.engine, self, self.gid)
+        self.engine.settings.app["mini_window"] = True
+        self.engine.settings.save()
+        self.mini.open(quietly)
+
+    def mini_closed(self):
+        if self.mini is not None:
+            self.mini.deleteLater()
+            self.mini = None
+
+    def stretch_action(self, action, gid=None):
+        """A key or button on the live picture or the small window: more, less, toggle, again."""
+        gid = gid or self.gid
+        if action == "again":
+            self.play_when_closed(gid)
+        else:
+            self._on_hotkey(action)
+
+    AGAIN_S = 15 * 60                   # after that nobody expects VALORANT to start by itself any more
+    AGAIN_WAIT_MS = 6000                # the game saves its files as it exits, and TrueStretch sets them up after 3 s
+
+    def waits_to_play(self, gid):
+        return time.monotonic() < self._again.get(gid, 0)
+
+    def play_when_closed(self, gid):
+        """This session can't stretch: start VALORANT again, stretched, as soon as the player has closed it. A second
+        click takes it back. TrueStretch never closes the game itself."""
+        if self.waits_to_play(gid):
+            self._again.pop(gid)
+        else:
+            self._again[gid] = time.monotonic() + self.AGAIN_S
+        self.engine.changed.emit()
+
+    def _game_state(self, gid, running):
+        if running:
+            app = self.engine.settings.app
+            if app.get("mini_window") and self.mini is None and len(QApplication.screens()) > 1:
+                self.open_mini(quietly=True)
+        elif self.waits_to_play(gid):
+            self._again.pop(gid)
+            QTimer.singleShot(self.AGAIN_WAIT_MS, lambda: self.play(gid) if not self.engine.running.get(gid) else None)
+        else:
+            self._again.pop(gid, None)
+
     def _refresh_top(self):
         e, gid = self.engine, self.gid
         running = e.running.get(gid)
@@ -493,6 +591,8 @@ class MainWindow(QMainWindow):
             # finishes first.
             QTimer.singleShot(0, self._rebuild_pages)
         self.refresh_all()
+        if self.mini is not None:
+            set_dark_title_bar(int(self.mini.winId()), theme.palette()["dark"])
 
     def _build_pages(self):
         for gid in self.engine.games:
@@ -870,6 +970,7 @@ class MainWindow(QMainWindow):
         self.tray_revert = menu.addAction("Back to normal resolution", lambda: self.engine.revert_display("tray"))
         menu.addSeparator()
         menu.addAction(f"Open {APP_NAME}", self.bring_to_front)
+        menu.addAction("Small window", self.open_mini)
         menu.addAction("Quit", self.quit)
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(
@@ -960,6 +1061,8 @@ class MainWindow(QMainWindow):
                 self.tray.showMessage(APP_NAME, "Still running in the tray, so it can switch your resolution back "
                                       "after you play.", QSystemTrayIcon.Information, 3500)
             return
+        if self.mini is not None:
+            self.mini.shut()
         self.engine.settings.save()
         self.engine.shutdown()
         if self.tray:

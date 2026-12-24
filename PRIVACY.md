@@ -58,12 +58,16 @@ removed. Nothing is uploaded: you decide whether to attach it to a bug report.
 ## TrueStretch Social (our posting tool)
 
 The TrueStretch team publishes its own update videos with a small tool called TrueStretch Social. It is used only for
-TrueStretch's own TikTok and YouTube accounts and is never offered to other people.
+TrueStretch's own TikTok, YouTube, Instagram, Facebook and Threads accounts and is never offered to other people.
 
-- It asks TikTok and YouTube only for the account's basic profile (name, avatar, ID) and permission to upload videos
-  to that same account. It never reads followers, messages, comments or anyone else's data.
-- The sign-in tokens are stored only on the maintainer's PC, never in the repository or on any server, and are
-  deleted when access is revoked (TikTok: Settings › Security › Apps and services; Google: account permissions).
+- It asks each platform only for the account's basic profile (name, avatar, ID), permission to publish videos to that
+  same account, and the results of our own posts: views, likes, and the number of comments and followers.
+- It may read the public comments under our own posts (name, text, date), only so we can answer them. It never reads
+  private messages or anyone's private profile.
+- Comments and sign-in tokens are kept only on the maintainer's PC, never in the repository or on any server. Tokens are
+  deleted when access is revoked (TikTok: Settings › Security › Apps and services; Google: account permissions;
+  Facebook, Instagram and Threads: apps and websites). To have a saved comment of yours deleted, write to
+  truestretchapp+feedback@gmail.com.
 - Nothing it receives is sold, shared or used for ads or tracking.
 
 ## Statement

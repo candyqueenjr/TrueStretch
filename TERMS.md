@@ -16,7 +16,7 @@ TrueStretch is free, open-source software for Windows; by downloading or using i
 
 ## TrueStretch Social (our posting tool)
 
-- TrueStretch Social is the small tool the TrueStretch team uses to publish its own update videos to its own TikTok and YouTube accounts. It isn't offered to other users and never posts for anyone else.
+- TrueStretch Social is the small tool the TrueStretch team uses to publish its own update videos to its own TikTok, YouTube, Instagram, Facebook and Threads accounts. It isn't offered to other users and never posts for anyone else.
 - It asks each platform only for the permissions it needs to publish TrueStretch's videos to TrueStretch's own account, and it follows each platform's terms (for TikTok, the [TikTok Terms of Service](https://www.tiktok.com/legal/terms-of-service) and Developer Terms).
 - What it stores is described in the [Privacy page](https://truestretch.pro/privacy/).
 

@@ -3,101 +3,21 @@ an FPS chart of recent matches, what changed things (Optimize Max, stretch size)
 
 import threading
 
-from PySide6.QtCore import QObject, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter
-from PySide6.QtWidgets import QHeaderView, QLabel, QTreeWidget, QTreeWidgetItem, QWidget
+from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtWidgets import QHeaderView, QLabel, QTreeWidget, QTreeWidgetItem
 
 from .. import history
 from ..paths import log
 from . import icons
 from .base_page import Page
+from .fps_chart import FpsChart
 from .responsive import ResponsiveGrid
 from .theme import palette
 from .widgets import BriefLabel, Card, StatCard, button, clear_layout, hbox, label, vbox
 
-CHART_MATCHES = 30
-
 
 class _Bridge(QObject):
     loaded = Signal(object)
-
-
-class FpsChart(QWidget):
-    """Average FPS per match as bars, newest on the right. Matches with Optimize Max changes active are drawn in
-    the success colour, the others in the muted colour; the dashed line is the average of the matches shown."""
-
-    def __init__(self):
-        super().__init__()
-        self.records = []
-        self.setMinimumHeight(170)
-        self.setMouseTracking(True)
-        self._bars = []
-
-    def sizeHint(self):
-        return QSize(600, 190)
-
-    def set_records(self, records):
-        self.records = records[-CHART_MATCHES:]
-        self.update()
-
-    def mouseMoveEvent(self, event):
-        for rect, rec in self._bars:
-            if rect.contains(event.position()):
-                when = history._parse(rec["started"])
-                self.setToolTip(f"{history.map_name(rec.get('map'))} · {when:%d %b, %H:%M} · {rec['fps']:.0f} FPS"
-                                + (" · Optimize Max on" if rec.get("optimized") else "")
-                                + (f" · {rec['stretch']}" if rec.get("stretch") else ""))
-                return
-        self.setToolTip("")
-
-    def paintEvent(self, _event):
-        p = palette()
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing, False)
-        w, h = self.width(), self.height()
-        left, bottom, top = 44, 22, 10
-        if not self.records:
-            painter.setPen(QColor(p["muted"]))
-            painter.drawText(self.rect(), Qt.AlignCenter, "Your matches appear here after you play.")
-            return
-        top_fps = max(r["fps"] for r in self.records)
-        scale_max = max(60.0, top_fps * 1.12)
-        plot_h = h - top - bottom
-        small = QFont(self.font())
-        small.setPointSizeF(8.5)
-        painter.setFont(small)
-        grid = QColor(p["border"])
-        for frac in (0.0, 0.5, 1.0):
-            y = top + plot_h * (1 - frac)
-            painter.setPen(grid)
-            painter.drawLine(left, int(y), w, int(y))
-            painter.setPen(QColor(p["faint"]))
-            painter.drawText(QRectF(0, y - 8, left - 8, 16), Qt.AlignRight | Qt.AlignVCenter, f"{scale_max * frac:.0f}")
-        n = len(self.records)
-        slot = min(46.0, (w - left) / max(n, 1))         # few matches: narrow slots, lined up from the right
-        start = w - slot * n
-        bar_w = max(4.0, min(28.0, slot * 0.64))
-        self._bars = []
-        for i, rec in enumerate(self.records):
-            bh = plot_h * rec["fps"] / scale_max
-            x = start + i * slot + (slot - bar_w) / 2
-            rect = QRectF(x, top + plot_h - bh, bar_w, bh)
-            color = QColor(p["success"] if rec.get("optimized") else p["muted"])
-            if i == n - 1:
-                color = QColor(p["text"])
-            painter.fillRect(rect, color)
-            self._bars.append((QRectF(start + i * slot, top, slot, plot_h), rec))
-        avg = sum(r["fps"] for r in self.records) / n
-        y = top + plot_h * (1 - avg / scale_max)
-        pen = painter.pen()
-        pen.setColor(QColor(p["accent"]))
-        pen.setStyle(Qt.DashLine)
-        painter.setPen(pen)
-        painter.drawLine(left, int(y), w, int(y))
-        painter.setPen(QColor(p["faint"]))
-        painter.drawText(QRectF(left, h - bottom + 4, w - left, bottom - 4), Qt.AlignLeft | Qt.AlignVCenter,
-                         f"Last {n} match{'es' if n != 1 else ''} · newest on the right · dashed line = average "
-                         f"{avg:.0f} FPS")
 
 
 class _MatchTree(QTreeWidget):
@@ -134,17 +54,8 @@ class MatchesPage(Page):
         self.content.addWidget(grid)
 
         chart_card = self.chart_card = Card(padding=18, spacing=10)
-        legend = hbox(label("FPS per match", "H2"), None, spacing=14)
-        for color_key, text in (("success", "Optimize Max on"), ("muted", "Before Optimize Max"),
-                                ("text", "Latest")):
-            sw = QLabel()
-            sw.setFixedSize(10, 10)
-            sw.setProperty("swatch", color_key)
-            legend.addWidget(sw)
-            legend.addWidget(label(text, "Faint"))
-        self.legend = legend
         self.chart = FpsChart()
-        chart_card.add(legend, self.chart)
+        chart_card.add(label("FPS per match", "H2"), self.chart)
         self.content.addWidget(chart_card)
 
         self.insights_card = Card(padding=18, spacing=10)
@@ -222,16 +133,13 @@ class MatchesPage(Page):
                                "of frames under 60 FPS")
         self.cards["latency"].set(f"{st['latency']:.1f} ms" if st["latency"] is not None else "–",
                                   "VALORANT's own engine latency")
-        for i in range(self.legend.count()):
-            w = self.legend.itemAt(i).widget()
-            if w is not None and w.property("swatch"):
-                w.setStyleSheet(f"background:{p[w.property('swatch')]};")
-        self.chart.set_records(recs)
+        ba = history.before_after(recs)
+        self.chart.set_records(recs, ba)
         # A chart of one or two bars is mostly empty space; it appears once there's a trend to show.
         self.chart_card.setVisible(len(recs) >= 5)
         self._has_stretch = any(r.get("stretch") for r in recs)               # no stretch sizes known yet: hidden
         self._fit_columns()
-        self._render_insights(recs)
+        self._render_insights(recs, ba)
         self.tree.clear()
         for rec in reversed(recs):
             when = history._parse(rec["started"])
@@ -263,20 +171,15 @@ class MatchesPage(Page):
         self.tree.setColumnHidden(6, narrow)
         self.tree.setColumnHidden(7, narrow or not self._has_stretch)
 
-    def _render_insights(self, recs):
+    def _render_insights(self, recs, ba):
         clear_layout(self.insights)
         p = palette()
         lines = []
-        on = [r for r in recs if r.get("optimized")][-10:]
-        off = [r for r in recs if not r.get("optimized")][-10:]
-        if on and off:
-            a, b = history.stats(on)["fps"], history.stats(off)["fps"]
-            if a and b:
-                change = a / b - 1
-                lines.append(("wand", p["success"] if change >= 0 else p["warning"],
-                              f"With Optimize Max: {a:.0f} FPS on average ({len(on)} matches) vs {b:.0f} FPS before "
-                              f"({len(off)} matches) — {change * 100:+.0f}%. Maps and modes change FPS too, so this "
-                              "gets more accurate with every match."))
+        if ba and ba["on"] and ba["off"]:
+            kind, text = history.verdict(ba)
+            change = f" {ba['change'] * 100:+.0f}%." if ba["change"] is not None and kind != "capped" else ""
+            lines.append(("wand", p["warning"] if kind == "less" else p["success"],
+                          f"Optimize Max: {ba['before']:.0f} → {ba['after']:.0f} FPS.{change} {text}"))
         by_size = {}
         for r in recs:
             if r.get("stretch"):

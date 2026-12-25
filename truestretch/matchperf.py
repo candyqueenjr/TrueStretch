@@ -46,8 +46,6 @@ _VALUE = re.compile(r"^\s+([A-Za-z][A-Za-z0-9 .+()]*?)\s*:\s*(-?\d+(?:\.\d+)?)\s
 _BUCKET = re.compile(r"^Game Thread Frames (Under|Over) (\d+) fps$")
 
 GPU_BOUND, CPU_BOUND = 0.80, 0.60     # share of each frame the graphics card was busy
-COMPARE_KEEP = 5                      # before/after Optimize Max: at most the 5 nearest matches on each side
-COMPARE_MIN_MINUTES = 5.0             # ... and at least 5 minutes of play on each side, or no comparison
 
 
 def _utc(m):
@@ -272,40 +270,5 @@ def all_matches(log_dir):
     return sorted(out, key=lambda m: m["started"])
 
 
-def _latency(matches):
-    """Frame-weighted average engine latency (ms) of a list of match summaries, or None unless every match has it
-    (a mix would compare different sets of matches)."""
-    if not matches or any(m.get("latency") is None for m in matches):
-        return None
-    frames = [m["fps"] * m["minutes"] * 60.0 for m in matches]
-    total = sum(frames)
-    return sum(m["latency"] * f for m, f in zip(matches, frames)) / total if total > 0 else None
-
-
-def _average(matches):
-    """Time-weighted average FPS (= all frames / all seconds) and total minutes of a list of match summaries."""
-    minutes = sum(m["minutes"] for m in matches)
-    return (sum(m["fps"] * m["minutes"] for m in matches) / minutes if minutes > 0 else None), minutes
-
-
-def compare(matches, since, keep=COMPARE_KEEP, min_minutes=COMPARE_MIN_MINUTES):
-    """Average FPS of the matches before vs after `since` (the first Optimize Max change, local datetime):
-    {"before", "after" (FPS), "n_before", "n_after", "change" (after / before - 1), "latency_before",
-    "latency_after" (engine latency ms, None unless every match on that side has it)} or None when either side has no
-    match or less than `min_minutes` of play. A match that was running at `since` counts on neither side."""
-    if not since:
-        return None
-    before = [m for m in matches if m["ended"] < since][-keep:]
-    after = [m for m in matches if m["started"] >= since][-keep:]
-    if not before or not after:
-        return None
-    fb, mb = _average(before)
-    fa, ma = _average(after)
-    if not fb or not fa or mb < min_minutes or ma < min_minutes:
-        return None
-    return {"before": fb, "after": fa, "n_before": len(before), "n_after": len(after), "change": fa / fb - 1.0,
-            "latency_before": _latency(before), "latency_after": _latency(after)}
-
-
-__all__ = ["parse_rounds", "last_match", "split_matches", "summary", "limit", "latest", "all_matches", "compare",
+__all__ = ["parse_rounds", "last_match", "split_matches", "summary", "limit", "latest", "all_matches",
            "cpu_split"]

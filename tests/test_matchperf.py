@@ -193,28 +193,11 @@ d = Path(tempfile.mkdtemp(prefix="ts-mcmp-"))
 allm = mp.all_matches(d)
 check(len(allm) == 3 and [round(m["fps"]) for m in allm] == [100, 90, 110], "all_matches: oldest first, no duplicates "
       f"({[round(m['fps']) for m in allm]})")
-since = loc(12, 9, 0)
-c = mp.compare(allm, since)
-check(c and abs(c["before"] - 95.0) < 0.01 and abs(c["after"] - 110.0) < 0.01 and c["n_before"] == 2
-      and c["n_after"] == 1, f"compare: time-weighted 95 -> 110 FPS ({c})")
-check(c and abs(c["change"] - (110 / 95 - 1)) < 1e-9, "compare: change = after / before - 1")
-check(mp.compare(allm, None) is None, "compare: nothing applied -> no comparison")
-check(mp.compare(allm, loc(9, 0, 0)) is None and mp.compare(allm, loc(15, 0, 0)) is None,
-      "compare: all matches on one side -> no comparison")
-check(mp.compare(allm, loc(10, 11, 5)) and mp.compare(allm, loc(10, 11, 5))["n_before"] == 1
-      and mp.compare(allm, loc(10, 11, 5))["n_after"] == 1, "compare: the match running at apply time counts on neither side")
-check(mp.compare(allm, since, min_minutes=11) is None, "compare: too little play on a side -> no comparison")
-check(mp.compare(allm, since, keep=1)["n_before"] == 1 and abs(mp.compare(allm, since, keep=1)["before"] - 90) < 0.01,
-      "compare: only the nearest matches before")
 check(mp.all_matches(Path(tempfile.mkdtemp()) / "missing") == [], "all_matches: missing folder -> []")
 
-it = _match_perf(FakeEngine(), d, since=since)
-check(it and "Since Optimize Max" in it.why and "110 FPS on average over 1 match," in it.why
-      and "before: 95 FPS over 2 matches (+16%)" in it.why, f"row: before/after sentence ({it and it.why})")
-check(it and any(x.startswith("before/after") for x in it.debug), "row: comparison in the diagnostics")
 it = _match_perf(FakeEngine(), d)
-check(it and "Since Optimize Max" not in it.why, "row: nothing applied -> no comparison sentence")
-
+check(it and "Since Optimize Max" not in it.why and it.go == ("Your matches", "matches"),
+      "row: only the last match, with a way to all of them (before / after is a picture since 3.8.2)")
 
 
 # ---- engine latency (the game's own part of the input delay) --------------------------------------------------
@@ -282,35 +265,6 @@ try:
 finally:
     mp._cpus = real_cpus
 
-# before vs after: latency on both sides (frame-weighted across matches)
-dl = Path(tempfile.mkdtemp(prefix="ts-mlat-"))
-(dl / "ShooterGame-backup-2026.11.10-10.00.00.log").write_text(
-    HEAD + block(0, 30000, 300.0, 2.0, stamp=at(10, 10, 5), latency=8.0)
-    + block(0, 60000, 600.0, 2.0, stamp=at(10, 11, 10), latency=6.5), encoding="utf-8")
-(dl / "ShooterGame.log").write_text(
-    HEAD + block(0, 66000, 600.0, 2.0, stamp=at(14, 20, 10), latency=5.5), encoding="utf-8")
-cl = mp.compare(mp.all_matches(dl), since)
-check(cl and abs(cl["latency_before"] - (8.0 * 30000 + 6.5 * 60000) / 90000) < 1e-9 and cl["latency_after"] == 5.5,
-      f"compare: latency before 7.0 -> after 5.5 ms ({cl})")
-it = _match_perf(FakeEngine(), dl, since=since)
-check(it and "Game delay since Optimize Max: 5.5 ms, before: 7.0 ms." in it.why, f"row: latency before/after ({it and it.why})")
-(dl / "ShooterGame.log").write_text(
-    HEAD + block(0, 66000, 600.0, 2.0, stamp=at(14, 20, 10), latency=None), encoding="utf-8")
-cl = mp.compare(mp.all_matches(dl), since)
-check(cl and cl["latency_after"] is None and cl["latency_before"] is not None, "compare: a side without latency -> None")
-it = _match_perf(FakeEngine(), dl, since=since)
-check(it and "Since Optimize Max" in it.why and "Game delay since" not in it.why,
-      "row: FPS comparison kept, latency comparison hidden when a side lacks it")
-check(mp._latency([]) is None, "latency average: nothing -> None")
-
-
-opt._fps_cap = lambda engine: 110.0
-try:
-    it = _match_perf(FakeEngine(), d, since=since)
-    check(it and "Since Optimize Max" not in it.why, "row: FPS at the in-game cap -> no comparison (it says nothing)")
-finally:
-    opt._fps_cap = real_cap
-
 # applied_since: the oldest change still in the undo file
 o = Optimizer(FakeEngine())
 UNDO_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -346,10 +300,6 @@ if real.is_dir():
     check(it is None or it.id == "match_perf", "real scan step builds the row (or none)")
     allr = mp.all_matches(real)
     check(all(m["started"] <= m["ended"] for m in allr), f"real: {len(allr)} matches across all logs, start <= end")
-    if len(allr) >= 2:
-        mid = allr[len(allr) // 2]["started"]
-        cr = mp.compare(allr, mid)
-        print(f"INFO real before/after split at {mid:%d %b %H:%M}: {cr}")
     if it:
         print(f"INFO real row: {it.title} | {it.why} | {it.note}")
 else:

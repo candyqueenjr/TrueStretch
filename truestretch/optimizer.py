@@ -46,9 +46,12 @@ class Item:
     link: str = ""                    # for info items that point somewhere (driver download)
     group_note: str = ""              # one sentence shown once under the group's heading (not per row)
     blocked: str = ""                 # why it can't be applied right now
+    go: tuple = ()                    # (button text, place) for a row that is about another part of TrueStretch
+    off: object = None                # for rows covering several files: the paths that aren't at the target right now
     _apply: object = None             # callable() - does the change
     _snapshot: object = None          # callable() -> json-able undo data
     _restore: object = None           # callable(data) - puts the original back
+    _merge: object = None             # callable(first, now) -> undo data covering both (another plan, a new account)
     _admin_cmds: list = field(default_factory=list)            # for admin items: cmd lines to run elevated
     _admin_undo: object = None        # callable(data) -> cmd lines
     # How to put the original back WITHOUT this scan's item (stored in the undo file when the change is made):
@@ -285,7 +288,7 @@ def _power(pc, engine=None):
                 note=note,
                 debug=[f"plan: {plan}", f"power mode overlay: {name}", f"play mode: {play_mode}"],
                 _apply=lambda: _overlay_set(BEST_PERFORMANCE), _snapshot=lambda: current,
-                fallback={"kind": "overlay"},
+                fallback={"kind": "overlay"}, go=("Open Power", "power") if getattr(pc, "laptop", False) else (),
                 _restore=lambda d: _overlay_set(d))
 
 
@@ -415,10 +418,10 @@ def _fps_cap(engine):
         return None
 
 
-def _match_perf(engine, log_dir=None, since=None):
+def _match_perf(engine, log_dir=None):
     """Read-only: how VALORANT really ran in the last match - average FPS, what limits it (graphics card, processor or
-    the FPS cap), stutters and memory - from the game's own per-round statistics in its log. `since` = time of the
-    first Optimize Max change still in place: then the matches before and after it are compared too."""
+    the FPS cap), stutters and memory - from the game's own per-round statistics in its log. (Before and after Optimize
+    Max is a picture since 3.8.2: history.before_after, ui/fps_chart.py.)"""
     from . import matchperf
     from .games.valorant import LOG_DIR
     info = matchperf.latest(log_dir or LOG_DIR)
@@ -465,21 +468,9 @@ def _match_perf(engine, log_dir=None, since=None):
              f"{_mb(info['total_mb'])}, others MB {_mb(info['others_mb'])}, engine latency {_ms(info.get('latency'))}, "
              f"cpu game {_ms(info.get('game_cpu'))}% sys {_ms(info.get('sys_cpu'))}% -> threads game {_ms(game_thr)} "
              f"others {_ms(other_thr)} of {cpus}"]
-    cmp = matchperf.compare(matchperf.all_matches(log_dir or LOG_DIR), since) if since and kind != "cap" else None
-    if cmp:
-        n_a, n_b = cmp["n_after"], cmp["n_before"]
-        why.append(f"Since Optimize Max ({since:%d %b}): {cmp['after']:.0f} FPS on average over {n_a} "
-                   f"match{'es' if n_a != 1 else ''}, before: {cmp['before']:.0f} FPS over {n_b} "
-                   f"match{'es' if n_b != 1 else ''} ({cmp['change'] * 100:+.0f}%). Maps and modes change FPS too, "
-                   "so this gets more accurate with every match.")
-        lb, la = cmp.get("latency_before"), cmp.get("latency_after")
-        if lb is not None and la is not None:
-            why.append(f"Game delay since Optimize Max: {la:.1f} ms, before: {lb:.1f} ms.")
-        debug.append(f"before/after {since:%Y-%m-%d %H:%M}: {cmp['before']:.1f} ({n_b}) -> {cmp['after']:.1f} "
-                     f"({n_a}), {cmp['change'] * 100:+.1f}%, latency {_ms(lb)} -> {_ms(la)}")
     return Item("match_perf", "Your PC", f"Your last match: {fps:.0f} FPS average", " ".join(w for w in why if w),
                 f"{fps:.0f} FPS", f"{hz}+ FPS" if hz else "—", INFO, "More FPS", 2, note=" ".join(notes),
-                debug=debug)
+                debug=debug, go=("Your matches", "matches"))
 
 
 def _cpu_sentence(game, others, cpus):
@@ -737,6 +728,7 @@ def _valorant_items(engine):
                       "Off", IMPROVE if any_on else DONE, "Lower input delay", 3, blocked=blocked,
                       note=f"All {count(len(targets), 'account')} on this PC.", debug=dbg,
                       _apply=writer(SECTION, {"bUseVSync": "False"}), _snapshot=snap(SECTION, ["bUseVSync"]),
+                      _merge=_both, off={p for p, v in values.items() if (v or "False").lower() == "true"},
                       _restore=restore(SECTION)))
     for key, title, why, level in SG:
         values, dbg = per_account("ScalabilityGroups", key)
@@ -746,7 +738,8 @@ def _valorant_items(engine):
         items.append(Item(f"val_{key}", "VALORANT files", title, why + " Set to Low for maximum FPS.",
                           shown(values, QUALITY_NAMES), "Low", DONE if all_low else IMPROVE, "More FPS", level,
                           blocked=blocked, note=f"All {count(len(targets), 'account')} on this PC.", debug=dbg,
-                          _apply=writer("ScalabilityGroups", {key: "0"}),
+                          _apply=writer("ScalabilityGroups", {key: "0"}), _merge=_both,
+                          off={p for p, v in values.items() if v not in (None, "0")},
                           _snapshot=snap("ScalabilityGroups", [key]), _restore=restore("ScalabilityGroups")))
     from .optimizer_more import MORE_VALORANT
     for section, key, title, want, names, why, impact, level in MORE_VALORANT:
@@ -757,9 +750,16 @@ def _valorant_items(engine):
         items.append(Item(f"val_{key}", "VALORANT files", title, why, shown(values, names), names.get(want, want),
                           DONE if ok else IMPROVE, impact, level, blocked=blocked,
                           note=f"All {count(len(targets), 'account')} on this PC.", debug=dbg,
-                          _apply=writer(section, {key: want}), _snapshot=snap(section, [key]),
+                          _apply=writer(section, {key: want}), _snapshot=snap(section, [key]), _merge=_both,
+                          off={p for p, v in values.items() if v not in (None, want)},
                           _restore=restore(section)))
     return items
+
+
+def _both(first, now):
+    """Undo data for a row that is set again: the first original of everything known, plus what joined since (an account
+    that signed in later, a shortcut that was in use then)."""
+    return {**now, **first} if isinstance(first, dict) and isinstance(now, dict) else first
 
 
 def _write_ini(game, engine, target, section, values):
@@ -798,7 +798,7 @@ def _info_items(engine, pc):
     if pc.laptop and pc.on_battery:
         items.append(Item("battery", "Your PC", "Laptop is on battery", "On battery, Windows and the graphics card "
                           "limit performance a lot.", "Battery", "Plugged in", INFO, "More FPS", 3,
-                          note="Plug the charger in while you play."))
+                          note="Plug the charger in while you play.", go=("Open Power", "power")))
     for g in pc.gpus:
         days = g.driver_age_days
         if days and days > 180:
@@ -907,7 +907,7 @@ class Optimizer:
             ("Network connection", more.network_item),
             ("Windows Update uploads (Delivery Optimization)", more.delivery_item),
             ("Graphics drivers, battery, memory integrity", lambda: _info_items(e, pc)),
-            ("Your last match (VALORANT's own statistics)", lambda: _match_perf(e, since=self.applied_since())),
+            ("Your last match (VALORANT's own statistics)", lambda: _match_perf(e)),
             ("Settings inside VALORANT", lambda: _in_game_items(e)),
             ("Graphics panel settings", lambda: more.panel_items(vendor) if vendor in ("amd", "intel") else []),
         ]
@@ -933,7 +933,76 @@ class Optimizer:
             progress(len(steps), len(steps), "Done")
         self.items = items
         self.scanned_at = datetime.now()
+        self._note_held()
         return items
+
+    # what didn't stay ------------------------------------------------------
+    def _note_held(self):
+        """Remember which of TrueStretch's changes were really in place in a scan. Only those can be called "changed
+        back" later: a change that never worked is something else."""
+        undo = self._undo_data()
+        fresh = [i for i in self.items if i.state == DONE and i.id in undo and not undo[i.id].get("held")]
+        for item in fresh:
+            undo[item.id]["held"] = True
+            if item.id == "power":                   # Windows keeps one power mode plugged in and one on battery
+                undo[item.id]["battery"] = self._on_battery()
+            undo[item.id].pop("left", None)
+        if fresh:
+            try:
+                self._save_undo(undo)
+            except OSError as exc:                   # only the notice depends on it; a scan never fails over it
+                log.warning("Couldn't note what is in place: %s", exc)
+
+    @staticmethod
+    def _on_battery():
+        from . import playmode
+        try:
+            return bool(playmode.power().on_battery)
+        except Exception:                            # can't tell: treated as plugged in, like a desktop PC
+            return False
+
+    def went_back(self):
+        """The rows TrueStretch had set, that were in place, and that aren't any more: an update of Windows, a driver or
+        a program put them back, or the player did. Nothing while a restart is still due or the player said to leave it."""
+        waiting = {c["id"] for c in self.changes() if c["restart_pending"]}
+        out = []
+        for iid, entry in self._undo_data().items():
+            item = self.get(iid)
+            if (item is None or not entry.get("held") or not item.can_apply or iid in waiting
+                    or item.target != entry.get("to") or entry.get("left") == item.current):
+                continue
+            if iid == "power" and entry.get("battery") != self._on_battery():
+                continue                             # the charger went in or out: that is the other mode
+            if item.off is not None and not set(item.off) & set(entry.get("data") or {}):
+                continue                             # only an account that is new since then: nothing changed back
+            out.append(item)
+        return sorted(out, key=lambda i: -i.level)
+
+    def leave(self, ids):
+        """The player wants these the way they are now: not reported again unless they change once more."""
+        undo = self._undo_data()
+        for iid in ids:
+            item = self.get(iid)
+            if iid in undo and item is not None:
+                undo[iid]["left"] = item.current
+                self._record(f"{item.title}: left at {item.current}")
+        self._save_undo(undo)
+
+    def left_ids(self):
+        return {iid for iid, entry in self._undo_data().items() if entry.get("left") is not None}
+
+    @staticmethod
+    def _set_again(entry, item):
+        """A row that already has its original stored is set once more: keep the FIRST original, add what it doesn't
+        cover (another power plan, a new account), and count the restart from now."""
+        if item.id == "power":
+            entry.pop("held", None)                  # noted anew by the next scan, with today's power source
+        if item._merge and item._snapshot:
+            entry["data"] = item._merge(entry.get("data"), item._snapshot())
+            if isinstance(entry.get("fallback"), dict) and "value" in entry["fallback"]:
+                entry["fallback"]["value"] = entry["data"]
+        entry["again"] = datetime.now().isoformat(timespec="seconds")
+        entry.pop("left", None)
 
     def score(self, after=()):
         """0-100: how much of what TrueStretch can optimize automatically already is (weighted by impact).
@@ -971,6 +1040,9 @@ class Optimizer:
                 if item.id not in undo and item._snapshot:
                     undo[item.id] = self._entry(item, item._snapshot())
                     self._save_undo(undo)
+                elif item.id in undo:
+                    self._set_again(undo[item.id], item)
+                    self._save_undo(undo)
                 item._apply()
                 if item.restart and item.id in undo:
                     undo[item.id]["restart"] = True
@@ -996,6 +1068,8 @@ class Optimizer:
                     pos += len(item._admin_cmds)
                     bad = [c for c in own if c is not None and c not in OK_CODES]
                     done = not bad
+                    if done and item.id not in fresh_admin:
+                        self._set_again(undo[item.id], item)
                     if done and (item.restart or 3010 in own):
                         undo[item.id]["restart"] = True
                     results.append((item, done, "" if done else code_words(bad[0])))
@@ -1049,13 +1123,11 @@ class Optimizer:
             booted = None
         out = []
         for iid, entry in self._undo_data().items():
-            try:
-                when = datetime.fromisoformat(entry.get("time", ""))
-            except (TypeError, ValueError):
-                when = None
+            when, last = _time(entry.get("time")), _time(entry.get("again"))
+            last = last or when                      # set again later: the restart is due from then
             out.append({"id": iid, "title": entry.get("title", iid), "group": entry.get("group", ""), "time": when,
                         "from": entry.get("from", ""), "to": entry.get("to", ""), "impact": entry.get("impact", ""),
-                        "restart_pending": bool(entry.get("restart") and when and booted and when > booted)})
+                        "restart_pending": bool(entry.get("restart") and last and booted and last > booted)})
         out.sort(key=lambda c: c["time"] or datetime.min, reverse=True)
         return out
 
@@ -1180,6 +1252,13 @@ class Optimizer:
             lines += [f"{t:%H:%M:%S}  {text}" for t, text in self.history]
         from .support import _scrub
         return _scrub("\n".join(lines))          # no account ids in a report people paste into bug reports
+
+
+def _time(text):
+    try:
+        return datetime.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
 
 
 def is_game_running():

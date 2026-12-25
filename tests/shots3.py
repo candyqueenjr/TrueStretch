@@ -8,8 +8,7 @@
 
 SHOT_PREFIX=1: the theme in every file name, also with one theme (tools/qa.py runs the themes side by side).
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
-Pages: game:valorant (+ :ready / :custom / :offline / :problems / :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize, optimize:result (example result card and
-example changes), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
+Pages: game:valorant (+ :ready / :custom / :offline / :problems / :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize (example settings; + :open / :back / :done / :first / :result / :everything), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000),
 mini (the small window; :match / :menu / :first ...).
 Never run while VALORANT is running (it constructs an Engine)."""
@@ -32,6 +31,8 @@ from truestretch.settings import Settings
 from truestretch.games import GAMES
 from truestretch.engine import Engine
 from truestretch.ui import theme
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import demo                                                  # noqa: E402
 from truestretch.ui.main_window import ConfirmResolutionDialog, MainWindow
 
 if os.environ.get("SHOT_PUBLIC"):   # pictures that get published (social videos): never this PC's monitor names
@@ -44,7 +45,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SHOT_SIZES", "1440x900,1100x760,900x620").split(",")]
 THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
 ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:power-desktop,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
-             "optimize,optimize:result,matches,"
+             "optimize,optimize:open,optimize:back,optimize:done,optimize:first,optimize:result,optimize:everything,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:1,welcome:2,welcome:3,welcome:3-fills,welcome:3-bars,welcome:3-still,welcome:4,"
              "game:valorant:ready,game:valorant:custom,game:valorant:offline,game:valorant:problems,"
              "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
@@ -82,20 +83,6 @@ def wait_for(cond, tries=400):
         pump(0.05)
         if cond():
             return
-
-
-def demo_matches():
-    """Example history (nobody's real matches): 24 matches, Optimize Max applied after the 12th."""
-    maps = ["Ascent", "Duality", "Triad", "Bonsai", "Jam", "Infinity", "Pitt", "Juliett"]
-    demo, t0 = [], datetime(2026, 11, 10, 19, 0)
-    for i in range(24):
-        opt_on = i >= 12
-        fps = (231 if opt_on else 204) + (i * 37 % 23) - 11
-        demo.append({"started": (t0 + timedelta(hours=9 * i)).isoformat(timespec="seconds"),
-                     "map": maps[i % len(maps)], "minutes": 26 + i * 7 % 13, "rounds": 20, "fps": float(fps),
-                     "slow_share": 0.004 if opt_on else 0.011, "latency": 5.2 if opt_on else 6.1, "gpu_busy": 0.4,
-                     "limit": "cpu", "hitches": 0, "stretch": "1440 × 1080", "optimized": opt_on})
-    return demo
 
 
 def demo_pings():
@@ -162,25 +149,6 @@ FAKE_RELEASE = updater.Release(
     version="9.9.9", tag="v9.9.9", url="https://example.invalid/release", download="", size=23_000_000, sha256="",
     notes="## TrueStretch 9.9.9 — Example\n\n**What's new**\n- An example entry for the screenshot.\n- Another one.\n\n"
           "**What's fixed**\n- A fix.\n\nAlready using TrueStretch? It updates itself.")
-
-
-def demo_optimize(page):
-    """Example result card and Your changes entries (written to the temporary APPDATA, nothing on the PC changes)."""
-    from truestretch import optimizer as opt
-    from truestretch.ui.optimize_page import summarize
-    now = datetime.now().replace(microsecond=0)
-    rows = [("game_dvr", "Xbox Game Bar background recording", "Windows", "On", "Off", "More FPS", False),
-            ("cpu_min", "Processor minimum state (plugged in)", "Windows power", "5%", "100%", "Steadier FPS", False),
-            ("usb_suspend", "USB selective suspend (plugged in)", "Windows power", "Enabled", "Disabled",
-             "Consistent input", False),
-            ("flip_model", "Optimizations for windowed games", "Windows", "Off", "On", "Lower input delay", False),
-            ("hags", "Hardware-accelerated GPU scheduling", "Windows", "Off", "On", "Lower input delay", True)]
-    items = [opt.Item(i, g, t, "", a, b, opt.DONE, imp, 2, restart=r) for i, t, g, a, b, imp, r in rows]
-    page.last_run = summarize([(it, True, "") for it in items])
-    page.last_run["score"] = (74, 89)
-    page.opt._save_undo({it.id: {"time": (now - timedelta(minutes=n)).isoformat(), "title": it.title,
-                                 "group": it.group, "from": it.current, "to": it.target, "impact": it.impact,
-                                 "restart": it.restart} for n, it in enumerate(items)})
 
 
 def _raise(text):
@@ -262,7 +230,7 @@ def make_dialog(key):
         if not page._scanned:
             win.navigate("optimize")
             wait_for(lambda: page._scanned and not page.busy)
-        demo_optimize(page)
+        demo.optimize(page, "back")
         from truestretch.ui.optimize_page import ChangesDialog
         return ChangesDialog(page)
     if kind == "welcome":
@@ -365,18 +333,13 @@ def shoot_page(page, w, h, prefix):
     if key == "optimize":
         opt_page = win.pages["optimize"]
         wait_for(lambda: opt_page._scanned and not opt_page.busy)
-        if tab == "result":
-            demo_optimize(opt_page)
-        else:
-            opt_page.last_run = None
-            opt_page.opt._save_undo({})
-        opt_page.filter = "all" if tab == "everything" else "todo"      # optimize:everything = every row
-        opt_page.filter_seg.buttons[opt_page.filter].setChecked(True)
-        opt_page.render()
+        demo.optimize(opt_page, "" if tab == "everything" else tab)
+        if tab == "everything":
+            opt_page._toggle_line("right")
     elif key == "matches":
         mp = win.pages["matches"]
         wait_for(lambda: mp._loaded and not mp.busy, 200)
-        mp.records = [] if tab == "empty" else demo_matches()
+        mp.records = [] if tab == "empty" else demo.matches()
         mp.render()
     elif key.startswith("game:"):
         gs.pop("stretch_test", None)
@@ -391,9 +354,9 @@ def shoot_page(page, w, h, prefix):
         win.pages[key].show_tab("resolution" if state or tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
                                 tab or "resolution")
         if tab.startswith("power"):
-            demo = demo_power(tab)
-            win.engine.power = demo[0]          # the tab's warning icon follows the example charger too
-            win.pages[key].power.set_demo(*demo)
+            example = demo_power(tab)
+            win.engine.power = example[0]          # the tab's warning icon follows the example charger too
+            win.pages[key].power.set_demo(*example)
             win.pages[key]._sections["power"].setVisible(True)
         else:
             from truestretch import playmode as _pm

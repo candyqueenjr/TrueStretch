@@ -129,7 +129,8 @@ from truestretch.ui.optimize_page import OptimizePage                  # noqa: E
 item = lambda i, restart=False, state=opt.IMPROVE: types.SimpleNamespace(id=i, can_apply=True, state=state,
                                                                           restart=restart)
 page = types.SimpleNamespace(selected=set(), unticked=set(),
-                             opt=types.SimpleNamespace(items=[item("a"), item("b", restart=True), item("c")]))
+                             opt=types.SimpleNamespace(items=[item("a"), item("b", restart=True), item("c")],
+                                                       went_back=lambda: [], left_ids=lambda: set()))
 OptimizePage._sync_selection(page)
 check(page.selected == {"a", "c"}, "after a scan: everything ticked except the change that needs a restart")
 page.selected.add("b")

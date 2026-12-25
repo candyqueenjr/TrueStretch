@@ -2,6 +2,44 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.2] — 2026-12-25
+
+Optimize Max: the answer on one card, settings that changed back, and your own FPS before and after. Patch: the owner's 12-16 rule ("every day, small numbers"); it lives on an existing page.
+
+### Added
+- `Optimizer.went_back` / `leave` / `left_ids`: undo entries remember that a change was really in place (`held`), so a scan can tell "changed back" from "never worked". Not reported: a restart that is still due, a new target, an account that is new since then, the power mode of the other power source, rows that are blocked right now.
+- `MainWindow._watch_back`: a quiet scan 90 s after the start and every 6 hours, only when Optimize Max has changed something and never while VALORANT starts or runs. Said once per set of settings; a click on the Windows notification opens Optimize. Also on My PC and in *Your changes*.
+- `history.before_after` / `verdict` and `ui/fps_chart.py`: matches before and with Optimize Max as one divided picture, on Optimize and on Matches. Under 3 % is called the same; at the player's own FPS limit no percentage is claimed.
+
+### Changed
+- `ui/optimize_board.py`: the first card is score now → after, one line per group (one cell per setting, tick for the group, click opens its settings) and one button. The full list with filters and the Technical report is folded under *Show every setting*.
+- *To do* counts only what Optimize can do; the game's own settings stand on their own line.
+- Rows can link to the part they talk about (`Item.go`): Power, Servers, Matches, Restart now.
+- The result card stands right under the first card; the separate before / after sentence in *Your last match* is gone.
+
+### Fixed
+- Optimize and Matches each calculated before / after on their own (5 and 10 matches) and could show different percentages.
+- Setting a row again on another Windows power plan, or after a new VALORANT account signed in, left that plan or account out of Undo (`Item._merge`).
+- Setting a restart row again didn't remind of the restart.
+- At 900 px a badge could run into a long row title.
+- Map names: Summit, Gauntlet, the Team Deathmatch maps, Basic Training.
+
+### Removed
+- `matchperf.compare` (replaced by `history.before_after`).
+
+### Tests
+- `test_optimize_board` (new, CI). `test_ui`, `test_matchperf`, `test_history` updated. `tests/demo.py`: one set of example data for `shots3`, `shots_site` and tests.
+
+### Checked today (full QA, 2026-12-25)
+
+- ✅ **Every code file:** 144 files in 6 folders, 35,156 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 47/47 test files, 2,115 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 87.8 % of the app (12,977 of 14,777 statements). Least covered: ui/main_window.py 70 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 76 %, updater.py 78 %
+- ✅ **Website, README, docs:** check_docs + 248 local links on 11 pages
+- ✅ **Every screen:** 276 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — compared with the last release, every changed one looked at
+
 ## [3.8.1] — 2026-12-24
 
 Playing a match: the picture is the live status, plus the small window. Patch: the owner's 12-16 rule ("every day, small numbers"); 3.8.0 was yesterday.

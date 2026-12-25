@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.8.1 · updated 24 December 2026
+- Version 3.8.2 · updated 25 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -49,7 +49,7 @@ Adds the custom resolution to your graphics driver, sets full-screen scaling and
 Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a small window for your second monitor.
 04
 ### Optimize Max
-Scans every FPS and input-delay setting on your PC and lists each change on its own — current value, target, and why.
+Your score now and after, what holds VALORANT back, one button. And if an update changes a setting back, it tells you.
 05
 ### Safe, and updates itself
 Backs up every file first, and Undo everything lists what it changed and puts it back; a guard restores your screen even if the app crashes. New versions install by themselves while it waits in the tray (or in one click), checked with SHA-256.
@@ -94,8 +94,8 @@ Pick how much wider models should be and test it on your own screen. Black bars 
 Press Play stretched. One Windows prompt, then you're in.
 03 // 03 Optimize Max03 / 05
 ## Every frameyou can get
-A real VALORANT FPS boost without placebo tweaks: one scan checks everything on your PC that affects FPS and input lag. Each change is listed separately — nothing is bundled, nothing changes until you press Optimize.
-07Categories scanned 100%Of changes undoable 0Changes before you press Apply
+A real VALORANT FPS boost without placebo tweaks: one scan checks everything on your PC that affects FPS and input lag, and one card shows what holds VALORANT back and what your score becomes. Nothing changes until you press Optimize.
+07Categories scanned 100%Of changes undoable 0Changes before you press Optimize
 - 01
 ### Windows
 Power mode and the power plan (processor minimum and maximum state, boost, core parking, cooling, fast cores on hybrid processors, Intel and AMD graphics power, hard-drive sleep, USB, PCI Express, Wi-Fi), Game Mode, Game Bar recording, windowed-game optimizations, GPU scheduling, refresh rate, keyboard shortcut pop-ups, page file, which graphics chip VALORANT really used.
@@ -116,21 +116,21 @@ Apps and overlays that run alongside the game.
 Connection settings that can add delay.
 - 07
 ### Inside VALORANT
-Reflex, Multithreaded Rendering, quality levels, Vignette, Improve Clarity, FPS limit — read from your account, each with the value to pick. Plus your last match's real FPS and game delay, what limits it (and whether other programs took your processor), and how it compares with before Optimize Max.
-Summary · what can improve
+Reflex, Multithreaded Rendering, quality levels, Vignette, Improve Clarity, FPS limit — read from your account, each with the value to pick. Plus your last match's real FPS and game delay and what limits it (and whether other programs took your processor).
+Example · now and after, one button
 ### Every change listedon its own
 01
 ### Listed on its own
-Current value, target, and why. Nothing is bundled, nothing changes until you press Optimize.
+Current value, target, and why, one click under every line. Untick what you want to keep.
 02
-### Verified
-Every change is checked after applying, so you know it actually took.
+### Verified, and it stays
+Every change is checked after applying. If a Windows or driver update changes one back later, TrueStretch tells you and sets it again with one click.
 03
 ### Undoable
 One click puts back the exact original value. It never touches security settings.
 // Matches
 ### See if it really helped
-After every match TrueStretch tells you how it ran — average FPS, slow frames, game delay and what held the FPS back — straight from VALORANT's own statistics. Performance › Matches keeps your whole history and shows what Optimize Max or a new stretch size did to your FPS. A full technical report is one click away in Optimize Max.
+After every match TrueStretch tells you how it ran — average FPS, slow frames, game delay and what held the FPS back — straight from VALORANT's own statistics. Performance › Matches keeps your whole history: your own FPS before Optimize Max next to your FPS with it, and what a new stretch size did. A full technical report is one click away in Optimize Max.
 04 // 04 Screens04 / 05
 ## Insidethe app
 Select a screenshot to view it full size.
@@ -157,9 +157,11 @@ Yes. It adds the resolution through your graphics driver, and if a driver refuse
 Left and right: the graphics driver keeps the 16:9 shape — GPU scaling must be Full-screen (NVIDIA), Full panel (AMD) or Stretch (Intel). Top and bottom, in a match: VALORANT letterboxed itself because the desktop was stretched too early or the game could read the monitor's real shape. TrueStretch sets the scaling, turns the monitor drivers off before launch and switches only after the map has loaded, so neither happens. Test stretch shows it on your own screen first. Every kind of black bars and its fix.
 ### 07Will Optimize Max change things without asking?
 No. It only lists what it found. You choose what to apply, each change is verified afterwards, and Undo puts back the exact original value. It never touches security settings.
-### 08Does it collect data?
+### 08Can a Windows update undo the optimizations?
+Yes. Updates of Windows, a driver or a program can put single settings back. TrueStretch checks what you had optimized a while after it starts and every few hours, tells you which settings changed back, and sets them again with one click. It never changes them without you.
+### 09Does it collect data?
 No. TrueStretch only asks GitHub anonymously whether there's an update (you can turn that off in Settings) and, under Performance › Servers, reads Riot's public server-status page (that can be turned off too). Nothing about you or your PC is sent anywhere.
-### 09Is Game Color allowed?
+### 10Is Game Color allowed?
 It's the same screen setting as Digital vibrance in NVIDIA Control Panel or Saturation in AMD Software, set through the graphics driver. It never reads or changes the game, its files or Vanguard. It works on screens connected to NVIDIA or AMD graphics; on many laptops the built-in screen runs on the Intel chip, and VALORANT › Game setup says so.
 Stretch it
 // Ready

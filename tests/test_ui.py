@@ -108,27 +108,19 @@ for _ in range(600):
     pump(0.05)
     if page._scanned and not page.busy:
         break
-summary = page.score
-while summary is not None and summary.objectName() != "Card":
-    summary = summary.parentWidget()
 win.resize(900, 620)
 pump(0.4)
-check(summary is not None and summary.height() <= 260,
-      f"Optimize score card is {summary.height() if summary else '?'} px tall at 900 px (was 320)")
-score_y = page.score.mapTo(win, page.score.rect().topLeft()).y()
-check(not hasattr(page, "stat_labels"), "the score card no longer repeats the filter counts")
 seg_texts = {k: b.text() for k, b in page.filter_seg.buttons.items()}
-todo_rows = sum(1 for i in page.opt.items if i.state in ("improve", "in_game"))
+todo_rows = sum(1 for i in page.opt.items if i.state == "improve")
 check(seg_texts["todo"] == f"To do  {todo_rows}" and seg_texts["all"] == f"Everything  {len(page.opt.items)}",
-      f"the filter tabs carry the counts ({seg_texts})")
-btn_y = page.btn_apply.mapTo(win, page.btn_apply.rect().topLeft()).y()
-check(abs(btn_y - page.score.mapTo(win, page.score.rect().center()).y()) < 60 and summary.height() <= 200,
-      f"at 900 px the buttons stay beside the score (card {summary.height()} px)")
-win.resize(1280, 800)
-pump(0.3)
-btn_y = page.btn_apply.mapTo(win, page.btn_apply.rect().center()).y()
-score_c = page.score.mapTo(win, page.score.rect().center()).y()
-check(abs(btn_y - score_c) < 60, "at 1280 px the buttons sit beside the score again")
+      f"the filter tabs carry the counts, To do = what Optimize can do ({seg_texts})")
+for _w in (900, 1280):
+    win.resize(_w, 620 if _w == 900 else 800)
+    pump(0.3)
+    _bottom = page.btn_scan.mapTo(win, page.btn_scan.rect().bottomLeft()).y()
+    check(page.score.mapTo(win, page.score.rect().bottomLeft()).y() < win.height() - 60 and _bottom < 320
+          and (not todo_rows or page.btn_apply.mapTo(win, page.btn_apply.rect().bottomLeft()).y() < 480),
+          f"score, headline and button are on the first screen ({_w} px)")
 
 # Matches stat cards: captions on one line even when one card's subtitle wraps.
 win.navigate("matches")
@@ -329,6 +321,11 @@ check("in_game" in opt_page.filter_seg.buttons and opt_page.filter_seg.buttons["
       "Optimize has a Set in game filter")
 win.resize(900, 620); pump(0.2)
 seg = opt_page.filter_seg
+_was_shown = win.isVisible()
+win.show(); pump(0.1)
+check(not seg.isVisible(), 'the full list is folded until it is asked for')
+opt_page.lines['right'].toggled.emit('right'); pump(0.2)
+check(seg.isVisible() and opt_page.filter == 'all', 'Show every setting opens the whole list')
 # 3.7.5: a filter click never shows the rows squeezed into the old list's height, and short titles keep one line
 for _size in ((900, 620), (1280, 800)):
     win.resize(*_size); pump(0.2)
@@ -347,6 +344,9 @@ for _size in ((900, 620), (1280, 800)):
           f"short titles have the width they need ({_size[0]} px)")
 check(all(b.width() >= b.sizeHint().width() - 2 for b in seg.buttons.values()) and seg.width() <= 880,
       f"the five filter buttons fit at 900 px (segment {seg.width()} px)")
+opt_page._toggle_line("right"); pump(0.1)
+check(not seg.isVisible() and not opt_page.show_all, "and folds it again")
+win.setVisible(_was_shown)
 win.resize(1280, 800); pump(0.1)
 
 # ---- Color tab (2.3.0): Game Color ------------------------------------------------
@@ -466,14 +466,14 @@ op.opt.items = [_opt.Item("sa", "Windows", "A", "", "On", "On", _opt.DONE, level
                 _opt.Item("sc", "Windows", "C", "", "Off", "On", _opt.IMPROVE, level=3, _apply=lambda: None)]
 op.selected = {"sb", "sc"}
 op.update_count()
-check(op.score_after.text() == "→ 100 after Optimize" and op.btn_apply.text() == "Optimize (2)",
-      f"two ticked rows: '→ 100 after Optimize' beside the score ({op.score_after.text()!r})")
+check((op.score.now, op.score.after) == (33, 100) and op.btn_apply.text() == "Optimize (2)",
+      f"two ticked rows: 33 → 100 ({op.score.words()!r})")
 op.selected = {"sb"}
 op.update_count()
-check(op.score_after.text() == "→ 67 after Optimize", f"one row unticked: the preview drops ({op.score_after.text()!r})")
+check((op.score.now, op.score.after) == (33, 67), f"one row unticked: the preview drops ({op.score.words()!r})")
 op.selected = set()
 op.update_count()
-check(op.score_after.text() == "" and op.score_after.toolTip(), "nothing ticked: no preview (tooltip explains it)")
+check(op.score.after is None and op.score.toolTip(), "nothing ticked: only the score (tooltip explains it)")
 op.opt.items, op.selected = _real_items, _real_sel
 op.update_count()
 check(not any(b.text() == "Technical details" for b in op.findChildren(QPushButton)),

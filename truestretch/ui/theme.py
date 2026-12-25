@@ -195,6 +195,7 @@ def stylesheet(p=None):
         border:1px solid {p['border_strong']}; background:transparent; }}
     QTreeWidget::indicator:checked, QCheckBox::indicator:checked {{ background:{p['text']};
         border-color:{p['text']}; image:url("{CHECK_DARK if p['dark'] else CHECK}"); }}
+    QCheckBox::indicator:indeterminate {{ background:{p['border_strong']}; border-color:{p['text']}; }}
     QTreeWidget::indicator:hover, QCheckBox::indicator:hover {{ border-color:{p['text']}; }}
     QCheckBox[kbfocus="true"]::indicator {{ border:1px solid {p['info']}; }}
     QCheckBox {{ spacing:8px; }}

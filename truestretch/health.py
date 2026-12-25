@@ -247,6 +247,11 @@ def optimizer_row(opt, group):
         return Health("optimize", group, "FPS settings: not checked yet", INFO,
                       "Optimize Max looks at every Windows, driver and game setting that affects FPS and input "
                       "delay. Open it once to see your score.", *go)
+    back = len(opt.went_back())
+    if back:
+        return Health("optimize", group, f"{back} FPS setting{'s' if back != 1 else ''} changed back", WARN,
+                      "An update of Windows, a driver or a program can do that. Optimize sets "
+                      f"{'them' if back != 1 else 'it'} again with one click.", *go)
     todo = sum(1 for i in opt.items if i.state == "improve")
     if todo:
         return Health("optimize", group, f"Optimize Max: {todo} setting{'s' if todo != 1 else ''} to do", INFO,

@@ -57,7 +57,8 @@ rounds = matchperf.parse_rounds((log_dir / "ShooterGame.log").read_text())
 check([r["map"] for r in rounds] == ["Infinity", "Infinity", "Duality", "Duality"],
       "every round knows its map (menus ignored; 'Infinity' isn't mistaken for the 'Init' menu)")
 check(history.map_name("Infinity") == "Abyss" and history.map_name("Duality") == "Bind"
-      and history.map_name("HURM_Alley") == "Team Deathmatch" and history.map_name(None) == "Unknown map",
+      and history.map_name("HURM_Alley") == "District" and history.map_name("HURM_New") == "Team Deathmatch"
+      and history.map_name("Plummet") == "Summit" and history.map_name("AbilityDraft") == "Gauntlet" and history.map_name(None) == "Unknown map",
       "internal map names shown as the names players know")
 
 # ---- storing ------------------------------------------------------------------------------------------------------

@@ -38,9 +38,9 @@
       "alternateName": "TrueStretch for VALORANT",
       "url": "https://truestretch.pro/",
       "downloadUrl": "https://github.com/candyqueenjr/TrueStretch/releases/latest",
-      "softwareVersion": "3.8.1",
+      "softwareVersion": "3.8.2",
       "datePublished": "2026-11-05",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Game utility",
       "operatingSystem": "Windows 10, Windows 11",
@@ -148,6 +148,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "No. It only lists what it found. You choose what to apply, each change is verified afterwards, and Undo puts back the exact original value. It never touches security settings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can a Windows update undo the optimizations?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Updates of Windows, a driver or a program can put single settings back. TrueStretch checks what you had optimized a while after it starts and every few hours, tells you which settings changed back, and sets them again with one click. It never changes them without you."
           }
         },
         {
@@ -304,7 +312,7 @@
         </tbody>
       </table>
       <ul class="facts">
-        <li><b>Version 3.8.1</b> · updated 24 December 2026</li>
+        <li><b>Version 3.8.2</b> · updated 25 December 2026</li>
         <li><b>One 24 MB file</b> · no install · updates itself</li>
         <li><b>NVIDIA, AMD, Intel</b> · desktops and laptops</li>
         <li><b>Open source</b> · built by GitHub Actions · SHA-256 for every release</li>
@@ -344,7 +352,7 @@
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">01<span class="sq"></span></div><h3>One-click play</h3><p><b>Play stretched</b> prepares everything and starts VALORANT. Menus stay normal; the stretch switches on once the map has loaded, and the app says in one line what's happening.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">02<span class="sq"></span></div><h3>Fully automatic setup</h3><p>Adds the custom resolution to your graphics driver, sets full-screen scaling and the right game settings. No panels, no guides.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">03<span class="sq"></span></div><h3>See your stretch</h3><p>Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a <b>small window</b> for your second monitor.</p></article>
-      <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">04<span class="sq"></span></div><h3>Optimize Max</h3><p>Scans every FPS and input-delay setting on your PC and lists each change on its own — current value, target, and why.</p></article>
+      <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">04<span class="sq"></span></div><h3>Optimize Max</h3><p>Your score now and after, what holds VALORANT back, one button. And if an update changes a setting back, it tells you.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">05<span class="sq"></span></div><h3>Safe, and updates itself</h3><p>Backs up every file first, and Undo everything lists what it changed and puts it back; a guard restores your screen even if the app crashes. New versions install by themselves while it waits in the tray (or in one click), checked with SHA-256.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">06<span class="sq"></span></div><h3>Knows your PC</h3><p><b>My PC</b> explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. On laptops, <b>Play Mode</b> gives VALORANT full power only while it runs, warns you when the charger comes out and shows which graphics chip each screen is wired to. <b>Your screens</b> tells you after every match what a video on your second monitor, Discord or a recorder took from your graphics card. It also checks whether your PC is ready for Riot's <b>TPM 2.0 + Secure Boot</b> rule and opens Riot's guide if not. Got a <b>VAN or VAL error code</b>? Type it in and get Riot's meaning in plain words, plus whether VALORANT closed properly lately.</p></article>
       <article class="card" data-r="cell"><i class="mk"></i><div class="card-top">07<span class="sq"></span></div><h3>Matches &amp; servers</h3><p>After every match: average FPS, slow frames and what held the FPS back, kept for you with before/after Optimize Max. Plus your ping to every VALORANT server, measured by the game itself, and Riot's live status.</p></article>
@@ -403,11 +411,11 @@
     <div class="opt-grid">
       <div class="opt-copy">
         <h2 class="display" data-r="lines"><span class="ln"><span>Every frame</span></span><span class="ln"><span class="red">you can get</span></span></h2>
-        <p class="sub" data-r="txt">A real VALORANT FPS boost without placebo tweaks: one scan checks everything on your PC that affects FPS and input lag. Each change is listed separately — nothing is bundled, nothing changes until you press Optimize.</p>
+        <p class="sub" data-r="txt">A real VALORANT FPS boost without placebo tweaks: one scan checks everything on your PC that affects FPS and input lag, and one card shows what holds VALORANT back and what your score becomes. Nothing changes until you press Optimize.</p>
         <div class="stats">
           <div class="stat" data-r="cell"><b><span data-count="7" data-pad="2">07</span></b><small>Categories scanned</small></div>
           <div class="stat" data-r="cell"><b><span data-count="100">100</span><span class="u">%</span></b><small>Of changes undoable</small></div>
-          <div class="stat" data-r="cell"><b>0</b><small>Changes before you press Apply</small></div>
+          <div class="stat" data-r="cell"><b>0</b><small>Changes before you press Optimize</small></div>
         </div>
         <ol class="cats">
           <li data-r="cell"><span class="cat-n">01</span><div><h3>Windows</h3><p>Power mode and the power plan (processor minimum and maximum state, boost, core parking, cooling, fast cores on hybrid processors, Intel and AMD graphics power, hard-drive sleep, USB, PCI Express, Wi-Fi), Game Mode, Game Bar recording, windowed-game optimizations, GPU scheduling, refresh rate, keyboard shortcut pop-ups, page file, which graphics chip VALORANT really used.</p></div></li>
@@ -416,28 +424,28 @@
           <li data-r="cell"><span class="cat-n">04</span><div><h3>Startup apps</h3><p>Programs that start with Windows and keep running while you play.</p></div></li>
           <li data-r="cell"><span class="cat-n">05</span><div><h3>Background &amp; overlays</h3><p>Apps and overlays that run alongside the game.</p></div></li>
           <li data-r="cell"><span class="cat-n">06</span><div><h3>Network</h3><p>Connection settings that can add delay.</p></div></li>
-          <li data-r="cell"><span class="cat-n">07</span><div><h3>Inside VALORANT</h3><p>Reflex, Multithreaded Rendering, quality levels, Vignette, Improve Clarity, FPS limit — read from your account, each with the value to pick. Plus your last match's real FPS and game delay, what limits it (and whether other programs took your processor), and how it compares with before Optimize Max.</p></div></li>
+          <li data-r="cell"><span class="cat-n">07</span><div><h3>Inside VALORANT</h3><p>Reflex, Multithreaded Rendering, quality levels, Vignette, Improve Clarity, FPS limit — read from your account, each with the value to pick. Plus your last match's real FPS and game delay and what limits it (and whether other programs took your processor).</p></div></li>
         </ol>
       </div>
       <div class="opt-media">
         <div>
           <div class="frame" data-r="frame">
             <i class="b tl"></i><i class="b tr"></i><i class="b bl"></i><i class="b br"></i>
-            <span class="shot wp"><img width="2368" height="388" src="assets/screens/optimize-score.webp" alt="Optimize Max summary: your optimization score, Check again, Your changes and the Optimize button with the number of fixes" loading="lazy" decoding="async"></span>
+            <span class="shot wp"><img width="2368" height="1420" src="assets/screens/optimize.webp" alt="Optimize Max: score 72 to 100, one line per group with what holds VALORANT back, one group open with its settings, and one Optimize button" loading="lazy" decoding="async"></span>
           </div>
-          <p class="cap"><span class="sq"></span>Summary · what can improve</p>
+          <p class="cap"><span class="sq"></span>Example · now and after, one button</p>
         </div>
         <div class="frame" data-r="frame" style="--dl:120ms">
           <i class="b tl"></i><i class="b tr"></i><i class="b bl"></i><i class="b br"></i>
-          <span class="shot wp"><img width="2368" height="1164" src="assets/screens/optimize.webp" alt="Optimize Max list: each setting with its current value, target value and impact" loading="lazy" decoding="async"></span>
+          <span class="shot wp"><img width="2368" height="682" src="assets/screens/fps-before-after.webp" alt="FPS of a player's own matches before and with Optimize Max, side by side: 204 and 231 FPS (example data)" loading="lazy" decoding="async"></span>
         </div>
       </div>
     </div>
 
     <h3 class="display pillars-head" data-r="lines"><span class="ln"><span>Every change listed</span></span><span class="ln"><span>on its own</span></span></h3>
     <div class="pillars">
-      <div class="pillar" data-r="cell"><p class="label"><span class="sq"></span>01</p><h3>Listed on its own</h3><p>Current value, target, and why. Nothing is bundled, nothing changes until you press Optimize.</p></div>
-      <div class="pillar" data-r="cell"><p class="label"><span class="sq"></span>02</p><h3>Verified</h3><p>Every change is checked after applying, so you know it actually took.</p></div>
+      <div class="pillar" data-r="cell"><p class="label"><span class="sq"></span>01</p><h3>Listed on its own</h3><p>Current value, target, and why, one click under every line. Untick what you want to keep.</p></div>
+      <div class="pillar" data-r="cell"><p class="label"><span class="sq"></span>02</p><h3>Verified, and it stays</h3><p>Every change is checked after applying. If a Windows or driver update changes one back later, TrueStretch tells you and sets it again with one click.</p></div>
       <div class="pillar" data-r="cell"><p class="label"><span class="sq"></span>03</p><h3>Undoable</h3><p>One click puts back the exact original value. It never touches security settings.</p></div>
     </div>
 
@@ -449,7 +457,7 @@
       <div>
         <p class="label wp" data-r="wipe"><span class="sq"></span>// Matches</p>
         <h3 data-r="txt">See if it really helped</h3>
-        <p data-r="txt">After every match TrueStretch tells you how it ran — average FPS, slow frames, game delay and what held the FPS back — straight from VALORANT's own statistics. Performance › Matches keeps your whole history and shows what Optimize Max or a new stretch size did to your FPS. A full technical report is one click away in Optimize Max.</p>
+        <p data-r="txt">After every match TrueStretch tells you how it ran — average FPS, slow frames, game delay and what held the FPS back — straight from VALORANT's own statistics. Performance › Matches keeps your whole history: your own FPS before Optimize Max next to your FPS with it, and what a new stretch size did. A full technical report is one click away in Optimize Max.</p>
       </div>
     </div>
   </div>
@@ -554,13 +562,19 @@
           </div></div>
         </div>
         <div class="qa" data-r="cell">
-          <h3><button class="q" type="button" id="q6" aria-controls="a6"><span class="q-n">08</span><span>Does it collect data?</span><span class="q-i" aria-hidden="true"></span></button></h3>
+          <h3><button class="q" type="button" id="q10" aria-controls="a10"><span class="q-n">08</span><span>Can a Windows update undo the optimizations?</span><span class="q-i" aria-hidden="true"></span></button></h3>
+          <div class="a" id="a10" role="region" aria-labelledby="q10"><div class="a-in">
+            <p>Yes. Updates of Windows, a driver or a program can put single settings back. TrueStretch checks what you had optimized a while after it starts and every few hours, tells you which settings changed back, and sets them again with one click. It never changes them without you.</p>
+          </div></div>
+        </div>
+        <div class="qa" data-r="cell">
+          <h3><button class="q" type="button" id="q6" aria-controls="a6"><span class="q-n">09</span><span>Does it collect data?</span><span class="q-i" aria-hidden="true"></span></button></h3>
           <div class="a" id="a6" role="region" aria-labelledby="q6"><div class="a-in">
             <p>No. TrueStretch only asks GitHub anonymously whether there's an update (you can turn that off in Settings) and, under Performance › Servers, reads Riot's public server-status page (that can be turned off too). Nothing about you or your PC is sent anywhere.</p>
           </div></div>
         </div>
         <div class="qa" data-r="cell">
-          <h3><button class="q" type="button" id="q8" aria-controls="a8"><span class="q-n">09</span><span>Is Game Color allowed?</span><span class="q-i" aria-hidden="true"></span></button></h3>
+          <h3><button class="q" type="button" id="q8" aria-controls="a8"><span class="q-n">10</span><span>Is Game Color allowed?</span><span class="q-i" aria-hidden="true"></span></button></h3>
           <div class="a" id="a8" role="region" aria-labelledby="q8"><div class="a-in">
             <p>It's the same screen setting as <b>Digital vibrance</b> in NVIDIA Control Panel or <b>Saturation</b> in AMD Software, set through the graphics driver. It never reads or changes the game, its files or Vanguard. It works on screens connected to NVIDIA or AMD graphics; on many laptops the built-in screen runs on the Intel chip, and VALORANT › Game setup says so.</p>
           </div></div>

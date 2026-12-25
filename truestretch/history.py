@@ -18,7 +18,9 @@ KEEP = 300
 MAP_NAMES = {
     "ascent": "Ascent", "duality": "Bind", "triad": "Haven", "bonsai": "Split", "port": "Icebox", "foxtrot": "Breeze",
     "canyon": "Fracture", "pitt": "Pearl", "jam": "Lotus", "juliett": "Sunset", "infinity": "Abyss", "rook": "Corrode",
-    "range": "The Range", "poveglia": "The Range",
+    "range": "The Range", "poveglia": "The Range", "rangev2": "The Range", "plummet": "Summit", "abilitydraft": "Gauntlet",
+    "npev2": "Basic Training", "hurm_alley": "District", "hurm_bowl": "Kasbah", "hurm_helix": "Drift",
+    "hurm_hightide": "Glitch", "hurm_yard": "Piazza",
 }
 
 
@@ -139,6 +141,46 @@ def stats(records):
             "latency": weighted("latency"), "minutes": minutes}
 
 
+KEEP_COMPARED = 10                    # before / after Optimize Max: the nearest matches on each side
+MIN_MINUTES = 5.0                     # ... and this much play on each side before a percentage is worth saying
+
+
+def before_after(records):
+    """What Optimize Max did to the player's own FPS - the one calculation behind every place that says it (until 3.8.2
+    the Optimize and Matches pages each had their own, and could disagree): {"off", "on": the matches compared, oldest
+    first, "before", "after": average FPS | None, "change": 0.13 = 13% more | None, "capped": the in-game FPS limit held
+    the matches after it, "switched": every match without it is older than every match with it}. None without matches."""
+    off = [r for r in records if not r.get("optimized")]
+    on = [r for r in records if r.get("optimized")]
+    if not off and not on:
+        return None
+    switched = bool(off and on) and off[-1]["started"] < on[0]["started"]
+    off, on = off[-KEEP_COMPARED:], on[-KEEP_COMPARED:]
+    a, b = stats(off), stats(on)
+    enough = a["minutes"] >= MIN_MINUTES and b["minutes"] >= MIN_MINUTES
+    capped = bool(on) and 2 * sum(r.get("limit") == "cap" for r in on) > len(on)
+    return {"off": off, "on": on, "before": a["fps"], "after": b["fps"], "capped": capped, "switched": switched,
+            "change": b["fps"] / a["fps"] - 1 if enough and a["fps"] and b["fps"] else None}
+
+
+SAME = 0.03                           # under 3% either way the maps alone explain it
+
+
+def verdict(ba):
+    """(kind, sentence) for a before_after result: more | same | less | capped | play | alone."""
+    if ba["before"] is None:
+        return "alone", "There is no match from before Optimize Max to compare with."
+    if ba["after"] is None or ba["change"] is None:
+        return "play", "Play a match and the other half fills in."
+    if ba["capped"]:
+        return "capped", "Your FPS limit in VALORANT holds it here, so this can't rise further."
+    if ba["change"] >= SAME:
+        return "more", "Your own matches. Maps and modes change FPS too, so every match makes this more exact."
+    if ba["change"] > -SAME:
+        return "same", "About the same. On this PC the settings weren't what held the FPS back."
+    return "less", "Lower so far. Maps, modes and game updates change FPS too. Every change can be undone."
+
+
 LIMIT_TEXT = {"gpu": "graphics card", "cpu": "processor", "both": "processor + graphics card", "cap": "your FPS limit",
               None: "unknown"}
 
@@ -155,4 +197,4 @@ def report_text(rec):
     return "Match finished: " + " · ".join(parts) + "."
 
 
-__all__ = ["load", "update", "stats", "record_of", "report_text", "map_name", "HISTORY_FILE", "LIMIT_TEXT"]
+__all__ = ["load", "before_after", "verdict", "update", "stats", "record_of", "report_text", "map_name", "HISTORY_FILE", "LIMIT_TEXT"]

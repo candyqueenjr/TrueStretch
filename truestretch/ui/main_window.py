@@ -226,6 +226,7 @@ class MainWindow(QMainWindow):
         self._busy = None               # caption of the background step running right now (see run_background)
         self.mini = None                # the small window for the second monitor (mini_window.py), while it's open
         self._again = {}                # gid -> until when "Play when I close it" counts
+        self._tray_target = None        # where a click on the last Windows notification leads
         self._checking = False          # Check again is reading the PC
         self._hotkeys = None            # hotkeys.Hotkeys, made on first registration
         self.setWindowTitle(APP_NAME)
@@ -269,6 +270,10 @@ class MainWindow(QMainWindow):
             self.footer_timer.timeout.connect(self._refresh_footer)
             self.footer_timer.start(3000)
             self.refresh_all()
+        self.back_timer = QTimer(self)
+        self.back_timer.timeout.connect(self._watch_back)
+        self.back_timer.start(self.BACK_EVERY_MS)
+        QTimer.singleShot(self.BACK_FIRST_MS, self, self._watch_back)
 
     # ---- layout -----------------------------------------------------------
 
@@ -661,10 +666,36 @@ class MainWindow(QMainWindow):
             b.setText(b.property("full_text"))
             b.setToolTip(b.property("full_text"))
 
+    # ---- settings that changed back ----------------------------------------
+
+    BACK_FIRST_MS, BACK_EVERY_MS = 90 * 1000, 6 * 60 * 60 * 1000
+
+    def _watch_back(self):
+        """A quiet look, a while after the start and every few hours: are the Optimize Max settings still in place? Only
+        for players who used it, and never while the game starts or runs."""
+        page = self.pages["optimize"]
+        if (self.engine.running.get(self.gid) or self.engine.is_launching(self.gid) or self.is_busy()
+                or not page.opt.changed_ids()):
+            return False
+        page.scan()
+        return True
+
+    def tell_back(self, n):
+        self.engine.notify("warning", f"{n} FPS setting{'s' if n != 1 else ''} changed back, maybe by an update. "
+                                      f"Performance › Optimize sets {'them' if n != 1 else 'it'} again with one click.")
+        self._tray_target = "optimize"          # after notify: every message forgets the last one's target
+
+    def _tray_message_clicked(self):
+        self.bring_to_front()
+        target, self._tray_target = self._tray_target, None
+        if target:
+            self.navigate(target)
+
     # ---- messages ---------------------------------------------------------
 
     def on_message(self, level, text):
         looking = self.isVisible() and not self.isMinimized()
+        self._tray_target = None
         if level == "routine":                   # every round: shown only to someone looking at the window
             if looking and self.isActiveWindow():
                 self.toast.show_message("success", text)
@@ -976,6 +1007,7 @@ class MainWindow(QMainWindow):
         self.tray.activated.connect(
             lambda reason: self.bring_to_front() if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick)
             else None)
+        self.tray.messageClicked.connect(self._tray_message_clicked)
         self.tray.show()
 
     def _refresh_tray(self):

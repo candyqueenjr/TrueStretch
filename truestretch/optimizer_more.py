@@ -13,7 +13,8 @@ from pathlib import Path
 
 from . import accesskeys, pagefile, pcinfo, powerplan
 from .optimizer import (DONE, GAME_EXE, HKCU, HKLM, IMPROVE, IN_GAME, INFO, NO_WINDOW, OPTIONAL, UNAVAILABLE, Item,
-                        _dbg, _reg, _reg_dword, _reg_restore, _reg_snapshot, reg_spec)
+                        _both, _dbg, _reg, _reg_dword, _reg_restore, _reg_snapshot, reg_spec)
+from .paths import log
 from .system import running_processes
 
 # ---- Windows power plan internals (the active plan, "plugged in" values only) ------------------------------
@@ -139,8 +140,23 @@ def _power_snapshot(value):
     return {"scheme": str(scheme) if scheme else None, "value": value}
 
 
+def _power_merge(first, now):
+    """Set again on another power plan: that plan's own value joins the undo data (until 3.8.2 it was lost)."""
+    if not isinstance(first, dict) or not isinstance(now, dict):
+        return first
+    others = first.get("others", [])
+    if now["scheme"] in [first.get("scheme")] + [o.get("scheme") for o in others]:
+        return first
+    return {**first, "others": others + [now]}
+
+
 def _power_restore(sub, setting, data):
-    if isinstance(data, dict):                       # since 3.0: {"scheme", "value"}
+    if isinstance(data, dict):                       # since 3.0: {"scheme", "value"}, since 3.8.2 also "others"
+        for other in data.get("others", []):
+            try:
+                powerplan.write_ac(sub, setting, int(other["value"]), scheme=other.get("scheme") or None)
+            except OSError as exc:                   # that plan was deleted meanwhile: the first one still goes back
+                log.warning("Power plan %s not put back: %s", other.get("scheme"), exc)
         powerplan.write_ac(sub, setting, int(data["value"]), scheme=data.get("scheme") or None)
     else:                                            # undo entries saved by older versions: just the value
         powerplan.write_ac(sub, setting, int(data))
@@ -171,7 +187,7 @@ def power_items(pc, engine=None):
                           impact, level, note=note,
                           debug=[f"powrprof PowerReadACValueIndex {sub} {setting}: AC index = {value:#x}"],
                           _apply=lambda s=sub, st=setting, w=want: _power_set(s, st, w),
-                          _snapshot=lambda v=value: _power_snapshot(v),
+                          _snapshot=lambda v=value: _power_snapshot(v), _merge=_power_merge,
                           fallback={"kind": "power", "sub": sub, "setting": setting},
                           _restore=lambda d, s=sub, st=setting: _power_restore(s, st, d)))
     return items
@@ -281,7 +297,7 @@ def accessibility_hotkey_items():
                  "No pop-ups", 2, note=note, debug=debug, fallback={"kind": "hotkeys"},
                  _apply=lambda fs=tuple(todo): [accesskeys.set_hotkey(f, False) for f in fs],
                  _snapshot=lambda fs=tuple(todo): {f.id: accesskeys.snapshot(f) for f in fs},
-                 _restore=_hotkeys_restore)]
+                 _restore=_hotkeys_restore, _merge=_both)]
 
 
 def pending_restart_item():
@@ -298,7 +314,7 @@ def pending_restart_item():
         return None
     return Item("pending_restart", "Windows", "Windows is waiting for a restart", "Updates are installed but not "
                 "finished. Until you restart, Windows keeps working on them in the background.", "Restart pending",
-                "Restarted", INFO, "Less background work", 2, note="Restart your PC before you play.",
+                "Restarted", INFO, "Less background work", 2, note="Restart your PC before you play.", go=("Restart now", "restart"),
                 debug=[f"HKLM\\{k} exists" for k in pending])
 
 
@@ -544,7 +560,7 @@ def network_item():
     if wifi:
         return Item("network", "Network", "You're playing on Wi-Fi", "Wi-Fi adds jitter and packet loss compared to "
                     "a cable. If you can, plug in an Ethernet cable — it's the biggest ping improvement there is.",
-                    "Wi-Fi", "Ethernet cable", INFO, "Stable ping", 3, debug=dbg)
+                    "Wi-Fi", "Ethernet cable", INFO, "Stable ping", 3, debug=dbg, go=("Your ping", "servers"))
     return None
 
 

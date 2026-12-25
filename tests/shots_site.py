@@ -18,6 +18,9 @@ from truestretch.games import GAMES
 from truestretch.engine import Engine
 from truestretch.ui import theme
 from truestretch.ui.main_window import MainWindow
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import demo                                                  # noqa: E402
+from datetime import datetime, timedelta                     # noqa: E402
 from truestretch.ui.widgets import Card
 
 # Public pictures: a neutral monitor name and an example install, whatever this PC has (nothing is changed on it).
@@ -101,28 +104,17 @@ for _ in range(400):
     if page._scanned and not page.busy:
         break
 pump()
-save(card_of(page.score), "optimize-score.png")
-first_group = page.list.itemAt(0).widget()
-save(first_group, "optimize.png")
-save(win, "optimize-full.png")
+demo.optimize(page, "open")                               # example settings, one group open
+save(page.hero, "optimize.png")
+demo.optimize(page, "done")
+save(page.proof, "fps-before-after.png")
 win.navigate("matches")
 mp = win.pages["matches"]
 for _ in range(200):
     pump(0.05)
     if mp._loaded and not mp.busy:
         break
-# Example history for the website (not anyone's real matches): 24 matches, Optimize Max applied after the 12th.
-from datetime import datetime, timedelta
-maps = ["Ascent", "Duality", "Triad", "Bonsai", "Jam", "Infinity", "Pitt", "Juliett"]
-demo, t0 = [], datetime(2026, 11, 10, 19, 0)
-for i in range(24):
-    opt_on = i >= 12
-    fps = (231 if opt_on else 204) + (i * 37 % 23) - 11
-    demo.append({"started": (t0 + timedelta(hours=9 * i)).isoformat(timespec="seconds"), "map": maps[i % len(maps)],
-                 "minutes": 26 + i * 7 % 13, "rounds": 20, "fps": float(fps), "slow_share": 0.004 if opt_on else 0.011,
-                 "latency": 5.2 if opt_on else 6.1, "gpu_busy": 0.4, "limit": "cpu", "hitches": 0,
-                 "stretch": "1440 × 1080", "optimized": opt_on})
-mp.records = demo
+mp.records = demo.matches()                                # example history, not anyone's real matches
 mp.render()
 save(win, "matches.png")
 # Example ping measurements for the website (nobody's real connection): Europe, 9 game starts, Frankfurt preferred.

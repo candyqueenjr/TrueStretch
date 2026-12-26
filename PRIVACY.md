@@ -65,7 +65,7 @@ The TrueStretch team publishes its own update videos with a small tool called Tr
 TrueStretch's own TikTok, YouTube, Instagram, Facebook and Threads accounts and is never offered to other people.
 
 - It asks each platform only for the account's basic profile (name, avatar, ID), permission to publish videos to that
-  same account, and the results of our own posts: views, likes, and the number of comments and followers.
+  same account, on Instagram permission to answer the comments under our own posts, and the results of our own posts: views, likes, and the number of comments and followers.
 - It may read the public comments under our own posts (name, text, date), only so we can answer them. It never reads
   private messages or anyone's private profile.
 - Comments and sign-in tokens are kept only on the maintainer's PC, never in the repository or on any server. Tokens are

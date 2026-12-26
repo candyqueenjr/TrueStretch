@@ -25,6 +25,12 @@ class ResponsiveGrid(QWidget):
         self._relayout(self.width() or self.min_width * self.max_cols)
         return widget
 
+    def set_min_width(self, width):
+        """Narrower items (compact tiles): more of them fit in a row."""
+        if width != self.min_width:
+            self.min_width, self._cols = width, 0
+            self._relayout(self.width())
+
     def clear(self):
         for w in self.items:
             self.grid.removeWidget(w)

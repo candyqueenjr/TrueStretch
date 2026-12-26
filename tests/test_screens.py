@@ -86,6 +86,7 @@ try:
                               settings=types.SimpleNamespace(save=lambda: saves.append("file")))
     for name in ("_chosen_screen", "choose_screen", "follow_screen", "display_for", "chosen_screen_missing"):
         setattr(e, name, types.MethodType(getattr(eng.Engine, name), e))
+    e.follow_size = lambda *a, **k: False                 # the size that goes with the screen: test_screen_sizes.py
     connect(screen(D1, DESK, True), screen(D2, SIDE))
     check(e.display_for("v").device == D1 and not e.chosen_screen_missing("v"), "main screen chosen: the main screen")
     e.choose_screen("v", D2)
@@ -131,7 +132,7 @@ try:
     check(state.data["monitor"] == SIDE, "the session remembers which monitor is stretched")
     stub = types.SimpleNamespace(state=state, games={"valorant": None}, gs=lambda gid: {}, _revert_error_shown=False,
                                  notify=lambda *a, **k: None, changed=types.SimpleNamespace(emit=lambda: None),
-                                 _stretch_like=eng.Engine._stretch_like)
+                                 _stretch_like=eng.Engine._stretch_like, follow_size=lambda *a, **k: False)
     stub._revert_target = types.MethodType(eng.Engine._revert_target, stub)
     stub._revert_failed = lambda *a: False
     check(eng.Engine.revert_display(stub, "test") and switched == [(D1, (1920, 1080))],

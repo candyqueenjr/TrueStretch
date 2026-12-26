@@ -88,15 +88,26 @@ class ScreenPicture(QWidget):
         self.factor = factor
         self.update()
 
+    def fit(self, width, height, shape):
+        """As big as fits in width × height, in the shape of the player's own screen (width ÷ height)."""
+        w = min(width, (height - 10) * shape)
+        self.setFixedSize(round(w), round(w / shape) + 10)
+
     def paintEvent(self, _event):
         draw_screen(QPainter(self), QRectF(0, 0, self.width(), self.height()), self.factor, self.bars)
+
+
+def shape_of(native):
+    """Width ÷ height of the player's screen for the drawings: 16:9 when unknown, never a sliver."""
+    return min(max(native.width / native.height, 1.25), 2.4) if native and native.height else 16 / 9
 
 
 class AnswerTile(QAbstractButton):
     """One answer: a picture of the screen, a title and a line under it."""
 
-    def __init__(self, title, text, factor, bars, on_click, parent=None):
+    def __init__(self, title, text, factor, bars, on_click, parent=None, shape=16 / 9):
         super().__init__(parent)
+        self.shape = shape
         self.title, self.line, self.factor, self.bars = title, text, factor, bars
         self.setText(title)
         self.setAccessibleName(f"{title}. {text}")
@@ -122,8 +133,8 @@ class AnswerTile(QAbstractButton):
         painter.setPen(QColor(p["text"] if hover else p["border_strong"]))
         painter.setBrush(QColor(p["surface3"] if hover else p["surface2"]))
         painter.drawRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1))
-        w = min(self.width() - 36, 232)
-        draw_screen(painter, QRectF((self.width() - w) / 2, 18, w, w * 9 / 16 + 10), self.factor, self.bars)
+        w = min(self.width() - 36, 232, 131 * self.shape)
+        draw_screen(painter, QRectF((self.width() - w) / 2, 18, w, w / self.shape + 10), self.factor, self.bars)
         painter.setPen(QColor(p["text"]))
         painter.setFont(display_font("H2"))
         painter.drawText(QRectF(8, self.height() - 58, self.width() - 16, 22), Qt.AlignCenter, self.title.upper())
@@ -137,7 +148,7 @@ class StretchTestDialog(QDialog):
     """Which picture looks like your screen? `answer` is "fills", "bars" or "none". Nothing is chosen by Enter or Esc
     without looking: Esc and the countdown only switch back."""
 
-    def __init__(self, parent, mode, seconds, factor=1.33, still=None):
+    def __init__(self, parent, mode, seconds, factor=1.33, still=None, shape=16 / 9):
         super().__init__(parent)
         self.setWindowTitle(f"{APP_NAME} — Test stretch")
         self.setWindowFlag(Qt.WindowStaysOnTopHint)
@@ -145,8 +156,9 @@ class StretchTestDialog(QDialog):
         self.setModal(True)
         self.answer, self.remaining, self.still = "none", seconds, still
         self.fills = AnswerTile("Fills the screen", "Edge to edge, everything looks wider", factor, False,
-                                lambda: self._pick("fills"))
-        self.bars = AnswerTile("Black bars", "Black strips left and right", factor, True, lambda: self._pick("bars"))
+                                lambda: self._pick("fills"), shape=shape)
+        self.bars = AnswerTile("Black bars", "Black strips left and right", factor, True, lambda: self._pick("bars"),
+                               shape=shape)
         self.countdown = label("", "Muted")
         stop = button("Switch back now", "undo", "Ghost", self.reject)
         stop.setAutoDefault(False)
@@ -194,7 +206,7 @@ def run(engine, gid, parent=None):
         native = engine.native_mode(gid)
         factor = (native.width / native.height) / (mode.width / mode.height) if native else 1.33
         dialog = StretchTestDialog(parent, mode, engine.settings.app["confirm_seconds"], min(max(factor, 1.1), 1.8),
-                                   lambda: engine.is_stretched(gid))
+                                   lambda: engine.is_stretched(gid), shape_of(native))
         dialog.exec()
         answer = dialog.answer
     finally:                                    # even if the window fails: never leave the desktop stretched

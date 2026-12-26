@@ -356,10 +356,12 @@ class MyPcPage(Page):
         used = engine.display_for(self.gid)
         mons = {m.device: m for m in displayconfig.monitors()}
         drivers = {m.device: dev for m, dev in engine.monitor_devices()}
+        sizes = {c.device: c.size for c in engine.screen_choices(self.gid) if c.connected}
         for d in display.list_displays():
             modes = display.available_modes(d.device)
             cur = display.current_mode(d.device)
             native = d.native or (cur.size if cur else None)
+            size = sizes.get("primary" if d.primary else d.device)
             rates = display.refresh_rates(modes, *native) if native else []
             mon = mons.get(d.device)
             ic = QLabel()
@@ -374,6 +376,7 @@ class MyPcPage(Page):
             driver = drivers.get(d.device)
             facts = [f"{native[0]} × {native[1]}" + (f" up to {rates[0]} Hz" if rates else "") if native else None,
                      f"now {cur}" if cur else None,
+                     f"VALORANT at {size[0]} × {size[1]}" if size else None,
                      f"Windows scaling: {scaling}" if scaling else None,
                      ("monitor driver off (good for stretched res)" if driver.disabled else
                       "monitor driver on (Play turns it off)") if driver else None,

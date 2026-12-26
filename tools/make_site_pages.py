@@ -31,7 +31,7 @@ SITE = "https://truestretch.pro/"
 DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
 UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-18", "about": "2026-12-12",
-           "best-stretched-resolution-valorant": "2026-12-19",
+           "best-stretched-resolution-valorant": "2026-12-26",
            "nvidia-custom-resolution-valorant": "2026-12-20"}
 # First day each page was online: never changes when a page is refreshed.
 PUBLISHED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12",
@@ -414,7 +414,7 @@ def stretch_page():
     for sid, name, w, h in SCREENS:
         sizes = v.presets_for(w, h)
         rows.append((f"screen-{sid}", f"<b>{e(name)}</b>",
-                     *[(f"<b>{p.width} × {p.height}</b>" if p.note == "Classic 4:3" else f"{p.width} × {p.height}")
+                     *[(f"<b>{p.width} × {p.height}</b>" if p.note.startswith("Classic") else f"{p.width} × {p.height}")
                        for p in sizes]))
     level_rows = [(None, f"<b>{e(p.note)}</b>", e(p.aspect), f"{p.width} × {p.height}",
                    f"{round((1 - p.width / 1920) * 100)}% fewer pixels", e(p.tip)) for p in levels]
@@ -451,7 +451,8 @@ def stretch_page():
       <p>Not sure what your screen is? Windows › Settings › System › Display › Display resolution shows it (the one
       marked “Recommended”). On 16:10 and ultrawide screens a level means the same widening (players 1.33× wider),
       not the 4:3 shape: 1920 × 1080 on a 2560 × 1080 ultrawide stretches players exactly as much as 1440 × 1080
-      does on a 1080p screen.</p>
+      does on a 1080p screen. The 4:3 shape itself is 1600 × 1200 on a 1920 × 1200 laptop (players 1.20× wider) and
+      1440 × 1080 on a 2560 × 1080 ultrawide (1.78× wider).</p>
 
       <h2 id="levels">Which stretch level should I pick?</h2>
 {table("The four stretch levels on a 1920 × 1080 screen", ["Level", "Players look", "Size", "vs 1920 × 1080", "Who it's for"], level_rows)}
@@ -473,7 +474,7 @@ def stretch_page():
 
       <h2 id="one-click">The one-click way: TrueStretch</h2>
       <p><a href="../">TrueStretch</a> (free, open source) shows these four levels worked out for your own screen on
-      its Stretch tab — pick one and press Play stretched. It makes the custom resolution, sets the scaling and the
+      its Stretch tab — pick one and press Play stretched. With two monitors each one keeps its own size. It makes the custom resolution, sets the scaling and the
       game settings, stretches only after the map has loaded and goes back to normal in menus. In a match,
       <b>Ctrl+Alt+↑</b> makes players wider and <b>Ctrl+Alt+↓</b> narrower, so you can try every level without
       leaving the game.</p>

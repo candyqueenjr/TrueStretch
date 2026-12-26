@@ -132,10 +132,21 @@ class AmdApi:
         self._call("ADL_Display_CustomizedModeList_Get", disp.adapter, disp.display, modes, ctypes.sizeof(modes))
         return [(m.iModeWidth, m.iModeHeight, m.iRefreshRate) for m in modes]
 
-    def add_custom_mode(self, disp, width, height, hz, base_width, base_height):
-        """Adds width x height, scaled by the GPU from the screen's own base mode. True when added."""
+    def add_custom_mode(self, disp, width, height, hz, base_width, base_height, other_rates=()):
+        """Adds width x height, scaled by the GPU from the screen's own base mode. True when added. Some screens refuse
+        a new size at their fastest rate: then `other_rates` are tried, in this order, before giving up."""
         if any((w, h) == (width, height) for w, h, _ in self.custom_modes(disp)):
             return False
+        error = None
+        for rate in dict.fromkeys(int(r) for r in (hz, *other_rates)):
+            try:
+                return self._add(disp, width, height, rate, base_width, base_height)
+            except OSError as exc:
+                log.info("AMD: %sx%s@%s refused: %s", width, height, rate, exc)
+                error = error or exc
+        raise error
+
+    def _add(self, disp, width, height, hz, base_width, base_height):
         mode = _CustomMode(MODE_SUPPORTED, width, height, base_width, base_height, int(hz))
         valid = c_int(0)
         try:

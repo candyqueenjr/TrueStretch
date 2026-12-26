@@ -9,7 +9,7 @@ from datetime import datetime
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QFrame, QLabel, QMainWindow, QMenu,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QFileDialog, QFrame, QLabel, QMainWindow, QMenu,
                                QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon, QTabBar, QWidget)
 
 from .. import APP_NAME, VERSION, display, hotkeys
@@ -270,6 +270,14 @@ class MainWindow(QMainWindow):
             self.footer_timer.timeout.connect(self._refresh_footer)
             self.footer_timer.start(3000)
             self.refresh_all()
+        # A screen was plugged in, taken away or made the main one: a moment later Windows has settled, then VALORANT's
+        # screen and its own size are looked up again.
+        self.screens_timer = QTimer(self)
+        self.screens_timer.setSingleShot(True)
+        self.screens_timer.setInterval(1500)
+        self.screens_timer.timeout.connect(self._screens_settled)
+        for signal in ("screenAdded", "screenRemoved", "primaryScreenChanged"):
+            getattr(QApplication.instance(), signal).connect(self._screens_moved)
         self.back_timer = QTimer(self)
         self.back_timer.timeout.connect(self._watch_back)
         self.back_timer.start(self.BACK_EVERY_MS)
@@ -472,11 +480,34 @@ class MainWindow(QMainWindow):
         threading.Thread(target=read, name="check-again", daemon=True).start()
         QTimer.singleShot(int(self.CHECK_LIMIT_S * 1000), lambda: finish(None, "timeout"))
 
+    def find_game(self, gid, parent=None):
+        """VALORANT is on this PC but wasn't found: the player shows the folder. True when that worked."""
+        name = self.engine.games[gid].name
+        folder = QFileDialog.getExistingDirectory(parent or self, f"Where is {name}? Choose its folder")
+        if not folder:
+            return False
+        if self.engine.use_folder(gid, folder):
+            return True
+        QMessageBox.information(parent or self, APP_NAME,
+                                f"{name} isn't in that folder. Choose the one with {name}.exe in it, for example "
+                                f"D:\\Riot Games\\{name}\\live. If the game is still downloading, wait until it's done.")
+        return False
+
     def _show_checking(self, on):
         for b in self.findChildren(QPushButton, "Ghost"):
             if b.property("check_again"):
                 b.setText("Checking…" if on else "Check again")
                 b.setEnabled(not on)
+
+    def _screens_moved(self, _screen=None):
+        if not self._quitting:
+            self.screens_timer.start()
+
+    def _screens_settled(self):
+        try:
+            self.engine.screens_changed()
+        except OSError:                                 # the driver is still busy: the next look catches up
+            log.warning("Reading the screens after a change failed", exc_info=True)
 
     # ---- the small window, and playing again after closing the game -------------
 

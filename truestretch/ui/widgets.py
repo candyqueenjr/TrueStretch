@@ -502,9 +502,24 @@ class ResolutionTile(QAbstractButton):
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setAttribute(Qt.WA_Hover)
+        self.compact = False                # a small window: all five sizes in one row, without scrolling
         self.setMinimumSize(170, self.HEIGHT)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setAccessibleName(f"{title}, {subtitle}")
+
+    COMPACT = 100
+
+    def set_compact(self, on):
+        if on != self.compact:
+            self.compact = on
+            self.setMinimumSize(*((132, self.COMPACT) if on else (170, self.HEIGHT)))
+            self.updateGeometry()
+            self.update()
+
+    def _state_text(self):
+        if self.compact:                    # half the width: the short words
+            return "Tested" if self.tested else "Ready" if self.available else "With Play"
+        return "Tested, fills your screen" if self.tested else "Ready" if self.available else "Set up when you Play"
 
     def set_available(self, available):
         self.available = available
@@ -521,7 +536,7 @@ class ResolutionTile(QAbstractButton):
             self.update()
 
     def sizeHint(self):
-        return QSize(180, self.HEIGHT)
+        return QSize(140, self.COMPACT) if self.compact else QSize(180, self.HEIGHT)
 
     def paintEvent(self, _event):
         p = palette()
@@ -544,16 +559,18 @@ class ResolutionTile(QAbstractButton):
         f.setPointSizeF(15)
         f.setLetterSpacing(QFont.AbsoluteSpacing, 0.8)
         painter.setFont(f)
-        painter.drawText(QRectF(14, 12, rect.width() - 28, 24), Qt.AlignLeft | Qt.AlignVCenter, self.title)
+        left, top = (11, 7) if self.compact else (14, 12)
+        painter.drawText(QRectF(left, top, rect.width() - 2 * left, 24), Qt.AlignLeft | Qt.AlignVCenter, self.title)
         f = QFont(self.font())
         f.setPointSizeF(9.5)
         painter.setFont(f)
         painter.setPen(sub)
         for i, line in enumerate(self.subtitle.split(" · ")[:2]):       # "1.33× wider" / "Classic 4:3"
-            painter.drawText(QRectF(14, 37 + i * 19, rect.width() - 28, 18), Qt.AlignLeft | Qt.AlignVCenter, line)
+            painter.drawText(QRectF(left, top + 24 + i * (18 if self.compact else 19), rect.width() - 2 * left, 18),
+                             Qt.AlignLeft | Qt.AlignVCenter, line)
         if self.factor:
-            fig_h, cx = 62, self.width() - 38
-            draw_figure(painter, cx, 18, fig_h, min(self.factor, 2.0), QColor(p["accent"]) if checked else ink)
+            fig_h, cx, y = (46, self.width() - 26, 40) if self.compact else (62, self.width() - 38, 18)
+            draw_figure(painter, cx, y, fig_h, min(self.factor, 2.0), QColor(p["accent"]) if checked else ink)
 
         if self.available is not None:
             if checked:
@@ -563,10 +580,11 @@ class ResolutionTile(QAbstractButton):
                 color = QColor(p["success"] if self.available else p["faint"])
             painter.setPen(Qt.NoPen)
             painter.setBrush(color)
-            painter.drawRect(QRectF(14, self.height() - 23, 6, 6))
+            low = 18 if self.compact else 23
+            painter.drawRect(QRectF(left, self.height() - low, 6, 6))
             painter.setPen(color)
-            painter.drawText(QRectF(27, self.height() - 29, rect.width() - 40, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                             "Tested, fills your screen" if self.tested else "Ready" if self.available else "Set up when you Play")
+            painter.drawText(QRectF(left + 13, self.height() - low - 6, rect.width() - left - 26, 18),
+                             Qt.AlignLeft | Qt.AlignVCenter, self._state_text())
         paint_focus(self, painter)
 
 

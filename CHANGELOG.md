@@ -2,6 +2,41 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.3] — 2026-12-26
+
+Every screen, first start: a stretch size of its own for every monitor. Patch: the owner's 12-16 rule ("every day, small numbers"); it lives on the Stretch tab.
+
+### Added
+- `screensizes.py`: `width`, `height`, `refresh` and `stretch_test` are kept per monitor (`screen_sizes`, the last 8). `Engine.follow_size` puts the right one in place at a scan, when a screen is picked, before Play, before a stretch and after switching back; never while the desktop is stretched. With the monitor drivers off a monitor is recognised by connector, graphics card and its own resolution. A new screen starts at the same stretch at its own height.
+- `ui/screen_strip.py`: the connected screens as tiles above the picture (two or more, or a chosen one that isn't connected). Hidden during a session.
+- `MainWindow._screens_moved`: Qt's screen signals, 1.5 s later `Engine.screens_changed`.
+- `Valorant.game_folder_in` / `_search_drives` and `MainWindow.find_game`: a folder of the player's own is found one level deep on every hard drive, or shown by hand (*It's on this PC* on the Stretch tab and in the tour). The Riot Client is looked for next to the game.
+
+### Changed
+- `Valorant.presets_for`: the level next to the 4:3 shape is exactly 4:3 and the only one named so (16:10 Light 1600 × 1200, 21:9 Extreme 1920 × 1440). 16:9 sizes are unchanged.
+- `ResolutionTile.set_compact`: under 1000 px all five sizes stand in one row.
+- Welcome tour and Test stretch draw screens in the shape of the player's own; the last tour page shows the next match; the tour fits small screens. "What most pros use" had no source and is gone.
+- Advanced › Display has no Monitor row any more.
+
+### Fixed
+- The size of the first screen was used on a second one of another height.
+- `AmdApi.add_custom_mode` tries the rate in use and slower ones after a refusal (fakes only).
+- "Square picture" is only said where the size is square.
+
+### Tests
+- `test_screen_sizes` (new, CI). `test_gpu_drivers`, `test_screens`, `test_safety`, `test_ui` extended. `shots3`: `SHOT_SCREENS` invents monitors of any size; pages `:two`, `:unplugged`, `:missing`. `shots_site` uses two example screens.
+
+### Checked today (full QA, 2026-12-26)
+
+- ✅ **Every code file:** 147 files in 6 folders, 35,992 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 48/48 test files, 2,194 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 87.9 % of the app (13,309 of 15,136 statements). Least covered: ui/main_window.py 70 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 76 %, updater.py 78 %
+- ✅ **Website, README, docs:** check_docs + 248 local links on 11 pages
+- ✅ **Every screen:** 296 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — compared with the last release, every changed one looked at
+
+
 ## [3.8.2] — 2026-12-25
 
 Optimize Max: the answer on one card, settings that changed back, and your own FPS before and after. Patch: the owner's 12-16 rule ("every day, small numbers"); it lives on an existing page.

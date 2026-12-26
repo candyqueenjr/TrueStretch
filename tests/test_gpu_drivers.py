@@ -107,6 +107,8 @@ def adl_validate(a, d, mode, valid):
 
 
 def adl_add(a, d, mode):
+    if mode.iRefreshRate in amd_state.get("refuse_hz", ()):
+        return -1
     amd_state["added"].append((mode.iModeWidth, mode.iModeHeight, mode.iBaseModeWidth, mode.iRefreshRate))
     return 0
 
@@ -173,6 +175,17 @@ try:
     check(False, "AMD: a size the driver rejects raises")
 except OSError as exc:
     check("won't accept 1080 x 1080" in str(exc), f"AMD: a size the driver rejects raises in words ({exc})")
+amd_state["valid"], amd_state["refuse_hz"] = 1, (144, 75)
+amd_state["added"].clear()
+check(api.add_custom_mode(disp, 1568, 1080, 144, 1920, 1080, [75, 144, 60]) and amd_state["added"] == [(1568, 1080, 1920, 60)],
+      "AMD: refused at the fastest rate: the rate in use, then slower ones, each asked once")
+amd_state["refuse_hz"] = (144, 75, 60)
+try:
+    api.add_custom_mode(disp, 1568, 1080, 144, 1920, 1080, [75, 60])
+    check(False, "AMD: refused at every rate raises")
+except OSError:
+    check(True, "AMD: refused at every rate raises (the closest built-in size is used then)")
+amd_state["valid"], amd_state["refuse_hz"] = 0, ()
 amd_state["validate"] = False
 check(api.add_custom_mode(disp, 1600, 1080, 60, 1920, 1080), "AMD: an older driver without validation: just try")
 check(api.full_panel(disp) and amd_state["set"] == [("ADL_Display_PreservedAspectRatio_Set", 0),

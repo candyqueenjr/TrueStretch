@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QButtonGroup, QDialog, QLabel, QStackedWidget, QWi
 from .. import APP_NAME, display, health
 from ..paths import log
 from ..readcache import reads
-from . import icons, stretch_test
+from . import icons, live, stretch_test
 from .theme import palette
 from .responsive import ResponsiveGrid
 from .stretch_view import StretchView
@@ -139,7 +139,10 @@ class WelcomeDialog(QDialog):
         self.setWindowTitle(f"Welcome to {APP_NAME}")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.setModal(True)
-        self.resize(820, 600)
+        # A small screen (a laptop at 150 %) has less room than the tour likes: the pictures give way, never the buttons.
+        area = (self.screen() or window.screen()).availableGeometry()
+        self.lack = max(0, min(120, 600 - (area.height() - 48)))
+        self.resize(820, 600 - self.lack)
         self._scan_id, self._scanned, self._shown_installed = 0, False, None
         self.test = None                    # stretch_test.Result of the test in this tour
         self.bars_seen = 0
@@ -170,6 +173,10 @@ class WelcomeDialog(QDialog):
         gs = self.engine.gs(self.gid)
         return stretch_factor(self.engine.native_mode(self.gid), int(gs["width"]), int(gs["height"])) or 1.33
 
+    def _shape(self):
+        """The shape of the screen VALORANT is played on: every small screen in the tour is drawn like it."""
+        return stretch_test.shape_of(self.engine.native_mode(self.gid))
+
     def _build_intro(self):
         page, layout = _page()
         logo = QLabel()
@@ -179,6 +186,8 @@ class WelcomeDialog(QDialog):
                                "easier to hit.", "Muted", wrap=True))
         layout.addSpacing(6)
         normal, wide = stretch_test.ScreenPicture(1.0), stretch_test.ScreenPicture(1.33)
+        for small in (normal, wide):
+            small.fit(362, 214 - self.lack, self._shape())
         layout.addLayout(hbox(
             vbox(normal, label("Normal", "Caption"), spacing=8), 28,
             vbox(wide, label("True stretched", "Caption"), spacing=8), None, spacing=0))
@@ -233,7 +242,7 @@ class WelcomeDialog(QDialog):
         self.pick_intro = label("", "Muted", wrap=True)
         layout.addWidget(self.pick_intro)
         self.view = StretchView()                   # the same picture as on the Stretch tab: pick a size, see it
-        self.view.setFixedHeight(214)
+        self.view.setFixedHeight(250 - self.lack)
         self.view.setVisible(self.view.has_picture())
         self.view.ready.connect(self._picture_here)
         layout.addWidget(self.view)
@@ -249,6 +258,8 @@ class WelcomeDialog(QDialog):
     def _picture_here(self):
         """The game picture has arrived: the tour's small screens show it too."""
         self.view.setVisible(True)
+        self.done_view.pixmap = self.view.pixmap
+        self.done_view.update()
         for small in self.findChildren(stretch_test.ScreenPicture):
             small.update()
 
@@ -258,28 +269,30 @@ class WelcomeDialog(QDialog):
         self.test_text = label("", "Muted", wrap=True)
         layout.addWidget(self.test_title)
         layout.addWidget(self.test_text)
-        layout.addSpacing(6)
+        layout.addStretch(1)
         self.test_good, self.test_bad = stretch_test.ScreenPicture(1.33), stretch_test.ScreenPicture(1.33, bars=True)
         self.good_cap, self.bad_cap = label("This is right", "Caption"), label("Black bars: we fix that", "Caption")
         self.bad_holder = QWidget()
         self.bad_holder.setObjectName("Transparent")
         self.bad_holder.setLayout(vbox(self.test_bad, self.bad_cap, spacing=8))
-        layout.addLayout(hbox(vbox(self.test_good, self.good_cap, None, spacing=8), self.bad_holder, None, spacing=28))
+        layout.addLayout(hbox(vbox(self.test_good, self.good_cap, None, spacing=8), self.bad_holder, spacing=28))
         layout.addSpacing(6)
         self.test_note = label("", "Muted", wrap=True)
         layout.addWidget(self.test_note)
-        layout.addStretch(1)
+        layout.addStretch(3)
         self.stack.addWidget(page)
 
     def _build_done(self):
         page, layout = _page()
         self.done_icon = QLabel()
-        layout.addWidget(self.done_icon)
         self.done_title = label("", "PageTitle")
-        layout.addWidget(self.done_title)
+        layout.addLayout(hbox(self.done_icon, self.done_title, None, spacing=14))
         self.done_text = label("", "Muted", wrap=True)
         layout.addWidget(self.done_text)
-        layout.addSpacing(4)
+        self.done_view = StretchView(bar=False)     # what to expect, as a picture: the next match at the chosen size
+        self.done_view.setFixedHeight(250 - self.lack)
+        layout.addWidget(self.done_view)
+        layout.addSpacing(6)
         self.done_tips = []
         for icon_name in ("play", "undo", "tray"):  # texts in _fill_done: they depend on whether the game is installed
             ic = QLabel()
@@ -427,6 +440,10 @@ class WelcomeDialog(QDialog):
             QTimer.singleShot(600, lambda: self.stack.currentIndex() == SCAN and self._scanned and self._fill_scan())
         return button(item.fix_label, None, None, go, item.detail)
 
+    def _find_game(self):
+        if self.window.find_game(self.gid, self) and self.stack.currentIndex() == SCAN:
+            self._fill_scan()
+
     def _finish_scan(self):
         self._shown_installed = self._install_state()
         installed, downloading, _running = self._shown_installed
@@ -436,6 +453,9 @@ class WelcomeDialog(QDialog):
             item = self.fixes.get(index)
             if index == 0 and not installed:
                 if not downloading:                 # no "Get VALORANT" while it's already on its way
+                    fix.addWidget(button("It's on this PC", "folder", "Ghost", self._find_game,
+                                         "Show TrueStretch the folder VALORANT is in"))
+                    fix.addSpacing(6)
                     fix.addWidget(button("Get VALORANT", "external", None,
                                          lambda: QDesktopServices.openUrl(QUrl(GET_VALORANT))))
             elif item is not None and item.fix and item.fix_label:      # fix it right here, not "go to another page"
@@ -492,8 +512,10 @@ class WelcomeDialog(QDialog):
             self.tiles.append((tile, preset))
             self.pick_grid.add(tile)
         classic = presets[1] if len(presets) > 1 else None
-        self.pick_intro.setText((f"{classic.width} × {classic.height} (Classic 4:3) is what most pros use on a screen "
-                                 "like yours. " if classic else "") + "You can change this any time.")
+        several = len(display.list_displays()) > 1
+        self.pick_intro.setText((f"Not sure? Start with {classic.width} × {classic.height}. " if classic else "")
+                                + (f"This is for {d.title}: every screen keeps its own size." if several and d else
+                                   "You can change it any time."))
         for tile, preset in self.tiles:          # same rule as the VALORANT page: listed, or accepted by the driver
             tile.set_available((preset.width, preset.height) in sizes or bool(native and display.mode_accepted(
                 display.Mode(preset.width, preset.height, native.hz), d.device if d else None)))
@@ -547,7 +569,9 @@ class WelcomeDialog(QDialog):
         answer = self.test.answer if self.test else ""
         passed, can = self._passed(), self._can_test()
         self.bad_holder.setVisible(not passed)
-        self.test_good.setFixedSize(*((540, 314) if passed else (356, 210)))      # it works: show it big
+        room = (756, 352 - self.lack) if passed else (364, 250 - self.lack)       # it works: show it big
+        for small in (self.test_good, self.test_bad):
+            small.fit(*room, self._shape())
         self.good_cap.setText("Your screen" if passed else "This is right")
         self.bad_cap.setText("What you saw" if answer == "bars" else "Black bars: we fix that")
         self.skip.setVisible(can and not passed)
@@ -625,6 +649,10 @@ class WelcomeDialog(QDialog):
         else:
             icon, colour, title = "check-circle", "success", "You're all set"
             text = tested if answer else tested + " You can test it any time with Test stretch."
-        self.done_icon.setPixmap(icons.pixmap(icon, p[colour], 48))
+        self.done_icon.setPixmap(icons.pixmap(icon, p[colour], 34))
+        mode = self.engine.resolved_mode(self.gid)[0]
+        self.done_view.set_live(live.Live("ready", live.NORMAL, "Your matches" if installed else "Once VALORANT is here",
+                                          live.said(self.engine, self.gid, mode) if mode else "Stretched",
+                                          factor=live.factor_of(self.engine, self.gid, mode)))
         self.done_title.setText(title)
         self.done_text.setText(text)

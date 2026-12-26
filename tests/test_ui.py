@@ -1646,17 +1646,45 @@ for _name in ("resolution", "color", "launch"):
     _tails[_name] = _open.height() - _open.sizeHint().height()
 check(all(t < 120 for t in _tails.values()), f"every VALORANT tab ends where its content ends, no empty scroll ({_tails})")
 
-# ---- 3.6.0: an unplugged chosen screen stays visible in Advanced ------------------------------------------------
+# ---- 3.8.3 (was 3.6.0, Advanced): an unplugged chosen screen stays visible above the picture ------------------------------------------------
 _gs = engine.gs("valorant")
 _saved_display = _gs.get("display", "primary")
 _gs["display"] = r"\\.\DISPLAY99"
-game._refresh_display_tab(engine.display_for("valorant"), engine.modes_for("valorant"))
-check("not connected" in game.monitor_combo.currentText() and game.monitor_combo.currentData() == r"\\.\DISPLAY99",
-      "a second screen that isn't plugged in is shown as 'not connected', the choice kept")
+game.show_tab("resolution"); game.refresh()
+check(game.strip.tiles and game.strip.tiles[-1].line() == "Not connected" and not game.strip.tiles[-1].isEnabled()
+      and not game.strip.isHidden(), "a second screen that isn't plugged in is shown as 'Not connected', the choice kept")
 check(engine.chosen_screen_missing("valorant"), "...and the engine knows it uses the main screen for now")
 _gs["display"] = _saved_display
-game._refresh_display_tab(engine.display_for("valorant"), engine.modes_for("valorant"))
-check("not connected" not in game.monitor_combo.currentText(), "...the main display shows normally")
+game.refresh()
+check(all(t.line() != "Not connected" for t in game.strip.tiles), "...the main display shows normally")
+win.resize(900, 620); pump(0.3)
+_last = game.custom_tile.mapTo(game.viewport(), game.custom_tile.rect().bottomLeft()).y()
+check(game.custom_tile.compact and len({t.y() for t, _p in game.tiles} | {game.custom_tile.y()}) == 1,
+      "900 x 620: all five sizes in one row")
+check(_last <= game.viewport().height() or not game.action_card.isHidden() and game.stretch_layout.indexOf(game.action_card) == 0,
+      f"...and on screen without scrolling ({_last} of {game.viewport().height()} px)")
+win.resize(1280, 800); pump(0.3)
+check(not game.custom_tile.compact, "1280 px: the tiles are big again")
+
+# ---- 3.8.3: VALORANT is there but wasn't found: the player shows the folder -----------------------------------------
+from PySide6.QtWidgets import QFileDialog as _FD, QMessageBox as _MB   # noqa: E402
+_was, _dialogs = (engine.info["valorant"].installed, _FD.getExistingDirectory, _MB.information, engine.use_folder), []
+engine.info["valorant"].installed = False
+game.refresh()
+check(not game.btn_find.isHidden(), "not found: 'It's on this PC' is offered next to the sentence")
+_MB.information = lambda *a: _dialogs.append(a[2])
+try:
+    _FD.getExistingDirectory = lambda *a: ""
+    check(win.find_game("valorant") is False and not _dialogs, "closing the folder window says nothing")
+    _FD.getExistingDirectory = lambda *a: os.environ["APPDATA"]
+    check(win.find_game("valorant") is False and "VALORANT.exe" in _dialogs[0], "a wrong folder: told which one it should be")
+    engine.use_folder = lambda gid, folder: True
+    check(win.find_game("valorant") is True and len(_dialogs) == 1, "the right folder: no window in the way")
+finally:
+    engine.info["valorant"].installed, _FD.getExistingDirectory, _MB.information, _real_use = _was
+    del engine.use_folder
+game.refresh()
+check(game.btn_find.isHidden() == engine.info["valorant"].installed, "found: the button is gone")
 
 # ---- 3.6.0: started in the tray with Windows, the start-up notices wait for the window --------------------------
 from truestretch import hotkeys as _hk                         # noqa: E402
@@ -1742,7 +1770,7 @@ game.show_tab("display"); pump(0.2)
 _disp = game._sections["display"]
 _cards = [c for c in _disp.findChildren(_Card) if c.objectName() == "Card"]
 check(len(_cards) == 2, f"Advanced › Display: 2 cards (was 4: Display, Switching back, Graphics driver, Windows link) - {len(_cards)}")
-check(_card_of(game.revert_exit) is _card_of(game.monitor_combo) is _card_of(game.revert_app),
+check(_card_of(game.revert_exit) is _card_of(game.normal_combo) is _card_of(game.revert_app),
       "the two Switch back toggles sit in the Display card")
 _texts = [lb.text() for lb in _disp.findChildren(QLabel)]
 check("Right now" not in _texts, "no 'Right now' row (the bottom bar shows the desktop size)")

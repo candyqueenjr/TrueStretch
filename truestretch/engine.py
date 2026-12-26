@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from . import display, displayconfig, gamecolor, gpuload, hotkeys, monitors, pcinfo, playmode, session
+from . import display, displayconfig, gamecolor, gpuload, hotkeys, monitors, pcinfo, playmode, screensizes, session
 from .backups import BackupManager
 from .display import DisplayError, Mode
 from .games import GAMES
@@ -48,6 +48,22 @@ class Check:
         """The title to show: the problem wording when the check didn't pass, so a failing line never reads like
         a success next to a warning icon."""
         return self.problem if self.ok is not True and self.problem else self.title
+
+
+@dataclass
+class ScreenChoice:
+    """One screen on the Stretch tab: what it is, and the size VALORANT gets on it."""
+    device: str             # what choose_screen takes; "" when it isn't connected
+    title: str
+    native: tuple
+    size: tuple
+    chosen: bool
+    connected: bool = True
+
+    @property
+    def factor(self):
+        w, h = self.size
+        return (self.native[0] / self.native[1]) / (w / h) if w and h else 1.0
 
 
 @dataclass
@@ -112,6 +128,8 @@ class Engine(QObject):
         self.gpu_load = None                # gpuload.Load: what other programs took from the graphics card
         self._gpu_recorder = None           # gpuload.Recorder while a match runs
         self._migrate_settings()
+        for gid, game in self.games.items():
+            game.folder_hint = self.gs(gid).get("game_folder") or None
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
         self.timer.timeout.connect(self.poll)
@@ -168,6 +186,7 @@ class Engine(QObject):
         for gid, game in self.games.items():
             self.running[gid] = game.is_running(procs)
             self.follow_screen(gid)
+            self.follow_size(gid, say=not quiet)
         if not quiet:
             self.notify("info", self.scan_text())
         self.changed.emit()
@@ -214,6 +233,7 @@ class Engine(QObject):
         if device != "primary" and d is None:
             return                                      # the "not connected" line: the choice stays as it is
         gs["display"], gs["display_monitor"] = device, d.monitor if d else ""
+        self.follow_size(gid, say=False)                # the player sees it happen: no message
         self.save()
 
     def follow_screen(self, gid):
@@ -237,6 +257,71 @@ class Engine(QObject):
         gs = self.gs(gid)
         device = gs.get("display", "primary")
         return device != "primary" and display.locate(device, gs.get("display_monitor", "")) is None
+
+    # ---- a size of its own for every monitor (screensizes.py) ---------------------------------------------------
+
+    def _screen_facts(self, gid, d):
+        """(the screen's own size, its stretch sizes), or (None, []) when Windows doesn't list any size."""
+        size = d.native or next(iter(display.sizes(display.available_modes(d.device))), None)
+        return (tuple(size), self.games[gid].presets_for(*size)) if size else (None, [])
+
+    def follow_size(self, gid, say=True):
+        """VALORANT is on another monitor than last time (docked, unplugged, or the player picked it): use the size that
+        belongs to that monitor. Never while the desktop is stretched; it is looked at again when it's back."""
+        if self.state.stretched or not hasattr(self.games[gid], "presets_for"):
+            return False
+        d = self.display_for(gid)
+        if d is None:
+            return False
+        native, presets = self._screen_facts(gid, d)
+        done = screensizes.follow(self.gs(gid), d, native, presets)
+        if done:
+            self.settings.save()
+        if done != "moved":
+            return False
+        self._resolved.pop(gid, None)
+        gs = self.gs(gid)
+        log.info("Stretch size for this monitor: %s x %s", gs["width"], gs["height"])
+        if say:
+            self.notify("info", f"VALORANT is on {d.title} now, with that screen's own size: {gs['width']} × "
+                                f"{gs['height']}.", routine=True)
+        return True
+
+    def screens_changed(self):
+        """Windows added, removed or swapped a screen."""
+        for gid in self.games:
+            self.follow_screen(gid)
+            self.follow_size(gid)
+        self.changed.emit()
+
+    def screen_choices(self, gid):
+        """[ScreenChoice] for every connected screen, the main one first, and the player's own choice when it isn't
+        connected."""
+        gs, used, out = self.gs(gid), self.display_for(gid), []
+        for d in display.list_displays():
+            native, presets = self._screen_facts(gid, d)
+            if native:
+                out.append(ScreenChoice("primary" if d.primary else d.device, d.title, native,
+                                        screensizes.size_for(gs, d, native, presets),
+                                        bool(used and used.device == d.device)))
+        if self.chosen_screen_missing(gid):
+            entry = next((e for e in gs["screen_sizes"] if e.get("monitor") == gs.get("display_monitor")), {})
+            out.append(ScreenChoice("", entry.get("name") or "Your other screen", tuple(entry.get("native") or (16, 9)),
+                                    (0, 0), False, connected=False))
+        return out
+
+    def use_folder(self, gid, folder):
+        """The player showed where the game is. True when it's really there; then it's used from now on."""
+        game = self.games[gid]
+        found = game.game_folder_in(folder)
+        if found is None:
+            return False
+        self.gs(gid)["game_folder"] = game.folder_hint = str(found)
+        self.settings.save()
+        self.refresh(quiet=True)
+        if self.info[gid].installed:
+            self.notify("success", f"{game.name} found in {self.info[gid].install_dir}. Press Play stretched.")
+        return bool(self.info[gid].installed)
 
     def modes_for(self, gid):
         d = self.display_for(gid)
@@ -416,7 +501,7 @@ class Engine(QObject):
             return Check("scaling", title, True, f"{mon.name}: scaling is set to stretch", problem=problem)
         if gs.get("auto_scaling", True):
             return Check("scaling", title, True, "TrueStretch turns stretch scaling on when you play", problem=problem)
-        return Check("scaling", title, None, "Automatic scaling is off (Display tab) — set Full-screen scaling in your "
+        return Check("scaling", title, None, "Automatic scaling is off (Advanced tab) — set Full-screen scaling in your "
                                              "graphics driver, or turn it back on", problem=problem)
 
     def is_stretched(self, gid=None):
@@ -446,6 +531,7 @@ class Engine(QObject):
         if self.chosen_screen_missing(gid):
             self.notify("info", "The screen you picked for VALORANT isn't connected, so TrueStretch stretches your "
                                 "main screen this time. It goes back to your choice when that screen is plugged in.")
+        self.follow_size(gid)
         mode = self.ensure_stretch_mode(gid)
         # VALORANT reads the desktop size when it starts: if anything left it stretched (a driver adding the custom
         # resolution, another program), VALORANT locks to that size. Put it back first.
@@ -504,7 +590,9 @@ class Engine(QObject):
                 disp = api.display_for(d.device)
                 if disp is None:
                     raise OSError("AMD doesn't drive this screen")
-                api.add_custom_mode(disp, w, h, native.hz, nw, nh)
+                rates = [before.hz] if before else []           # then the rate the screen runs at, then slower ones
+                rates += display.refresh_rates(display.available_modes(d.device), nw, nh)
+                api.add_custom_mode(disp, w, h, native.hz, nw, nh, rates)
             elif d.vendor == "intel":
                 from . import intel
                 api = intel.IntelApi()
@@ -715,6 +803,7 @@ class Engine(QObject):
 
     def stretch_now(self, gid, reason=""):
         """Switch the desktop to the stretched resolution (VALORANT on Windowed Fullscreen follows it)."""
+        self.follow_size(gid)                   # a screen was plugged in or out since the last look
         mode = self.ensure_stretch_mode(gid)
         d = self.display_for(gid)
         device = d.device if d else None
@@ -976,6 +1065,7 @@ class Engine(QObject):
         self.state.clear()
         self._revert_retry = None
         self._revert_error_shown = False
+        self.follow_size(gid)                   # it waited while the desktop was stretched
         self.changed.emit()
         return True
 
@@ -998,7 +1088,7 @@ class Engine(QObject):
         # stretched values back into the files that were just restored.
         gs["prepared"] = False
         gs["undone"] = True
-        gs.pop("stretch_test", None)        # the scaling goes back too: "tested, fills your screen" isn't true any more
+        screensizes.forget_tests(gs)        # the scaling goes back too: "tested, fills your screen" isn't true any more
         self._first_run.discard(gid)
         self.settings.save()
         failed = []

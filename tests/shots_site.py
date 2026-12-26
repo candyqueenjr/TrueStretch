@@ -27,7 +27,16 @@ from truestretch.ui.widgets import Card
 from truestretch import display, engine as engine_mod            # noqa: E402
 from truestretch.games.base import InstallInfo                   # noqa: E402
 from truestretch.games.valorant import Valorant                  # noqa: E402
-display.Display.title = property(lambda self: {"DISPLAY1": "Laptop screen", "DISPLAY2": "Example 27 (HDMI)"}.get(self.device, "Main monitor"))
+_sizes = {r"\\.\DISPLAY1": (1920, 1080), r"\\.\DISPLAY2": (1920, 1200)}
+_screens = [display.Display(r"\\.\DISPLAY1", "Example graphics card", True, 1, "Example 24", "HDMI", False, (1920, 1080),
+                            r"\\?\DISPLAY#AAA1111#5&1&0&UID100#{x}"),
+            display.Display(r"\\.\DISPLAY2", "Example graphics card", False, 2, "Built-in screen", "Built-in screen", True,
+                            (1920, 1200), r"\\?\DISPLAY#BBB2222#5&1&0&UID200#{x}")]
+display.list_displays = lambda: list(_screens)
+display.available_modes = lambda device=None: [display.Mode(*_sizes.get(device, (1920, 1080)), 144), display.Mode(1440, 1080, 144)]
+display.current_mode = display.saved_mode = lambda device=None: display.Mode(*_sizes.get(device, (1920, 1080)), 144)
+display.mode_accepted = lambda mode, device=None: True
+display.native_size = lambda device=None: _sizes.get(device, (1920, 1080))
 _dir = Path("C:/Riot Games/VALORANT/live")
 Valorant.detect = lambda self: InstallInfo(installed=True, install_dir=_dir, launcher=_dir / "x.exe")
 Valorant.quick_installed = lambda self: True
@@ -185,8 +194,7 @@ e.pc = PcInfo(windows="Windows 11", cpu="Example 8-core processor", cores=16, ra
               gpus=[Gpu("Example graphics card", "other", "1.0", vram_gb=8)], scanned_at=datetime(2026, 11, 22, 20, 0))
 health.checks = lambda *_: [health.Health(str(i), "Game", "Ready", health.GOOD, "") for i in range(12)]
 from dataclasses import replace                                  # noqa: E402
-_screen = replace(display.list_displays()[0], gpu="Example graphics card", number=1)
-mypc_page.display.list_displays = lambda: [_screen]
+mypc_page.display.list_displays = lambda: [replace(_screens[0], name="Main monitor", connection="")]
 # The crash doctor reads this PC's own VALORANT logs: show example sessions instead (privacy, and the same picture on
 # every PC that builds the site).
 from truestretch import doctor                                   # noqa: E402

@@ -17,6 +17,7 @@ from .responsive import Reflow, ResponsiveGrid
 from .aim_tab import AimTab
 from .color_tab import ColorTab
 from .power_tab import PowerTab
+from .screen_strip import ScreenStrip
 from .stretch_view import StretchView
 from .widgets import (Badge, BriefLabel, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
@@ -237,9 +238,12 @@ class GamePage(Page):
                                   "Put back your original game settings and normal desktop resolution")
         self.btn_apply = button("Test stretch", "monitor", None, lambda: self.window.test_stretch(self.gid),
                                 "Stretch the desktop for 15 seconds so you can see whether your screen fills")
+        self.btn_find = button("It's on this PC", "folder", None, lambda: self.window.find_game(self.gid),
+                               f"Show TrueStretch where {self.game.name} is, for example D:\\Riot Games\\{self.game.name}")
+        self.btn_find.hide()
         top = Reflow(breakpoint=720, spacing=10)
         top.add(vbox(self.summary_caption, self.summary_title, self.summary_detail, spacing=3), 1)
-        top.add(hbox(self.btn_restore, self.btn_apply, spacing=8))
+        top.add(hbox(self.btn_find, self.btn_restore, self.btn_apply, spacing=8))
 
         # Checks: one line when everything is fine ("All 6 checks passed · Show"), the full list when something
         # needs attention - no wall of green ticks pushing the stretch sizes off the screen.
@@ -315,7 +319,9 @@ class GamePage(Page):
         card = Card()
         block = QWidget()
         block.setObjectName("Transparent")
-        block.setLayout(vbox(self.view, card, spacing=0))
+        self.strip = ScreenStrip()                   # two screens: which one you play on, each with its own size
+        self.strip.picked.connect(lambda device: self.engine.choose_screen(self.gid, device))
+        block.setLayout(vbox(self.strip, self.view, card, spacing=0))
         layout.addWidget(block)
         layout.addWidget(self.action_card)
         self.size_hint = label("", "Muted", wrap=True)          # names the live hotkeys: set in refresh
@@ -383,10 +389,14 @@ class GamePage(Page):
 
     def _fit_picture(self):
         """The picture takes what's left of the window above the sizes: they stay on screen without scrolling."""
-        above = 0
+        above = self.strip.sizeHint().height() if self.strip.isVisibleTo(self) else 0
+        compact = self.viewport().width() < 1000                     # five sizes in one row instead of three and two
+        for tile in [t for t, _ in self.tiles] + [self.custom_tile]:
+            tile.set_compact(compact)
+        self.tile_grid.set_min_width(132 if compact else 180)
         if self.stretch_layout.indexOf(self.action_card) == 0:       # something needs the player: that comes first
-            above = self.action_card.sizeHint().height() + self.stretch_layout.spacing()
-        least = 236 if self.view.live else 190                       # the live picture has its bar inside
+            above += self.action_card.sizeHint().height() + self.stretch_layout.spacing()
+        least = 236 if self.view.live else 174 if above else 190     # the live picture has its bar inside
         height = max(least, min(400, self.viewport().height() - 400 - above))
         if height != self.view.height():
             self.view.setFixedHeight(height)
@@ -606,12 +616,7 @@ class GamePage(Page):
 
     def _build_display_tab(self):
         page, layout = tab_page()
-        group = SettingsGroup("Display")
-        self.monitor_combo = QComboBox()
-        self.monitor_combo.setMinimumWidth(300)
-        self.monitor_combo.currentIndexChanged.connect(
-            lambda _: self.engine.choose_screen(self.gid, self.monitor_combo.currentData()))
-        group.add_row("Monitor", "The screen you play VALORANT on.", self.monitor_combo, "monitor")
+        group = SettingsGroup("Display")            # which monitor: the tiles above the picture on the Stretch tab
         self.normal_combo = QComboBox()
         self.normal_combo.setMinimumWidth(300)
         self.normal_combo.currentIndexChanged.connect(
@@ -749,6 +754,7 @@ class GamePage(Page):
             # Nothing to test or restore without the game, or while it runs: no dead buttons.
             b.setVisible((info.installed or engine.is_stretched(self.gid)) and not live)
 
+        self.btn_find.setVisible(not info.installed and not info.extra.get("downloading") and not live)
         checks = engine.checks(self.gid)
         if not info.installed:
             # The card says it in one sentence; the list only shows what else there is (no "not found" ×3).
@@ -810,12 +816,13 @@ class GamePage(Page):
             for row, c in zip(self.check_rows, sorted(shown, key=lambda c: (not c.needs_player, c.ok is True))):
                 row.set(c.headline, c.ok, c.detail, c.auto)
 
-        self._fit_picture()
+        self.strip.show_choices([] if live else engine.screen_choices(self.gid))     # nothing to change mid-session
 
         # stretch tab
         sizes = set(display.sizes(modes))
         native = engine.native_mode(self.gid, modes)
         self._build_tiles(native.size if native else (1920, 1080))
+        self._fit_picture()
 
         def works(pw, ph):    # listed, or accepted by the driver as a custom size
             return (pw, ph) in sizes or bool(native and display.mode_accepted(
@@ -884,19 +891,6 @@ class GamePage(Page):
 
     def _refresh_display_tab(self, d, modes):
         gs, engine = self.gs, self.engine
-        displays = display.list_displays()
-        items = [(f"Main display — {displays[0].title}" if displays else "Main display", "primary")]
-        items += [(dd.label, dd.device) for dd in displays if not dd.primary]
-        chosen = gs.get("display", "primary")
-        missing = engine.chosen_screen_missing(self.gid)
-        if chosen != "primary" and not missing and d:
-            chosen = "primary" if d.primary else d.device       # found by the monitor, whatever its number is now
-        if missing:
-            # A laptop away from its second screen: keep the choice visible instead of silently showing Main. Its old
-            # number may belong to another screen by now; that one stays in the list under its own name.
-            chosen = chosen if all(chosen != data for _text, data in items) else "missing"
-            items.append(("Other screen — not connected (using main)", chosen))
-        fill_combo(self.monitor_combo, items, chosen)
         normal_items = [("What I was using before (recommended)", "previous")]
         normal_items += [(f"{sw} × {sh}", f"{sw}x{sh}") for sw, sh in display.sizes(modes)]
         fill_combo(self.normal_combo, normal_items, gs.get("normal", "previous"))

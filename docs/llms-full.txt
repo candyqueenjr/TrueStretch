@@ -21,7 +21,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.8.2 · updated 25 December 2026
+- Version 3.8.3 · updated 26 December 2026
 - One 24 MB file · no install · updates itself
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -46,7 +46,7 @@ Play stretched prepares everything and starts VALORANT. Menus stay normal; the s
 Adds the custom resolution to your graphics driver, sets full-screen scaling and the right game settings. No panels, no guides.
 03
 ### See your stretch
-Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a small window for your second monitor.
+Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Two screens? Each one keeps its own size. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a small window for your second monitor.
 04
 ### Optimize Max
 Your score now and after, what holds VALORANT back, one button. And if an update changes a setting back, it tells you.
@@ -277,7 +277,7 @@ Source: https://truestretch.pro/best-stretched-resolution-valorant/
 
 // Guide · VALORANT
 # Best stretched resolution for VALORANT (2026)
-Updated 19 December 2026 · by candyqueenjr · how these guides are made
+Updated 26 December 2026 · by candyqueenjr · how these guides are made
 Short answer: on a 1920 × 1080 screen the best stretched resolution for most players is 1440 × 1080 (classic 4:3, players 1.33× wider). On a 1440p screen it is 1920 × 1440. Always keep your screen's own height so the picture stays sharp — the table below has every screen and level.
 ## What is the best stretched resolution for my screen?
 Pick your screen, then a level. Every size keeps your screen's own height, so the picture stays sharp. The classic 4:3 level (bold) is what most stretched players use.
@@ -287,10 +287,10 @@ Stretched resolutions for VALORANT by screen and level
 | 2560 × 1440 (1440p) | 2088 × 1440 | 1920 × 1440 | 1704 × 1440 | 1440 × 1440
 | 1366 × 768 (older laptops) | 1112 × 768 | 1024 × 768 | 912 × 768 | 768 × 768
 | 1600 × 900 (laptops) | 1304 × 900 | 1200 × 900 | 1064 × 900 | 896 × 900
-| 1920 × 1200 (16:10 laptops) | 1568 × 1200 | 1440 × 1200 | 1280 × 1200 | 1080 × 1200
+| 1920 × 1200 (16:10 laptops) | 1600 × 1200 | 1440 × 1200 | 1280 × 1200 | 1080 × 1200
 | 3840 × 2160 (4K) | 3136 × 2160 | 2880 × 2160 | 2560 × 2160 | 2160 × 2160
 | 2560 × 1080 (ultrawide 21:9) | 2088 × 1080 | 1920 × 1080 | 1704 × 1080 | 1440 × 1080
-Not sure what your screen is? Windows › Settings › System › Display › Display resolution shows it (the one marked “Recommended”). On 16:10 and ultrawide screens a level means the same widening (players 1.33× wider), not the 4:3 shape: 1920 × 1080 on a 2560 × 1080 ultrawide stretches players exactly as much as 1440 × 1080 does on a 1080p screen.
+Not sure what your screen is? Windows › Settings › System › Display › Display resolution shows it (the one marked “Recommended”). On 16:10 and ultrawide screens a level means the same widening (players 1.33× wider), not the 4:3 shape: 1920 × 1080 on a 2560 × 1080 ultrawide stretches players exactly as much as 1440 × 1080 does on a 1080p screen. The 4:3 shape itself is 1600 × 1200 on a 1920 × 1200 laptop (players 1.20× wider) and 1440 × 1080 on a 2560 × 1080 ultrawide (1.78× wider).
 ## Which stretch level should I pick?
 The four stretch levels on a 1920 × 1080 screen
 | Level | Players look | Size | vs 1920 × 1080 | Who it's for
@@ -306,7 +306,7 @@ Start with classic 4:3. If players still feel narrow after a few matches, go one
 - In VALORANT › Settings › Video choose Windowed fullscreen, Aspect Ratio Method Fill and your screen's own resolution, then close the game.
 - Start VALORANT at your normal resolution and switch Windows to the stretched size only after the map has loaded — otherwise you get black bars.
 ## The one-click way: TrueStretch
-TrueStretch (free, open source) shows these four levels worked out for your own screen on its Stretch tab — pick one and press Play stretched. It makes the custom resolution, sets the scaling and the game settings, stretches only after the map has loaded and goes back to normal in menus. In a match, Ctrl+Alt+↑ makes players wider and Ctrl+Alt+↓ narrower, so you can try every level without leaving the game.
+TrueStretch (free, open source) shows these four levels worked out for your own screen on its Stretch tab — pick one and press Play stretched. With two monitors each one keeps its own size. It makes the custom resolution, sets the scaling and the game settings, stretches only after the map has loaded and goes back to normal in menus. In a match, Ctrl+Alt+↑ makes players wider and Ctrl+Alt+↓ narrower, so you can try every level without leaving the game.
 Download TrueStretch — free
 Where these sizes come from: this page is generated from the same list TrueStretch uses for its size tiles (width = your screen's width ÷ the level, rounded to a multiple of 8, height = your screen's height), so the page and the app always agree.
 ## FAQ
@@ -393,6 +393,8 @@ Buttons such as Report a problem, Get VALORANT or Get the latest driver open a w
 ## What stays on your PC
 - Settings, backups, logs and your match history are stored in %APPDATA%\TrueStretch. The program itself unpacks into %LOCALAPPDATA%\TrueStretch\<version>.
 - If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor), and while the desktop is stretched session.json does the same, so the right screen always goes back to normal.
+- The settings keep your stretch size for each of your last 8 monitors, with the monitor's name, its own resolution, the graphics card it is on and Windows' ID for it. If you show TrueStretch where VALORANT is, that folder is remembered too.
+- If VALORANT isn't where Riot's own records say, TrueStretch looks for a VALORANT folder one level deep on your hard drives. Only folder names are read, and nothing is sent anywhere.
 - After Test stretch the settings keep your answer (fills / black bars), the size and which monitor it was (Windows' ID).
 - The small window keeps its last place on your screen in the settings, so it opens where you left it.
 - While Game Color is on, color.json there remembers the screen's previous colour level and which monitor it belongs to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the colour is back.

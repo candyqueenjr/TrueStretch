@@ -35,6 +35,10 @@ when you click them.
   into `%LOCALAPPDATA%\TrueStretch\<version>`.
 - If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor),
   and while the desktop is stretched `session.json` does the same, so the right screen always goes back to normal.
+- The settings keep your stretch size for each of your last 8 monitors, with the monitor's name, its own resolution, the graphics
+  card it is on and Windows' ID for it. If you show TrueStretch where VALORANT is, that folder is remembered too.
+- If VALORANT isn't where Riot's own records say, TrueStretch looks for a VALORANT folder one level deep on your hard drives.
+  Only folder names are read, and nothing is sent anywhere.
 - After *Test stretch* the settings keep your answer (fills / black bars), the size and which monitor it was (Windows' ID).
 - The *small window* keeps its last place on your screen in the settings, so it opens where you left it.
 - While Game Color is on, `color.json` there remembers the screen's previous colour level and which monitor it belongs

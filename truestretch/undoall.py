@@ -6,6 +6,7 @@ and what it would have restored stays saved so it can be tried again."""
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import screensizes
 from .paths import log
 from .system import set_startup, startup_enabled
 
@@ -169,5 +170,5 @@ def finish(engine, gid_list, keys):
             gs = engine.gs(gid)
             gs["prepared"] = False
             gs["undone"] = True
-            gs.pop("stretch_test", None)    # tested with settings that are gone now
+            screensizes.forget_tests(gs)    # tested with settings that are gone now
     engine.settings.save()

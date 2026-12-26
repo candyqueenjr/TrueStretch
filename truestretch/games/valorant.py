@@ -65,15 +65,29 @@ class Valorant(Game):
     # Who each level is for: the tile tooltip and the website guide (tools/make_site_pages.py) use the same words.
     STRETCH_TIPS = {
         "Light": "A first step: players look a little wider and the picture still feels normal.",
+        "Classic": "Clearly wider players, as wide as 4:3 makes them on a 16:9 screen.",
         "Classic 4:3": "The size most stretched players use: clearly wider players, easy to get used to.",
         "Strong": "Wider players again, for players used to 4:3 who want more.",
-        "Extreme": "Square picture: the widest players, but the edges of the screen look very stretched.",
+        "Extreme": "The widest players, but the edges of the screen look very stretched.",
     }
 
     def presets_for(self, native_width=1920, native_height=1080):
+        """The four levels on this screen, at its own height. The level next to the 4:3 shape IS 4:3, and says so: on a
+        16:9 screen that's Classic, on 16:10 it's Light (1600 × 1200), on 21:9 Extreme (1920 × 1440). Drivers know
+        those sizes already."""
         w0, h = native_width or 1920, native_height or 1080
-        return [Preset(round(w0 / f / 8) * 8, h, f"{f:.2f}× wider", note, self.STRETCH_TIPS.get(note, ""))
-                for f, note in self.STRETCH_LEVELS]
+        four_three = round(h * 4 / 3 / 8) * 8
+        out = []
+        for f, name in self.STRETCH_LEVELS:
+            name, w = name.split(" ")[0], round(w0 / f / 8) * 8
+            if w != four_three and abs(w / four_three - 1) < 0.035:
+                w, f = four_three, w0 / four_three
+            note = f"{name} 4:3" if w == four_three else name
+            tip = self.STRETCH_TIPS.get(note) or self.STRETCH_TIPS[name]
+            if w == h:
+                tip = "Square picture: t" + tip[1:]
+            out.append(Preset(w, h, f"{f:.2f}× wider", note, tip))
+        return out
 
     @property
     def presets(self):
@@ -107,6 +121,8 @@ class Valorant(Game):
             "width": 1440, "height": 1080, "refresh": "max",
             "window_mode": "windowed_fullscreen", "lock_config": False, "auto_match": True,
             "display": "primary", "display_monitor": "", "normal": "previous",
+            "screen_sizes": [],           # a size of its own for every monitor (screensizes.py)
+            "game_folder": "",            # shown by the player when the game wasn't found by itself
             "revert_on_exit": True, "revert_on_app_exit": True,
             "patchline": "live", "launch_timeout_min": 10,
             "excluded": [], "nicknames": {}, "gpu_scaling_confirmed": False,
@@ -172,6 +188,15 @@ class Valorant(Game):
                         break
                 if info.install_dir:
                     break
+        if not info.install_dir or not (info.install_dir / GAME_EXE_REL).is_file():
+            own = self.game_folder_in(self.folder_hint)
+            if own:
+                info.install_dir, info.found_via = own, "folder you chose"
+        if not info.install_dir:            # (never during a download: an old copy elsewhere isn't the new game)
+            info.install_dir = self._search_drives(drives)
+            info.found_via = "drive search" if info.install_dir else None
+        if not info.launcher and info.install_dir:       # Riot puts its client next to the game's folder
+            info.launcher = _existing(info.install_dir.parent.parent / "Riot Client" / "RiotClientServices.exe")
         if not info.launcher:
             for drive in drives:
                 for rel in COMMON_CLIENT_PATHS:
@@ -195,6 +220,44 @@ class Valorant(Game):
         info.extra["version"] = version if info.installed else None
         return info
 
+    folder_hint = None          # set by the engine: the folder the player chose (gs["game_folder"])
+
+    @staticmethod
+    def game_folder_in(folder):
+        """The game's folder (the one with VALORANT.exe) for whatever folder the player picked: that one, one above it
+        (Riot Games, VALORANT, the drive) or one inside it. None when the game isn't there."""
+        if not folder:
+            return None
+        folder = Path(folder)
+        around = [folder, *(folder / rel for rel in ("live", r"VALORANT\live", r"Riot Games\VALORANT\live")),
+                  *list(folder.parents)[:4]]
+        for candidate in around:
+            try:
+                if (candidate / GAME_EXE_REL).is_file():
+                    return candidate
+            except OSError:
+                continue
+        return None
+
+    @staticmethod
+    def _search_drives(drives):
+        """The game in a folder of the player's own, e.g. D:\\My games\\Riot Games\\VALORANT: looks one folder deep on
+        every hard drive. Only names are read."""
+        for drive in drives:
+            try:
+                folders = [f for f in os.scandir(drive) if f.is_dir()]
+            except OSError:
+                continue
+            for folder in folders:
+                for rel in (r"VALORANT\live", r"Riot Games\VALORANT\live"):
+                    candidate = Path(folder.path) / rel
+                    try:
+                        if (candidate / GAME_EXE_REL).is_file():
+                            return candidate
+                    except OSError:                       # a folder this account may not open
+                        continue
+        return None
+
     def quick_installed(self):
         """True as soon as Windows' app list, the Riot Client's records or a usual folder knows the game - the same
         places detect() looks first, minus the log and with the drive check limited to the usual folders."""
@@ -210,6 +273,8 @@ class Valorant(Game):
                 return True
         except OSError:
             pass
+        if self.game_folder_in(self.folder_hint):
+            return True
         try:
             installs = json.loads(RIOT_INSTALLS.read_text(encoding="utf-8"))
         except (OSError, ValueError):

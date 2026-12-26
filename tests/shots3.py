@@ -7,6 +7,8 @@
     SHOT_SCROLL  0                                   0.5 / 1: scroll long pages to the middle / bottom
 
 SHOT_PREFIX=1: the theme in every file name, also with one theme (tools/qa.py runs the themes side by side).
+SHOT_SCREENS=2560x1600,1920x1080: invented monitors of these sizes instead of the real ones (the first is the main one), to
+see every screen shape. SHOT_SCREENS defaults to a desk monitor and a laptop screen for the page game:valorant:two only.
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
 Pages: game:valorant (+ :ready / :custom / :offline / :problems / :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize (example settings; + :open / :back / :done / :first / :result / :everything), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000),
@@ -40,6 +42,34 @@ if os.environ.get("SHOT_PUBLIC"):   # pictures that get published (social videos
     display.Display.title = property(lambda self: _own_title(self) if self.built_in or self.name.startswith("Example")
                                      else "Main monitor" if self.primary else "Second monitor")
 
+def invent_screens(spec):
+    """Invented monitors for this process: nothing on the PC is asked or switched."""
+    sizes = [tuple(int(v) for v in s.split("x")) for s in spec.split(",")]
+    names = [("Example 24", "HDMI", False), ("Built-in screen", "Built-in screen", True), ("Example 27", "DisplayPort", False)]
+    fakes = [display.Display(rf"\\.\DISPLAY{i + 1}", "NVIDIA GeForce RTX 4060", i == 0, i + 1, *names[i % 3], size,
+                             "\\\\?\\DISPLAY#AAA%d#5&1&0&UID%d#{x}" % (i, 100 + i)) for i, size in enumerate(sizes)]
+    if len(sizes) == 1 and sizes[0] in ((1366, 768), (2560, 1600), (1920, 1200)):
+        import dataclasses
+        fakes = [dataclasses.replace(fakes[0], name="Built-in screen", connection="Built-in screen", built_in=True)]
+    by_name = {f.device: f for f in fakes}
+
+    def modes(device=None):
+        w, h = by_name.get(device, fakes[0]).native
+        listed = [(w, h), (round(h * 4 / 3), h), (1280, 960), (1024, 768)]
+        return [display.Mode(a, b, hz) for a, b in listed if a <= w and b <= h for hz in (144, 60)]
+    display.list_displays = lambda: list(fakes)
+    display.available_modes = modes
+    display.current_mode = display.saved_mode = lambda device=None: modes(device)[0]
+    display.mode_accepted = lambda mode, device=None: True
+    display.native_size = lambda device=None: by_name.get(device, fakes[0]).native
+    display.set_mode = display.back_to_native = display.restore_saved_mode = lambda *a, **k: None
+
+
+REAL_DISPLAY = {n: getattr(display, n) for n in ("list_displays", "available_modes", "current_mode", "saved_mode", "mode_accepted",
+                                                 "native_size", "set_mode", "back_to_native", "restore_saved_mode")}
+if os.environ.get("SHOT_SCREENS"):
+    invent_screens(os.environ["SHOT_SCREENS"])
+
 OUT = Path(os.environ.get("SHOT_OUT", str(Path(__file__).resolve().parent / "out")))
 OUT.mkdir(parents=True, exist_ok=True)
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SHOT_SIZES", "1440x900,1100x760,900x620").split(",")]
@@ -47,7 +77,7 @@ THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
 ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:power-desktop,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:open,optimize:back,optimize:done,optimize:first,optimize:result,optimize:everything,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:1,welcome:2,welcome:3,welcome:3-fills,welcome:3-bars,welcome:3-still,welcome:4,"
-             "game:valorant:ready,game:valorant:custom,game:valorant:offline,game:valorant:problems,"
+             "game:valorant:ready,game:valorant:two,game:valorant:unplugged,game:valorant:missing,welcome:1-missing,game:valorant:custom,game:valorant:offline,game:valorant:problems,"
              "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
              "game:valorant:live-starting,game:valorant:live-outside,game:valorant:live-again,game:valorant:live-paused,game:valorant:live-native,game:valorant:live-offline,"
              "mini,mini:match,mini:menu,mini:first,"
@@ -206,10 +236,10 @@ def demo_stretch(kind):
 
 def make_dialog(key):
     kind, _, arg = key.partition(":")
-    if kind == "welcome" and arg.endswith("-downloading"):     # VALORANT on its way in the Riot Client
+    if kind == "welcome" and arg.endswith(("-downloading", "-missing")):     # on its way in the Riot Client, or not there
         info = e.info["valorant"]
         was = info.installed, info.extra.get("downloading")
-        info.installed, info.extra["downloading"] = False, True
+        info.installed, info.extra["downloading"] = False, arg.endswith("-downloading")
         from truestretch.ui.welcome import WelcomeDialog
         d = WelcomeDialog(e, win)
         gs.pop("stretch_test", None)
@@ -347,10 +377,28 @@ def shoot_page(page, w, h, prefix):
             e.remember_test("valorant", "fills" if tab == "tested" else "bars")
             tab = "resolution"
         demo_live(tab[5:] if tab.startswith("live-") else "")
+        kept = {k: (list(v) if isinstance(v, list) else v) for k, v in gs.items()}
+        special = tab if tab in ("two", "unplugged", "missing") else ""
+        if special in ("two", "unplugged"):       # a desk monitor and a laptop screen, each with its own size
+            invent_screens("1920x1080,1920x1200")
+            gs.update(width=1440, height=1080, display="primary", display_monitor="", screen_sizes=[])
+            e.follow_size("valorant", say=False)
+            e.choose_screen("valorant", r"\\.\DISPLAY2")
+            if special == "unplugged":
+                invent_screens("1920x1080")
+                e.follow_size("valorant", say=False)
+            tab = "ready"
+        was_installed = e.info["valorant"].installed
+        if special == "missing":
+            e.info["valorant"].installed, tab = False, "ready"
         if tab.startswith("live-") and tab.endswith("offline"):
             demo_live("match")
         state = "offline" if tab == "live-offline" else tab if tab in ("ready", "custom", "offline", "problems") else ""
+        if special in ("two", "unplugged"):
+            size = gs["width"], gs["height"]
         demo_stretch(state)
+        if special in ("two", "unplugged"):
+            gs["width"], gs["height"] = size
         win.pages[key].show_tab("resolution" if state or tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
                                 tab or "resolution")
         if tab.startswith("power"):
@@ -382,11 +430,19 @@ def shoot_page(page, w, h, prefix):
                 bar = area.verticalScrollBar()
                 bar.setValue(int(bar.maximum() * SCROLL))
         pump(0.2)
+    page_done = key.startswith("game:") and special
     if tab.startswith("live-"):
         demo_live()                             # the next page is photographed without a running game
     name = f"{prefix}{page.replace(':', '-')}-{w}x{h}{'-s%d' % int(SCROLL * 100) if SCROLL else ''}.png"
     win.grab().save(str(OUT / name))
     print("saved", name)
+    if page_done:
+        e.info["valorant"].installed = was_installed
+        gs.update(kept)
+        if not os.environ.get("SHOT_SCREENS"):
+            for n, fn in REAL_DISPLAY.items():
+                setattr(display, n, fn)
+        win._refresh_top()
 
 
 def shoot_dialog(page, prefix):

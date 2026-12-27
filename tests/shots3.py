@@ -12,7 +12,7 @@ see every screen shape. SHOT_SCREENS defaults to a desk monitor and a laptop scr
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
 Pages: game:valorant (+ :ready / :custom / :offline / :problems / :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize (example settings; + :open / :back / :done / :first / :result / :everything), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000),
-mini (the small window; :match / :menu / :first ...).
+mini (the small window; :match / :menu / :first ...), share (:tall / :saved).
 Never run while VALORANT is running (it constructs an Engine)."""
 import os, sys, tempfile, time
 from datetime import datetime, timedelta
@@ -81,6 +81,7 @@ ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valor
              "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
              "game:valorant:live-starting,game:valorant:live-outside,game:valorant:live-again,game:valorant:live-paused,game:valorant:live-native,game:valorant:live-offline,"
              "mini,mini:match,mini:menu,mini:first,"
+             "share,share:tall,share:saved,"
              "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
@@ -279,6 +280,20 @@ def make_dialog(key):
     if kind == "update":
         from truestretch.ui.update import UpdateDialog
         return UpdateDialog(FAKE_RELEASE, win)
+    if kind == "share":                       # Show your friends: :tall, and :saved = after pressing Copy (nothing is copied)
+        demo_live()
+        demo_stretch("ready")
+        win.navigate("game:valorant")
+        win.pages["game:valorant"].refresh()
+        d = win.pages["game:valorant"].share_dialog()
+        if arg == "tall":
+            d.shape.set_value("tall")
+            d._draw()
+        if arg == "saved":
+            d.saved = Path("example.png")
+            d.btn_show.show()
+            d._say("Saved as VALORANT stretched 1440x1080.png.")
+        return d
     if kind == "troubleshoot":
         from truestretch.ui.game_page import TroubleshootDialog
         return TroubleshootDialog(win, lambda: None)
@@ -462,7 +477,7 @@ def shoot_dialog(page, prefix):
     pump(0.1)
 
 
-DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse", "mini")
+DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse", "mini", "share")
 for theme_name in THEMES:
     prefix = f"{theme_name}-" if len(THEMES) > 1 or os.environ.get("SHOT_PREFIX") else ""
     if theme.palette() is not theme.resolve(theme_name):

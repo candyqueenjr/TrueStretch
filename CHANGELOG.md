@@ -2,6 +2,38 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.4] — 2026-12-27
+
+Show your friends: the player's own stretch as a picture. Patch: the owner's 12-16 rule ("every day, small numbers"); a button and a small window on the Stretch tab.
+
+### Added
+- `ui/share.py`: `draw` makes a 1920 × 1080 or 1080 × 1350 picture (normal, stretched, both sizes, how much wider, Riot's credit) at the same pixels on every PC; `ShareDialog` copies it (read back from the clipboard, tried twice, then said plainly) or saves it as PNG / JPG. `StretchView(share=True)` has the button; hidden during a session, without the game picture and when nothing stretches.
+- Website: `assets/compare.js` (out of `site.js`) runs the drag picture on the home page and in the guides; `make_site_pages.compare` builds it from `presets_for`, with a row of screens that starts with the visitor's own. New guide `/stretched-resolution-laptop-valorant/`. `/valorant-true-stretched/` has the picture and two new parts: how to check that it worked, why aim feels different.
+- FAQ (website, README): "My antivirus says it's a virus".
+
+### Changed
+- Custom tile: size and how much wider. Small window: names the screen when there are two or more.
+- Light theme colours, the green on the chosen size and the website's small text have at least 4.5 : 1 contrast.
+- Website FAQ: ordered by what players ask, numbers and ids in order.
+
+### Fixed
+- `/valorant-true-stretched/` scrolled sideways on phones (long file path).
+- "Most popular" / "most players use" for 4:3 had no source and is gone.
+- `tools/qa.py` ended with an error code on a console that isn't UTF-8.
+
+### Tests
+- `test_share` (new, CI): the picture, the button, copy, save, and the contrast of every text colour in both themes and on the website. `test_ui`, `test_live` extended. `shots3`: `share`, `share:tall`, `share:saved`.
+
+### Checked today (full QA, 2026-12-27)
+
+- ✅ **Every code file:** 149 files in 6 folders, 36,587 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 49/49 test files, 2,243 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 88.1 % of the app (13,522 of 15,349 statements). Least covered: ui/main_window.py 70 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 77 %, updater.py 78 %
+- ✅ **Website, README, docs:** check_docs + 292 local links on 12 pages
+- ✅ **Every screen:** 302 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — compared with the last release: every changed screen looked at, pure colour changes at one size
+
 ## [3.8.3] — 2026-12-26
 
 Every screen, first start: a stretch size of its own for every monitor. Patch: the owner's 12-16 rule ("every day, small numbers"); it lives on the Stretch tab.

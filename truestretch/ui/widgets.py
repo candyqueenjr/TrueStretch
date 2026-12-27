@@ -574,7 +574,7 @@ class ResolutionTile(QAbstractButton):
 
         if self.available is not None:
             if checked:
-                color = QColor(("#0b7a61" if p["dark"] else "#3ee0b9") if self.available else
+                color = QColor(("#086750" if p["dark"] else "#3ee0b9") if self.available else
                                ("#5b6470" if p["dark"] else "#b9b0a2"))
             else:
                 color = QColor(p["success"] if self.available else p["faint"])

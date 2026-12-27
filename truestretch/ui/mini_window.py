@@ -99,7 +99,7 @@ class MiniWindow(QWidget):
             live = live_text.Live("ready", live_text.NORMAL, "Your next match" if ready else "Not installed yet",
                                   live_text.said(engine, gid, display.Mode(int(gs["width"]), int(gs["height"]), 0)) if ready
                                   else "VALORANT",
-                                  "Stretches when the map has loaded, normal in menus." if ready else
+                                  f"Stretches{self._where()} when the map has loaded, normal in menus." if ready else
                                   "Your size is saved for when it's here.", factor=factor)
         self.view.set_live(live)
         self.size_text.setText(f"{gs['width']} × {gs['height']}")
@@ -135,6 +135,12 @@ class MiniWindow(QWidget):
             b.setText(text)
             b.setEnabled(on)
             b.setVisible((b is self.main) == red)
+
+    def _where(self):
+        """ " on Built-in screen" with two or more screens: each has its own size, so say whose this is."""
+        choices = self.engine.screen_choices(self.gid)
+        title = next((c.title for c in choices if c.chosen), "")
+        return f" on {title}" if len(choices) > 1 and title else ""
 
     def _do(self, action):
         self.window_.stretch_action(action, self.gid)

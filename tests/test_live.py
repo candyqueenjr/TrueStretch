@@ -35,6 +35,8 @@ def check(ok, what):
 
 
 class FakeEngine(QObject):
+    screen_choices = lambda self, gid: []            # noqa: E731  (one screen: nothing to choose)
+
     changed = Signal()
 
     def __init__(self):
@@ -382,6 +384,14 @@ check("isn't on this PC" in eng.Engine.scan_text(s), "...also when the game is m
 s.info[GID].extra["downloading"] = True
 check("still downloading" in eng.Engine.scan_text(s), "...or on its way")
 display.list_displays = real_list
+
+# ---- the small window says whose size it is ----
+from types import SimpleNamespace as _NS                                  # noqa: E402
+from truestretch.ui.mini_window import MiniWindow as _Mini                 # noqa: E402
+_two = [_NS(title="Example 24", chosen=False), _NS(title="Built-in screen", chosen=True)]
+for _choices, _want in ((_two, " on Built-in screen"), (_two[1:], ""), ([], "")):
+    _said = _Mini._where(_NS(gid=GID, engine=_NS(screen_choices=lambda gid, c=_choices: c)))
+    check(_said == _want, f"{len(_choices)} screens: small window says {_want!r}")
 
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

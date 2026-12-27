@@ -18,6 +18,7 @@ from .aim_tab import AimTab
 from .color_tab import ColorTab
 from .power_tab import PowerTab
 from .screen_strip import ScreenStrip
+from .share import ShareDialog, Stretch
 from .stretch_view import StretchView
 from .widgets import (Badge, BriefLabel, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
@@ -299,6 +300,19 @@ class GamePage(Page):
     def troubleshoot(self, intro=None):
         TroubleshootDialog(self, lambda: self.window.test_stretch(self.gid), intro).exec()
 
+    def share_dialog(self):
+        """The window with the player's own stretch as a picture, or None when nothing would stretch."""
+        native, w, h = self.engine.native_mode(self.gid), int(self.gs["width"]), int(self.gs["height"])
+        factor = stretch_factor(native, w, h)
+        if not factor or factor <= 1.004 or not self.view.has_picture():
+            return None
+        return ShareDialog(Stretch(native.size, (w, h), factor, self.view.stretch_text()), self.window)
+
+    def share(self):
+        dialog = self.share_dialog()
+        if dialog is not None:
+            dialog.exec()
+
     @staticmethod
     def _auto_text():
         return ("Stretched once the map has loaded, normal in menus and agent select. "
@@ -313,9 +327,10 @@ class GamePage(Page):
         page, layout = tab_page()
         self.stretch_layout = layout
         self.action_card = self._build_action_card()
-        self.view = StretchView()                    # the picture and the sizes are one block: pick a size, see it
+        self.view = StretchView(share=True)                    # the picture and the sizes are one block: pick a size, see it
         self.view.ready.connect(self._picture_ready)
         self.view.acted.connect(lambda action: self.window.stretch_action(action, self.gid))
+        self.view.shared.connect(self.share)
         card = Card()
         block = QWidget()
         block.setObjectName("Transparent")
@@ -843,7 +858,8 @@ class GamePage(Page):
         self.custom_tile.set_tested(tested and not matched)
         self.custom_tile.set_factor(stretch_factor(native, w, h) if not matched else None)
         if not matched:
-            self.custom_tile.subtitle = f"{w} × {h}"
+            factor = stretch_factor(native, w, h) or 1.0
+            self.custom_tile.subtitle = f"{w} × {h} · " + (live_text.wide(factor) if factor > 1.004 else "No stretch")
             with quiet(self.custom_tile):
                 self.custom_tile.setChecked(True)
         else:

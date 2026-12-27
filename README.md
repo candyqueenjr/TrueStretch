@@ -40,7 +40,7 @@ everything can be undone. If an update changes a setting back later, TrueStretch
 | Stretch level | Players look | 1080p screen | 1440p screen |
 |---|---|---|---|
 | Light | 1.23× wider | 1568 × 1080 | 2088 × 1440 |
-| **Classic 4:3** (most popular) | 1.33× wider | **1440 × 1080** | **1920 × 1440** |
+| **Classic 4:3** (start here) | 1.33× wider | **1440 × 1080** | **1920 × 1440** |
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440 |
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440 |
 
@@ -56,6 +56,7 @@ Doing it by hand instead? Read the step-by-step
 | **Small window** | For your second monitor: stretched or not, *Less*, *Wider*, *Back to normal*. Open it with *Small window* on the VALORANT page or in the tray menu; with a second screen it comes back with every game until you close it. A plain window, never an overlay on the game. |
 | **Fully automatic** | Adds the custom resolution to your graphics driver, sets full-screen scaling, turns the monitor drivers off and sets VALORANT to Windowed fullscreen + Fill. If a driver can't add a size, the closest one your screen already has is used. |
 | **See your stretch** | A real game picture on the *Stretch* tab: normal on the left, your size on the right. Click Light, Classic 4:3, Strong, Extreme or any size and the player gets wider by exactly what your screen will show; drag the line to compare. Change it live in a match with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> toggles. Keys taken by another app? TrueStretch picks free ones by itself, or choose your own in Settings. |
+| **Show your friends** | *Share* on that picture makes an image of your own stretch, normal next to stretched with your size on it. Copy it into Discord or any chat, or save it; wide for a chat, tall for a phone. Only the sizes are on it: no name, no account, and TrueStretch uploads nothing. |
 | **A size for every screen** | Two monitors, or a laptop you dock? They stand as tiles above the picture on the *Stretch* tab: click the one you play on. Each screen keeps its own size, and the right one is used by itself when you plug in or unplug. 16:10 and ultrawide screens get sizes worked out for their own shape. |
 | **Optimize Max** | One card: your score now → after, one line per group with what holds VALORANT back, one button. *Show every setting* opens the full list. It checks Windows (power mode, Game Mode, Game Bar recording, windowed-game optimizations, GPU scheduling, refresh rate, Windows Update uploading to strangers' PCs, keyboard shortcut pop-ups (Sticky, Filter, Toggle Keys), a switched-off page file, and proof of which graphics chip VALORANT really ran on), the power plan (processor minimum and maximum state, boost mode, core parking, the cooling policy, fast cores on processors that mix fast and efficient ones, Intel and AMD graphics power, hard-drive sleep when VALORANT is on a hard drive, USB, PCI Express and Wi-Fi power saving), NVIDIA driver settings for VALORANT's profile only, VALORANT's graphics files for every account, the in-game settings (read from your account, with the value to pick), and your last match's real FPS and game delay with what limits the FPS (graphics card, processor or FPS cap), whether VALORANT itself or your other programs filled the memory or took the processor. Every change verified and undoable; changes that need a PC restart are never pre-ticked, and a *Restart now* button finishes them; after Optimize a summary names every change under what it improves and what it did to the score, and *Your changes* lists everything TrueStretch changed with Undo per change. |
 | **Changed back?** | A Windows or driver update can quietly put settings back. TrueStretch looks after them: a while after it starts and every few hours it checks what you had optimized (never while VALORANT runs), says which settings changed back, and *Set again* fixes them with one click. *Leave them* keeps them as they are. |
@@ -144,6 +145,12 @@ anyway</b>. You can check the file is genuine: each release lists its SHA-256 ch
 </details>
 
 <details>
+<summary><b>My antivirus says it's a virus</b></summary>
+<br>
+Some antivirus programs flag TrueStretch, and a few remove it. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. <a href="https://github.com/candyqueenjr/TrueStretch/issues/new/choose">Tell us the name it shows</a>.
+</details>
+
+<details>
 <summary><b>"Smart App Control blocked an app that may be unsafe" — what now?</b></summary>
 <br>
 Smart App Control (Windows 11) blocks every program that isn't code-signed or widely known yet, and it has no
@@ -195,7 +202,7 @@ so neither happens. <b>Test stretch</b> shows it on your own screen first. Every
 Most players use <b>1440 × 1080</b> (classic 4:3, players 1.33× wider) on a 1080p screen, and <b>1920 × 1440</b> on a
 1440p screen. Keep your screen's own height so the picture stays sharp — every stretch level in TrueStretch does. See
 the table at the top of this page, or every screen (laptops, 16:10, 4K, ultrawide) in the
-<a href="https://truestretch.pro/best-stretched-resolution-valorant/">best stretched resolution guide</a>. Making the size yourself on an NVIDIA card? See
+<a href="https://truestretch.pro/best-stretched-resolution-valorant/">best stretched resolution guide</a>. On a laptop? <a href="https://truestretch.pro/stretched-resolution-laptop-valorant/">Stretched on a laptop</a>. Making the size yourself on an NVIDIA card? See
 <a href="https://truestretch.pro/nvidia-custom-resolution-valorant/">NVIDIA custom resolution for VALORANT</a>.
 </details>
 

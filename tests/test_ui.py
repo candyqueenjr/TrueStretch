@@ -1812,5 +1812,31 @@ check(pt.mode_line.text().count(". ") == 0 and "Balanced" in pt.mode_line.toolTi
 check(not any(lb.text().startswith("TrueStretch only reads these settings") for lb in game.aim.findChildren(QLabel)),
       "Aim: the read-only footnote moved into the intro tooltip")
 
+# 3.8.4: the stretch as a picture, the own size on its tile, whose size the small window means
+from truestretch.ui import live as _live                      # noqa: E402
+from truestretch.ui import stretch_view as _sv                # noqa: E402
+from PySide6.QtGui import QImage as _QImage, QPixmap as _QPixmap   # noqa: E402
+_gs, _native = engine.gs("valorant"), engine.native_mode("valorant")
+_kept_size, _kept_pic, _kept_view = (_gs["width"], _gs["height"]), _sv._kept, game.view.pixmap
+_gs["width"], _gs["height"] = _native.width - 210, _native.height
+win.navigate("game:valorant"); game.show_tab("resolution"); game.refresh(); pump(0.1)
+_f = _native.width / (_native.width - 210)
+check(game.custom_tile.isChecked() and game.custom_tile.subtitle.endswith(_live.wide(_f)),
+      f"an own size says how much wider it is ({game.custom_tile.subtitle})")
+game.view.pixmap = _QPixmap()
+check(game.share_dialog() is None, "no game picture on this PC: no Share window")
+_img = _QImage(3840, 900, _QImage.Format_RGB32); _img.fill(0x445566)
+game.view.pixmap = _sv._kept = _QPixmap.fromImage(_img)
+_d = game.share_dialog()
+check(_d is not None and _d.stretch.size == (_native.width - 210, _native.height) and _d.stretch.native == _native.size
+      and abs(_d.stretch.factor - _f) < 0.001 and _d.image is not None, "Share draws exactly the size that is chosen")
+_d.deleteLater()
+_gs["width"] = _native.width
+game.refresh()
+check(game.share_dialog() is None and game.custom_tile.subtitle.endswith("No stretch"), "the screen's own size: nothing to share, and it says so")
+_gs["width"], _gs["height"] = _kept_size
+_sv._kept, game.view.pixmap = _kept_pic, _kept_view
+game.refresh()
+
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

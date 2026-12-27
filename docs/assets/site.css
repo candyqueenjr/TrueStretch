@@ -11,7 +11,7 @@
   --cream: #ECE8E1;
   --red: #FF4655;
   --muted: #8F9BA6;
-  --faint: #5B6B79;
+  --faint: #8595A2;
   --ink: rgba(15, 25, 35, .8);      /* navy text on cream, body copy */
   --ink-line: rgba(15, 25, 35, .18); /* navy rule on cream */
 
@@ -213,7 +213,7 @@ kbd { display: inline-block; font: 600 14px/1.3 var(--disp); letter-spacing: .06
 /* ---------- sections ---------- */
 .sec { position: relative; padding: clamp(72px, 10vw, 144px) 0; }
 .dark { background: var(--dark); }
-.cream { background: var(--cream); color: var(--navy); }
+.cream { --muted: #4A5561; --faint: #525B64; background: var(--cream); color: var(--navy); }
 .cut { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 .sec-bar { display: flex; align-items: center; gap: 16px; margin-bottom: clamp(28px, 4vw, 56px); }
 .sec-bar .rule { flex: 1; height: 1px; background: var(--line2); transform-origin: 0 50%; }
@@ -596,6 +596,7 @@ kbd { display: inline-block; font: 600 14px/1.3 var(--disp); letter-spacing: .06
 .guide li + li { margin-top: 8px; }
 .guide li::marker { color: var(--red); font-weight: 600; }
 .guide .tldr { border-left: 3px solid var(--red); padding: 4px 0 4px 18px; color: var(--cream); font-size: 18px; }
+.guide code { overflow-wrap: anywhere; }
 .guide .updated { color: var(--faint); font-size: 13px; }
 .guide a { color: var(--red); }
 .guide .res { margin: 12px 0 8px; }
@@ -659,6 +660,12 @@ kbd { display: inline-block; font: 600 14px/1.3 var(--disp); letter-spacing: .06
 .cmp-b button { padding: 13px 12px 12px; border: 1px solid var(--line2); border-top-width: 4px; background: transparent; color: #ece8e1; text-align: left;
   font: 600 clamp(16px, 1.35vw, 20px)/1 var(--disp); letter-spacing: .03em; cursor: pointer; }
 .cmp-b button small { display: block; margin-top: 7px; font: 400 13px/1.1 inherit; font-size: 13px; font-weight: 400; letter-spacing: 0; opacity: .75; }
+.cmp-scr { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cmp-scr button { padding: 9px 13px; border: 1px solid var(--line2); background: transparent; color: #ece8e1; font: 600 15px/1 var(--disp); letter-spacing: .04em; cursor: pointer; }
+.cmp-scr button:hover { border-color: #ece8e1; }
+.cmp-scr button[aria-pressed=true] { background: #ece8e1; border-color: #ece8e1; color: #0f1923; }
+.guide .see { margin: 28px 0 8px; }
+.guide .see p { margin: 0 0 10px; }
 .cmp-b button:hover { border-color: #ece8e1; }
 .cmp-b button[aria-pressed=true] { background: #ece8e1; border-color: #ece8e1; border-top-color: #ff4655; color: #0f1923; }
 @media (max-width: 620px) { table.res { display: block; overflow-x: auto; } .cmp { aspect-ratio: 4 / 3; } .cmp-b { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cmp-d { display: none; } }

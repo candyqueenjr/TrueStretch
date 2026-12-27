@@ -8,11 +8,12 @@ the game is right now, a big label, and a bar with the keys or what to do."""
 
 import threading
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPixmap, QPolygonF
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 
 from .. import hotkeys, scene
+from . import icons
 from . import live as live_text
 from .theme import DISPLAY, button_font, palette
 from .widgets import button, draw_figure, hbox, label, paint_focus
@@ -110,9 +111,10 @@ class LiveBar(QWidget):
 class StretchView(QWidget):
     ready = Signal()                 # the picture is there (now, or once it has been downloaded)
     acted = Signal(str)              # a key or the button of the live bar was clicked (see LiveBar)
+    shared = Signal()                # the Share button on the picture (only with share=True)
     _got = Signal(object)
 
-    def __init__(self, parent=None, bar=True):
+    def __init__(self, parent=None, bar=True, share=False):
         super().__init__(parent)
         self.live = None              # live.Live while the game starts or runs
         self.tested = False           # the player has seen this size fill the screen (Test stretch)
@@ -120,6 +122,20 @@ class StretchView(QWidget):
         self.bar = LiveBar(self) if bar else None
         if self.bar is not None:
             self.bar.acted.connect(self.acted)
+        self.share_btn = None
+        if share:
+            self.share_btn = QPushButton("Share", self)
+            self.share_btn.setObjectName("OnPicture")
+            self.share_btn.setFont(button_font(10))
+            self.share_btn.setIcon(icons.icon("external", PAPER, 15, gap=5))
+            self.share_btn.setIconSize(QSize(20, 15))
+            self.share_btn.setCursor(Qt.PointingHandCursor)
+            self.share_btn.setToolTip("Your stretch as a picture, normal next to stretched: copy it into a chat or save it")
+            self.share_btn.setStyleSheet(f"""
+                #OnPicture {{ background:{INK}; color:{PAPER}; border:1px solid #5d7183; padding:6px 12px; }}
+                #OnPicture:hover, #OnPicture:focus {{ background:#223444; border-color:{PAPER}; }}""")
+            self.share_btn.clicked.connect(self.shared)
+            self.share_btn.hide()
         self.pixmap = QPixmap()
         self.split = SPLIT
         self.factor = 1.0             # what is drawn (glides to the target)
@@ -145,6 +161,7 @@ class StretchView(QWidget):
     def _use(self, data):
         if data and not picture(data).isNull():
             self.pixmap = picture()
+            self._place_share()
             self.ready.emit()
             self.update()
 
@@ -177,6 +194,7 @@ class StretchView(QWidget):
         self.normal, self.words = normal, words
         if self.live is None:
             self._aim(self.chosen)
+        self._place_share()
         self.setAccessibleDescription(self.live.tip if self.live else self.stretch_text())
         self.update()
 
@@ -194,6 +212,7 @@ class StretchView(QWidget):
         self.setAccessibleDescription(live.tip if live else self.stretch_text())
         self.setToolTip(f"<p>{live.tip}</p>" if live else "Drag the line to compare")
         self._aim(live.factor if live else self.chosen)
+        self._place_share()
         self.update()
 
     def _aim(self, factor):
@@ -242,6 +261,15 @@ class StretchView(QWidget):
         super().resizeEvent(event)
         if self.bar is not None:
             self.bar.setGeometry(0, self.height() - LiveBar.HEIGHT, self.width(), LiveBar.HEIGHT)
+        self._place_share()
+
+    def _place_share(self):
+        """Bottom right, above the credit. Not during a session, and not when nothing is stretched."""
+        if self.share_btn is None:
+            return
+        size = self.share_btn.sizeHint()
+        self.share_btn.setGeometry(self.width() - size.width() - 14, self.height() - size.height() - 30, size.width(), size.height())
+        self.share_btn.setVisible(self.has_picture() and self.live is None and self.chosen > 1.004)
 
     # ---- painting -----------------------------------------------------------
 

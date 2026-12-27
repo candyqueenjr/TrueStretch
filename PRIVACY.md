@@ -39,6 +39,8 @@ when you click them.
   card it is on and Windows' ID for it. If you show TrueStretch where VALORANT is, that folder is remembered too.
 - If VALORANT isn't where Riot's own records say, TrueStretch looks for a VALORANT folder one level deep on your hard drives.
   Only folder names are read, and nothing is sent anywhere.
+- **Share** (*Stretch* tab) draws a picture with your screen's size and your stretched size, nothing else. It goes to the clipboard or to the file you
+  choose, only when you press the button; TrueStretch never uploads it.
 - After *Test stretch* the settings keep your answer (fills / black bars), the size and which monitor it was (Windows' ID).
 - The *small window* keeps its last place on your screen in the settings, so it opens where you left it.
 - While Game Color is on, `color.json` there remembers the screen's previous colour level and which monitor it belongs

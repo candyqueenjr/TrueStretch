@@ -4,6 +4,7 @@
   docs/best-valorant-settings/index.html every setting Optimize Max checks (riotsettings, optimizer_more, optimizer)
   docs/best-stretched-resolution-valorant/  every stretch level for every common screen (games/valorant.py)
   docs/nvidia-custom-resolution-valorant/  custom resolutions by hand in NVIDIA Control Panel, what goes wrong
+  docs/stretched-resolution-laptop-valorant/  which chip the screen is on, sizes, power (games/valorant.py)
   docs/about/index.html                  who makes TrueStretch, how it's tested, sources, contact (E-E-A-T page)
   docs/llms-full.txt                     the full text of every page in docs/sitemap.xml, for AI answer engines
 
@@ -31,16 +32,18 @@ SITE = "https://truestretch.pro/"
 DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download/TrueStretch.exe"
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
 UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-18", "about": "2026-12-12",
-           "best-stretched-resolution-valorant": "2026-12-26",
+           "best-stretched-resolution-valorant": "2026-12-27", "stretched-resolution-laptop-valorant": "2026-12-27",
            "nvidia-custom-resolution-valorant": "2026-12-20"}
 # First day each page was online: never changes when a page is refreshed.
 PUBLISHED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12",
-             "best-stretched-resolution-valorant": "2026-12-13", "nvidia-custom-resolution-valorant": "2026-12-20"}
+             "best-stretched-resolution-valorant": "2026-12-13", "nvidia-custom-resolution-valorant": "2026-12-20",
+             "stretched-resolution-laptop-valorant": "2026-12-27"}
 GUIDES = [  # (path, link text) - the "More guides" block on every guide page and the footer of the home page
     ("valorant-true-stretched/", "True stretched in VALORANT"),
     ("valorant-black-bars-fix/", "Black bars fix"),
     ("best-stretched-resolution-valorant/", "Best stretched resolution"),
     ("nvidia-custom-resolution-valorant/", "NVIDIA custom resolution"),
+    ("stretched-resolution-laptop-valorant/", "Stretched on a laptop"),
     ("best-valorant-settings/", "Best settings for FPS"),
     ("valorant-error-codes/", "VAN / VAL error codes"),
 ]
@@ -398,9 +401,44 @@ SCREENS = [  # (id, name, width, height) - the screens players ask about most
 ]
 
 
+PICK = [("1080p", 1920, 1080), ("1440p", 2560, 1440), ("4K", 3840, 2160), ("1366 × 768", 1366, 768), ("1600 × 900", 1600, 900),
+        ("1920 × 1200 laptop", 1920, 1200), ("2560 × 1600 laptop", 2560, 1600), ("Ultrawide 2560 × 1080", 2560, 1080),
+        ("Ultrawide 3440 × 1440", 3440, 1440)]
+
+
 def valorant_game():
     from truestretch.games import GAMES
     return next(g for g in GAMES if hasattr(g, "presets_for"))
+
+
+def compare(levels, native, screens=()):
+    """The drag picture from the app. `screens`: [(button text, w, h, levels)] adds a row to pick your own screen."""
+    img = 'width="1400" height="900" src="../assets/app/scene-web.webp" decoding="async" draggable="false"'
+    k = next(p for p in levels if p.note.startswith("Classic"))
+    wide = lambda p, w: f"{w / p.width:.4f}"                                                     # noqa: E731
+    row = ""
+    if screens:
+        row = '        <div class="cmp-scr" role="group" aria-label="Your screen">\n' + "\n".join(
+            f'          <button type="button" aria-pressed="{str((w, h) == native).lower()}" data-n="{w} × {h}" data-l="'
+            + ";".join(f"{p.width} × {p.height}|{wide(p, w)}|{p.note}" for p in ps) + f'">{e(name)}</button>'
+            for name, w, h, ps in screens) + "\n        </div>\n"
+    sizes = "\n".join(f'          <button type="button" aria-pressed="{str(p is k).lower()}" data-k="{wide(p, native[0])}">'
+                      f"{p.width} × {p.height}<small>{e(p.aspect)}, {e(p.note)}</small></button>" for p in levels)
+    return f"""      <div class="see">
+{row}        <div class="cmp" role="slider" tabindex="0" aria-label="Compare the normal picture with the stretched one" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" aria-valuetext="1.33 times wider">
+          <div class="cmp-p cmp-n"><img {img} alt="A VALORANT player on the normal screen"></div>
+          <div class="cmp-p cmp-s"><img {img} alt="The same player stretched, 1.33 times wider"></div>
+          <span class="cmp-t cmp-tn"><small>Normal</small><b class="cmp-own">{native[0]} × {native[1]}</b></span>
+          <span class="cmp-t cmp-ts"><small>Stretched</small><b class="cmp-k">1.33× wider</b></span>
+          <i class="cmp-l" aria-hidden="true"><svg viewBox="0 0 38 38"><path d="M6 19l7-6v4.500h12V13l7 6-7 6v-4.500H13V25z" fill="#fff"/></svg></i>
+          <span class="cmp-d" aria-hidden="true">Drag to compare</span>
+          <span class="cmp-c">VALORANT footage: Riot Games</span>
+        </div>
+        <div class="cmp-b" role="group" aria-label="Stretched resolution">
+{sizes}
+        </div>
+      </div>
+      <script src="../assets/compare.js" defer></script>"""
 
 
 def stretch_page():
@@ -446,7 +484,8 @@ def stretch_page():
     body = f"""
       <h2 id="table">What is the best stretched resolution for my screen?</h2>
       <p>Pick your screen, then a level. Every size keeps your screen's own height, so the picture stays sharp. The
-      classic 4:3 level (bold) is what most stretched players use.</p>
+      classic 4:3 level (bold) is the one to start with. Drag the line to see what it does.</p>
+{compare(levels, (1920, 1080), [(name, w, h, v.presets_for(w, h)) for name, w, h in PICK])}
 {table("Stretched resolutions for VALORANT by screen and level", head, rows, cls="res text")}
       <p>Not sure what your screen is? Windows › Settings › System › Display › Display resolution shows it (the one
       marked “Recommended”). On 16:10 and ultrawide screens a level means the same widening (players 1.33× wider),
@@ -615,6 +654,93 @@ def nvidia_page():
 
 
 # ---- About ---------------------------------------------------------------------------------------------------
+LAPTOPS = [("1920 × 1080 (16:9)", 1920, 1080), ("1920 × 1200 (16:10)", 1920, 1200), ("2560 × 1600 (16:10)", 2560, 1600),
+           ("2560 × 1440 (16:9)", 2560, 1440), ("1366 × 768 (16:9)", 1366, 768)]
+
+
+def laptop_page():
+    slug = "stretched-resolution-laptop-valorant"
+    v = valorant_game()
+    rows = [(None, f"<b>{e(name)}</b>", *[f"{p.width} × {p.height}<br>{e(p.aspect)}" for p in v.presets_for(w, h)]) for name, w, h in LAPTOPS]
+    full, tall = {p.note: p for p in v.presets_for(1920, 1080)}["Classic 4:3"], v.presets_for(1920, 1200)[0]
+    faq = [
+        ("Can you play stretched resolution on a laptop in VALORANT?",
+         "Yes. The steps are the same as on a desktop PC, but you make them in the panel of the graphics chip your screen is connected to. On "
+         "many gaming laptops the built-in screen runs on the Intel or AMD chip, even though VALORANT runs on the NVIDIA card."),
+        ("Why is there no Display section in NVIDIA Control Panel on my laptop?",
+         "Because no screen is connected to the NVIDIA card. The built-in screen runs on the Intel or AMD chip, so custom resolutions and "
+         "scaling for it are set in Intel's or AMD's own panel. An external monitor on a port wired to the NVIDIA card brings the section back."),
+        ("What is the best stretched resolution for a 1920 × 1200 laptop?",
+         f"{tall.width} × {tall.height} is the true 4:3 size and makes players {tall.aspect.replace('×', ' times')}. For the same widening as "
+         "1440 × 1080 on a normal monitor (1.33 times), take 1440 × 1200. Both keep the screen's own height, so the picture stays sharp."),
+        ("Why do I get black bars only on my laptop screen?",
+         "The scaling is set in the wrong panel. If the screen runs on the Intel chip, NVIDIA's scaling setting has no effect on it: set "
+         "Scale to Stretch in Intel's panel, or Scaling Mode to Full Panel in AMD's."),
+        ("Does stretched give more FPS on a laptop?",
+         "A little when the graphics chip is the limit, because there are fewer pixels to draw. VALORANT is usually limited by the "
+         "processor, so staying plugged in with Windows' power mode on Best performance matters more."),
+    ]
+    chips = [(None, "<b>Intel</b>", "Intel Graphics Command Center or Intel Graphics Software", "Display › Custom resolution, then Scale: <b>Stretch</b>"),
+             (None, "<b>AMD</b>", "AMD Software: Adrenalin", "Settings › Display › Custom Resolutions, then GPU Scaling <b>On</b>, Scaling Mode <b>Full Panel</b>"),
+             (None, "<b>NVIDIA</b>", "NVIDIA Control Panel", 'Display › Change resolution › Customize, then Scaling <b>Full-screen</b> on the <b>GPU</b> '
+              '(<a href="../nvidia-custom-resolution-valorant/">every step</a>)')]
+    body = f"""
+      <h2 id="see">What does it look like on a laptop screen?</h2>
+      <p>Pick your screen, then a size. Many newer laptops are 16:10, so their sizes are different from a desktop monitor's.</p>
+{compare(v.presets_for(1920, 1200), (1920, 1200), [(n, w, h, v.presets_for(w, h)) for n, w, h in LAPTOPS])}
+
+      <h2 id="chip">Which graphics chip is my laptop screen connected to?</h2>
+      <p>This is the step desktop guides leave out. A gaming laptop often has two graphics chips: VALORANT runs on the fast one, but
+      the built-in screen can be wired to the other. Custom resolutions and scaling belong to the chip the <b>screen</b> is on.</p>
+      <ol>
+        <li>Open Windows <b>Settings › System › Display › Advanced display</b>.</li>
+        <li>Choose the screen you play on at the top.</li>
+        <li>Read the line that says which graphics chip the display is connected to.</li>
+      </ol>
+{table("Where to make the resolution, by chip", ["Chip", "Program", "What to set"], chips)}
+
+      <h2 id="sizes">Which stretched resolution fits my laptop?</h2>
+{table("Stretched resolutions for laptop screens", ["Laptop screen"] + ["Light", "Classic", "Strong", "Extreme"], rows, cls="res text")}
+      <p>Every size keeps the screen's own height, so the picture stays sharp. On a 16:10 laptop the true 4:3 size is the lightest one:
+      {tall.width} × {tall.height} on 1920 × 1200. For the widening you know from {full.width} × {full.height} on a normal monitor take the classic
+      column.</p>
+
+      <h2 id="how">How to play stretched on a laptop, step by step</h2>
+      <ol>
+        <li>Plug the charger in. On battery Windows and the graphics card slow down.</li>
+        <li>Find the chip your screen is on (above) and create the size in that chip's program.</li>
+        <li>Set the scaling to full screen in the <b>same</b> program.</li>
+        <li>In VALORANT choose <b>Windowed fullscreen</b>, Aspect Ratio Method <b>Fill</b> and your laptop's own resolution, then close the game.</li>
+        <li>Start VALORANT at the normal resolution and switch Windows to the stretched size once the map has loaded. Too early means
+        <a href="../valorant-black-bars-fix/">black bars</a>.</li>
+      </ol>
+
+      <h2 id="monitor">Laptop with a second monitor</h2>
+      <p>The monitor is a screen of its own: it can be on another chip, and it needs its own size. A size made for a 1080p monitor is too low
+      for a 1920 × 1200 laptop screen and looks soft there. Some HDMI and USB-C ports are wired straight to the fast card and some run
+      through the built-in chip; Advanced display shows it for every screen.</p>
+
+      <h2 id="one-click">The one-click way: TrueStretch</h2>
+      <p><a href="../">TrueStretch</a> (free, open source, a third-party app) finds the chip by itself, makes the size there, sets the scaling and switches after
+      the map has loaded. Each screen keeps its own size, so the right one is used when you dock or unplug. <b>Laptop Play Mode</b> raises
+      Windows' power mode only while VALORANT runs and warns you when the charger comes out.</p>
+      <p><a class="btn btn-red" href="{DOWNLOAD}"><span class="face">Download TrueStretch — free</span></a></p>
+      <p><b>Where this comes from:</b> the sizes are generated from the list the app itself uses. The chip and port facts are what Windows and the
+      three drivers show; laptops differ, so trust Advanced display over any list of models.</p>
+
+      <h2 id="faq">FAQ</h2>
+{faq_html([(q, e(a)) for q, a in faq])}"""
+    desc = ("Stretched resolution on a laptop in VALORANT: find the graphics chip your screen is on, the right size for 16:9 and 16:10 "
+            "screens, no black bars.")
+    tldr = ("<b>Short answer:</b> yes, it works on a laptop. Make the custom resolution in the program of the chip your <b>screen</b> is connected to, "
+            f"often Intel or AMD and not NVIDIA, and set full-screen scaling there too. Use <b>{full.width} × {full.height}</b> on a 1920 × 1080 laptop and "
+            f"<b>{tall.width} × {tall.height}</b> (4:3) or <b>1440 × 1200</b> (wider) on a 1920 × 1200 one.")
+    graph = [article(slug, "Stretched Resolution on a Laptop in VALORANT", desc), breadcrumb(slug, "Stretched resolution on a laptop"), faq_ld(faq)]
+    return shell(slug, title="VALORANT Stretched Resolution on a Laptop (2026)", description=desc,
+                 og_title="Stretched Resolution on a Laptop in VALORANT (2026)", graph=graph, label="Guide · VALORANT",
+                 h1="Stretched resolution on a laptop in VALORANT (2026)", tldr=tldr, body=body)
+
+
 def about_page():
     slug = "about"
     data = sync_channels.load()
@@ -759,7 +885,7 @@ def page_text_from_html(text):
 def build():
     pages = {"valorant-error-codes": error_codes_page(), "best-valorant-settings": settings_page(),
              "best-stretched-resolution-valorant": stretch_page(), "about": about_page(),
-             "nvidia-custom-resolution-valorant": nvidia_page()}
+             "nvidia-custom-resolution-valorant": nvidia_page(), "stretched-resolution-laptop-valorant": laptop_page()}
     files = {ROOT / "docs" / slug / "index.html": text for slug, text in pages.items()}
     files[ROOT / "docs" / "llms-full.txt"] = llms_full(pages)
     return files

@@ -247,6 +247,8 @@ def summary(r):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):      # a console that isn't UTF-8 ended a green run with an error
+        stream.reconfigure(encoding="utf-8", errors="replace")
     if run_all.valorant_running():
         print("VALORANT is running - close it first (tests and screenshots change display and game settings).")
         return 2

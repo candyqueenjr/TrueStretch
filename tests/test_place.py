@@ -57,7 +57,7 @@ place.add()
 link = menu / "TrueStretch.lnk"
 check(link.is_file() and place.listed(), "the Start menu entry is there")
 from PySide6.QtCore import QFile                                               # noqa: E402
-check(Path(QFile.symLinkTarget(str(link))) == exe, "it opens this very file")
+check(os.path.samefile(QFile.symLinkTarget(str(link)), exe), "it opens this very file")
 check(value("UninstallString") == f'"{exe}" --uninstall' and value("DisplayVersion") == VERSION and value("DisplayName") == "TrueStretch",
       "Installed apps: name, version, and Uninstall opens the Remove window")
 check(value("NoModify") == 1 and value("EstimatedSize") == PING.stat().st_size // 1024, "Installed apps: size in KB, no Change button")
@@ -83,7 +83,7 @@ moved.parent.mkdir()
 os.rename(exe, moved)
 now["exe"] = moved
 check(place.follow() == ["startup", "entry"], "moved and opened again: both are put right")
-check(place._startup_program() == moved and Path(QFile.symLinkTarget(str(link))) == moved and value("DisplayIcon") == str(moved),
+check(place._startup_program() == moved and os.path.samefile(QFile.symLinkTarget(str(link)), moved) and value("DisplayIcon") == str(moved),
       "starting with Windows, the Start menu and Installed apps point to the new place")
 second = TMP / "second.exe"
 second.write_bytes(b"MZ")

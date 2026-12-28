@@ -37,6 +37,7 @@ PATHS = {
               'A1.5 1.5 0 0 1 3 18.5z"/>',
     "copy": '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9'
             'A1.5 1.5 0 0 0 5.5 16H8"/>',
+    "search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
     "trash": '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/>',
     "external": '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     "stretch": '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 12h12M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12'

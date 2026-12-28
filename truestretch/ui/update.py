@@ -1,5 +1,6 @@
 """Update UI: background check, the 'new version' bar, and the download-and-restart dialog."""
 
+import os
 import threading
 
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
@@ -42,11 +43,13 @@ def restart_confirmed(window, exe, minimized=False, on_failed=None):
 
 
 def _update_failed(window, exe, on_failed):
+    taken = not os.path.exists(exe)             # looked at before the old one is back in its place
     rolled = updater.roll_back(exe)
     engine = getattr(window, "engine", None)
     if engine is not None:
-        engine.notify("warning", "The new version of TrueStretch didn't start (Windows or your antivirus may have "
-                                 "blocked it), so " + ("this version was put back and " if rolled else "")
+        engine.notify("warning", ("Your antivirus or Windows took the new version of TrueStretch away, so " if taken else
+                                  "The new version of TrueStretch didn't start (Windows or your antivirus may have "
+                                  "blocked it), so ") + ("this version was put back and " if rolled else "")
                                  + "TrueStretch keeps working as before.")
     if on_failed:
         on_failed()

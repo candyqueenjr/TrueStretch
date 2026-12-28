@@ -356,6 +356,19 @@ class ServersTab(QWidget):
         self.status_box.addWidget(label(text, name, wrap=True))
 
     def render_status(self):
+        self._fill_status()
+        self._settle()
+
+    def _settle(self):
+        """The list and the notices arrive after the page is shown: it gets its new height at once. Until 3.8.4 the
+        old height could stay for a moment, and the last servers ran into the line below them."""
+        page = self.parentWidget()
+        while page is not None and not hasattr(page, "settle_now"):
+            page = page.parentWidget()
+        if page is not None:
+            page.settle_now()
+
+    def _fill_status(self):
         clear_layout(self.status_box)
         st, b = self._status, self._board
         if st is None:
@@ -403,6 +416,7 @@ class ServersTab(QWidget):
             row.addLayout(text, 1)
             self.status_box.addLayout(row)
         self._status_line("From Riot's public status feed" + tail, "Faint")
+
 
 class ServersPage(Page):
     """Performance › Servers: the ping board as its own page (it was a tab on the VALORANT page)."""

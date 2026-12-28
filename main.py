@@ -63,7 +63,9 @@ def main():
     probe = QLocalSocket()
     probe.connectToServer(server_name)
     if probe.waitForConnected(300):
-        probe.write(b"show")
+        from truestretch import single
+        from truestretch.updater import installed_exe
+        probe.write(single.message(sys.argv, installed_exe()))
         probe.flush()
         probe.waitForBytesWritten(300)
         return 0
@@ -111,13 +113,23 @@ def main():
     watchdog.start_for(os.getpid())          # puts the normal resolution back even if TrueStretch is killed
     from truestretch import VERSION, updater
     updater.cleanup_after_update()
+    from truestretch import place, single
+    place.follow()                           # TrueStretch.exe was moved: the entries that point to it follow
     window.updates.start()
 
     def on_second_launch():
         conn = server.nextPendingConnection()
+        said = b""
         if conn:
+            conn.waitForReadyRead(300)
+            said = bytes(conn.readAll())
             conn.close()
+        what, newer = single.read(said)
         window.bring_to_front()
+        if what == single.REMOVE:
+            QTimer.singleShot(0, window.remove_app)
+        elif newer is not None:
+            QTimer.singleShot(0, lambda: window.hand_over(newer))
 
     server.newConnection.connect(on_second_launch)
 
@@ -127,12 +139,19 @@ def main():
     else:
         window.started_in_tray = True       # its start-up notices wait until the window is first opened
     from PySide6.QtCore import QTimer
-    QTimer.singleShot(500, window.startup if window.isVisible() else window.check_recovery)
+    if "--uninstall" in sys.argv:            # Windows' Settings > Apps > Installed apps > Uninstall
+        QTimer.singleShot(500, window.remove_app)
+    else:
+        QTimer.singleShot(500, window.startup if window.isVisible() else window.check_recovery)
     QTimer.singleShot(20000, updater.cleanup_after_update)     # the old copy may still be closing at first
     if "--updated" in sys.argv:
         QTimer.singleShot(1500, lambda: engine.notify(
             "success", f"Updated to TrueStretch {VERSION}. Your settings are just as you left them."))
-    return app.exec()
+    code = app.exec()
+    if window.removal is not None:           # the player chose Remove TrueStretch: everything is closed and saved now
+        server.close()
+        place.finish(window.removal)
+    return code
 
 
 if __name__ == "__main__":

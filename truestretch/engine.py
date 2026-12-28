@@ -425,7 +425,8 @@ class Engine(QObject):
                   auto=not targets),
             Check("launcher", "Riot Client found", True if info.launcher else None,
                   str(info.launcher) if info.launcher else "Needed only for the Play button.",
-                  problem="Riot Client not found"),
+                  problem="Riot Client not found",
+                  auto=not info.installed),          # it comes with the game: not a second thing to do
             Check("resolution", f"{size} works on your display", True if mode or self.closest_mode(gid) else False,
                   f"Ready at {mode.hz} Hz" if mode else
                   ("Saved in your graphics driver — exact after your next PC restart" if self.size_needs_restart(gid)

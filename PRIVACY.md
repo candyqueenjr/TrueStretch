@@ -29,8 +29,13 @@ request contains (your IP address, seen by the server).
 Buttons such as *Report a problem*, *Get VALORANT* or *Get the latest driver* open a web page in your browser only
 when you click them.
 
+The file check on our [download page](https://truestretch.pro/download/) runs in your browser: it reads GitHub's public list of releases and compares
+your file with it. The file isn't uploaded.
+
 ## What stays on your PC
 
+- If you put TrueStretch in the Start menu, Windows gets a shortcut and an entry under Installed apps with its name, version and where the file is.
+- **Settings › Remove TrueStretch** moves the settings folder below to the Recycle Bin (unless you keep it) and shows you the program's files to delete.
 - Settings, backups, logs and your match history are stored in `%APPDATA%\TrueStretch`. The program itself unpacks
   into `%LOCALAPPDATA%\TrueStretch\<version>`.
 - If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor),

@@ -24,6 +24,7 @@ automatically before installing any update.
 - ✅ Changes your Windows display resolution and graphics-driver scaling
 - ✅ Edits VALORANT's own `GameUserSettings.ini` (after backing it up)
 - ✅ Turns monitor drivers off/on in Device Manager (Windows asks for permission)
+- ✅ Adds a Start menu shortcut and an entry under Windows' Installed apps, if you want it
 - ✅ Reads VALORANT's log file to know when a match has loaded
 - ✅ Asks GitHub whether a newer version exists (can be turned off)
 - ❌ Never reads or writes game memory, injects code, or interacts with Vanguard
@@ -35,6 +36,8 @@ TrueStretch is free and open source. Releases aren't code-signed yet (signing th
 up — see the [code signing policy](README.md#code-signing-policy)), so Windows SmartScreen may warn the first time you run it, and some
 antivirus programs flag new unsigned programs by default. If your antivirus flags the official file (with a matching
 checksum), please report it as a false positive to your antivirus vendor — and let us know in an issue.
+
+[The download page](https://truestretch.pro/download/) compares your file with every file we published, in your browser, and shows what VirusTotal said and when.
 
 ## Reporting a vulnerability
 

@@ -15,12 +15,16 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ["TRUESTRETCH_SCENE"] = str(Path(__file__).resolve().parents[1] / "docs/assets/app/scene-1.jpg")
 os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import example_game                                         # noqa: E402
+GAME = example_game.make()          # an invented VALORANT: the same result on every PC
 
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton  # noqa: E402
 
 app = QApplication([])
 logging.getLogger().addHandler(logging.NullHandler())      # the deliberate failure below is logged, not printed
 
+example_game.use(GAME)
 from truestretch import displayconfig                       # noqa: E402
 from truestretch.engine import Check, Engine                # noqa: E402
 from truestretch.games import GAMES                         # noqa: E402
@@ -72,9 +76,21 @@ check(all(c.problem for c in checks), "every game-page check has problem wording
 check(all(c.headline != c.title for c in checks if c.ok is not True),
       "failing checks never show their success title")
 check((win.play_btn.text() == "Get VALORANT") == (not installed), "the top button is Get VALORANT exactly when the game is missing")
-if not installed:
-    check("not found" not in game.checks_line.text().lower(), "the missing game isn't repeated in the check line")
-    check("version" not in game.subtitle.text(), "no version is claimed for a game that isn't installed")
+info = engine.info["valorant"]
+check(installed and info.launcher, "the example game is found")
+real_launcher, info.installed, info.launcher = info.launcher, False, None        # a PC without VALORANT and Riot Client
+engine.changed.emit()
+pump(0.1)
+check(win.play_btn.text() == "Get VALORANT", "without the game the top button gets it")
+check("version" not in game.subtitle.text(), "no version is claimed for a game that isn't installed")
+check("not found" not in game.checks_line.text().lower(), "the missing game isn't repeated in the check line")
+from truestretch import health                              # noqa: E402
+check(not any("Riot Client" in i.title for i in health.checks(engine, "valorant")), "My PC: the Riot Client comes with the game, it isn't a second problem")
+info.installed, info.launcher = True, None
+check(any("Riot Client not found" in i.title for i in health.checks(engine, "valorant")), "a game without its Riot Client is still a problem")
+info.launcher = real_launcher
+engine.changed.emit()
+pump(0.1)
 
 
 def nav_fits():
@@ -207,6 +223,11 @@ for _ in range(80):                       # the board loads in a thread; big rea
         break
     pump(0.1)
 check(servers.isVisible() and servers.board.isVisible(), "the Servers page shows the ping board")
+_pods = {f"aws-x{i}-prod.eu-gp-city{i}-1": 20 + i * 9 for i in range(14)}
+servers.set_demo([{"when": "2026-11-21T20:00:00", "pods": _pods, "preferred": []}], None, now=datetime(2026, 11, 22))
+check(servers.board.height() >= servers.board.minimumSizeHint().height() and servers.legend.y() >= servers.board.geometry().bottom(),
+      "a long server list has its full height at once: the line below never runs into it")
+servers._demo = False
 demo = []
 base = {"aws-euc1-prod.eu-gp-frankfurt-1": 24, "aws-euw3-prod.eu-gp-paris-1": 31, "aws-ksa1-prod.eu-gp-riyadh-1": 98,
         "aws-apne1-prod.eu-gp-tokyo-1": 251}

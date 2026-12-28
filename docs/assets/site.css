@@ -669,3 +669,41 @@ kbd { display: inline-block; font: 600 14px/1.3 var(--disp); letter-spacing: .06
 .cmp-b button:hover { border-color: #ece8e1; }
 .cmp-b button[aria-pressed=true] { background: #ece8e1; border-color: #ece8e1; border-top-color: #ff4655; color: #0f1923; }
 @media (max-width: 620px) { table.res { display: block; overflow-x: auto; } .cmp { aspect-ratio: 4 / 3; } .cmp-b { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cmp-d { display: none; } }
+
+/* ---------- after the download: what Windows shows, drawn (tools/make_site_pages.py, assets/next.js) ---------- */
+.nx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 22px 0 18px; padding: 0; list-style: none; }
+.guide .nx, .nxd .nx { list-style: none; padding: 0; }
+.guide .nx li, .nxd .nx li { margin: 0; padding: 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
+.nx h3, .guide .nx h3 { margin: 14px 0 4px; font: 700 22px/1.1 var(--disp); letter-spacing: .03em; text-transform: uppercase; color: var(--cream); }
+.nx b { color: var(--cream); }
+.nx-p { position: relative; height: 196px; overflow: hidden; border: 1px solid var(--line2); background: var(--panel); font: 400 12.5px/1.4 "Segoe UI", system-ui, sans-serif; color: #fff; }
+.nx-n { position: absolute; left: 0; top: 0; z-index: 2; width: 30px; height: 30px; background: var(--red); color: #fff; font: 700 19px/30px var(--disp); text-align: center; }
+.nx-br { position: absolute; left: 24px; right: 14px; top: 44px; padding: 14px; background: #fff; color: #1b1b1b; }
+.nx-br strong, .guide .nx-br strong { display: block; color: #1b1b1b; }
+.nx-br span { display: block; margin: 3px 0 12px; color: #555; }
+.nx i { display: inline-block; margin-right: 7px; padding: 5px 13px; font-style: normal; border: 1px solid currentColor; }
+.nx i.on { outline: 3px solid var(--red); outline-offset: 2px; }
+.nx-ss { position: absolute; inset: 0; padding: 18px 16px 0 44px; background: #0a4a9e; }
+.nx-ss strong, .guide .nx-ss strong { display: block; margin-bottom: 7px; font-size: 16px; font-weight: 400; color: #fff; }
+.nx-ss u { display: inline-block; margin: 5px 0; padding: 0 3px; outline: 3px solid var(--red); outline-offset: 1px; }
+.nx-ss em { position: absolute; right: 14px; bottom: 14px; font-style: normal; }
+.nx-p img { width: 190%; max-width: none; height: auto; margin: -14% 0 0 -8%; }
+.guide .btn-lg { margin-top: 18px; }
+.nx-stop { margin: 0 0 14px; padding: 14px 18px; border-left: 3px solid var(--red); background: var(--panel); color: var(--cream); line-height: 1.55; }
+.guide .nx-stop, .nxd .nx-stop { color: var(--cream); }
+.nxd { width: min(1040px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin: auto; padding: clamp(20px, 3vw, 36px); overflow: auto; border: 1px solid var(--line2); border-top: 4px solid var(--red);
+  background: var(--navy); color: var(--cream); }
+.nxd::backdrop { background: rgba(6, 11, 16, .82); }
+.nxd h2 { font: 700 clamp(28px, 4vw, 44px)/1 var(--disp); text-transform: uppercase; letter-spacing: .02em; padding-right: 48px; }
+.nxd-x { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; font-size: 28px; line-height: 44px; text-align: center; color: var(--muted); }
+.nxd-x:hover { color: var(--cream); }
+.nxd-f { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.nxd-f a:not(.btn) { color: var(--cream); text-decoration: underline; text-underline-offset: 4px; }
+.chk { display: block; margin: 16px 0; padding: 34px 20px; border: 2px dashed var(--line2); background: var(--panel); text-align: center; cursor: pointer; transition: border-color .2s; }
+.chk:hover, .chk.over, .chk:focus-within { border-color: var(--cream); }
+.chk input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.chk strong { display: block; font: 700 26px/1.1 var(--disp); text-transform: uppercase; letter-spacing: .03em; color: var(--cream); }
+.chk span { display: block; margin-top: 6px; color: var(--muted); overflow-wrap: anywhere; }
+.chk.good { border: 2px solid #3ddc97; } .chk.good strong { color: #3ddc97; }
+.chk.bad { border: 2px solid var(--red); } .chk.bad strong { color: var(--red); }
+@media (max-width: 760px) { .nx { grid-template-columns: 1fr; } .nxd .nx-p { height: 176px; } }

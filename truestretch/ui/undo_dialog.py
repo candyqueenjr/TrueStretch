@@ -10,10 +10,12 @@ from .widgets import Badge, button, divider, hbox, label, vbox
 
 
 class UndoEverythingDialog(QDialog):
+    TITLE = "Undo everything"
+
     def __init__(self, engine, window, opt):
         super().__init__(window)
         self.engine, self.window, self.opt = engine, window, opt
-        self.setWindowTitle(f"{APP_NAME} — Undo everything")
+        self.setWindowTitle(f"{APP_NAME} — {self.TITLE}")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.resize(680, 560)
         self.working = False
@@ -30,13 +32,14 @@ class UndoEverythingDialog(QDialog):
         if not self.steps:
             ic = QLabel()
             ic.setPixmap(icons.pixmap("check-circle", palette()["success"], 24))
+            ic.setFixedWidth(26)
             rows.addLayout(hbox(ic, label("Nothing to undo — TrueStretch has no changes in place on this PC.", "H3",
                                           wrap=True), spacing=12, margins=(0, 18, 0, 18)))
         rows.addStretch(1)
         holder = QWidget()
         holder.setObjectName("Transparent")
         holder.setLayout(rows)
-        scroll = QScrollArea()
+        self.scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setWidget(holder)
@@ -49,10 +52,10 @@ class UndoEverythingDialog(QDialog):
                             spacing=12, margins=(24, 20, 24, 18)))
         blocked = undoall.why_not(engine)
         if not self.steps:
-            self.intro.setText("Handy before you uninstall, or to start fresh.")
+            self.intro.setText("Handy to start fresh.")
         else:
-            self.intro.setText(blocked or "Handy before you uninstall, or to start fresh. Untick anything you want to "
-                                          "keep. You can press Play stretched again any time.")
+            self.intro.setText(blocked or "Handy to start fresh. Untick anything you want to keep. You can press Play "
+                                          "stretched again any time.")
         self._count()
 
     def _row(self, step):

@@ -14,6 +14,8 @@ from .system import set_startup, startup_enabled
 STAYS = ("Stays as it is: the stretched size in your graphics driver's list and its full-screen scaling (harmless "
          "outside VALORANT), switches you set yourself on Launch & tweaks, and your backups, match history and "
          "TrueStretch settings.")
+STAYS_IN_DRIVER = ("Stays as it is: the stretched size in your graphics driver's list and its full-screen scaling (harmless "
+                   "outside VALORANT), and switches you set yourself on Launch & tweaks.")
 
 
 @dataclass

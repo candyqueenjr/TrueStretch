@@ -2,6 +2,39 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.5] — 2026-12-28
+
+Download without a scare, and leave without a trace. Patch: the owner's 12-16 rule ("every day, small numbers"); one switch, one row and one window in the app.
+
+### Added
+- `place.py` and `ui/remove_dialog.py`: **Remove TrueStretch** (Settings, or Uninstall under Windows' Installed apps, `--uninstall`). `undoall` runs first; if a step fails, TrueStretch stays, because it holds the old values. After the app has closed the settings go to the Recycle Bin, the .exe is put with its unpacked files and Explorer opens with that folder marked. No hidden self-deleting command: that is what scanners look for.
+- *In the Start menu* (Settings, and a tick on the tour's last page): a shortcut and an Installed apps entry for this Windows user. The .exe isn't copied or moved for it.
+- Website `/download/`: what the browser and Windows show after the download, drawn; a file check in the browser (SHA-256 against every release on GitHub, nothing uploaded); what VirusTotal said, with dates. `assets/next.js` shows the same pictures after a click on Download on every page.
+
+### Changed
+- `single.py`: a second start says which version it is. A newer copy takes over; before, the old window came to the front and nothing else happened.
+
+### Fixed
+- `updater.roll_back`: when a virus scanner had deleted the new .exe during an update, the previous version wasn't put back and the player had no TrueStretch.exe any more.
+- *Start with Windows* pointed at a file that was gone after the .exe had been moved or renamed. `place.follow` puts it right at the next start.
+- On a PC without VALORANT the missing Riot Client was listed as a second problem, although it comes with the game.
+- Servers: the list and Riot's notices arrive after the page is shown, and the last servers could run into the line below (`ServersTab._settle`).
+- `TrueStretch.failed.exe` stayed next to the program after an update that didn't start.
+
+### Tests
+- `example_game.py`: an invented install, accounts and log for `test_ui`, `test_omen`, `test_auto` and `test_optimizer`, which read the real game folder before and needed VALORANT on the PC.
+- `test_place` (new, CI). `shots3`: `undoall`, `remove`, `remove:nothing`, `remove:last`, `remove:two`, `remove:partial`.
+
+### Checked today (full QA, 2026-12-28)
+
+- ✅ **Every code file:** 155 files in 6 folders, 37,708 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 50/50 test files, 2,244 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 88.5 % of the app (13,938 of 15,752 statements). Least covered: ui/main_window.py 69 %, ui/pages.py 72 %, nvdrs.py 75 %, engine.py 77 %, updater.py 79 %
+- ✅ **Website, README, docs:** check_docs + 341 local links on 13 pages
+- ✅ **Every screen:** 314 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — compared with the last release: every screen that really changed looked at (some only differ because an example game now stands in for the real one)
+
 ## [3.8.4] — 2026-12-27
 
 Show your friends: the player's own stretch as a picture. Patch: the owner's 12-16 rule ("every day, small numbers"); a button and a small window on the Stretch tab.

@@ -51,8 +51,11 @@
         <li><b>The picture on the Stretch tab — our website.</b> The first time you open the Stretch tab or the welcome tour, TrueStretch downloads one picture (about 250 KB) from <code>https://truestretch.pro/assets/app/scene-1.jpg</code> and keeps it in <code>%APPDATA%\TrueStretch</code>, so it happens once (if the website can't be reached, the same file comes from <code>raw.githubusercontent.com</code>). The website is hosted by GitHub Pages, and the request says only "TrueStretch" and its version. With <b>Settings › Keep TrueStretch updated › Off</b> it isn't downloaded and the tab works without it.</li>
       </ol>
       <p>Buttons such as <i>Report a problem</i>, <i>Get VALORANT</i> or <i>Get the latest driver</i> open a web page in your browser only when you click them.</p>
+      <p>The file check on our <a href="https://truestretch.pro/download/">download page</a> runs in your browser: it reads GitHub's public list of releases and compares your file with it. The file isn't uploaded.</p>
       <h2 id="what-stays-on-your-pc">What stays on your PC</h2>
       <ul>
+        <li>If you put TrueStretch in the Start menu, Windows gets a shortcut and an entry under Installed apps with its name, version and where the file is.</li>
+        <li><b>Settings › Remove TrueStretch</b> moves the settings folder below to the Recycle Bin (unless you keep it) and shows you the program's files to delete.</li>
         <li>Settings, backups, logs and your match history are stored in <code>%APPDATA%\TrueStretch</code>. The program itself unpacks into <code>%LOCALAPPDATA%\TrueStretch\&lt;version&gt;</code>.</li>
         <li>If you choose a second screen for VALORANT, the settings remember which monitor it is (Windows' ID for that monitor), and while the desktop is stretched <code>session.json</code> does the same, so the right screen always goes back to normal.</li>
         <li>The settings keep your stretch size for each of your last 8 monitors, with the monitor's name, its own resolution, the graphics card it is on and Windows' ID for it. If you show TrueStretch where VALORANT is, that folder is remembered too.</li>

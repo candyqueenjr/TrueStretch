@@ -6,9 +6,9 @@ import threading
 
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QButtonGroup, QDialog, QLabel, QStackedWidget, QWidget
+from PySide6.QtWidgets import QButtonGroup, QCheckBox, QDialog, QLabel, QStackedWidget, QWidget
 
-from .. import APP_NAME, display, health
+from .. import APP_NAME, display, health, place
 from ..paths import log
 from ..readcache import reads
 from . import icons, live, stretch_test
@@ -303,6 +303,13 @@ class WelcomeDialog(QDialog):
             row.addWidget(tip, 1)
             layout.addLayout(row)
             self.done_tips.append(tip)
+        self.menu_box = QCheckBox("Put TrueStretch in the Start menu")
+        self.menu_box.setToolTip("Find it by typing its name. It's also listed under Windows' Installed apps, where you can "
+                                 "remove it.")
+        self.menu_box.setChecked(True)
+        self.menu_box.setVisible(place.available() and not place.listed())
+        layout.addSpacing(6)
+        layout.addWidget(self.menu_box)
         layout.addStretch(1)
         self.stack.addWidget(page)
 
@@ -345,6 +352,12 @@ class WelcomeDialog(QDialog):
     def _next(self):
         page = self.stack.currentIndex()
         if page == DONE:
+            if not self.menu_box.isHidden() and self.menu_box.isChecked():
+                try:
+                    place.add()
+                except OSError as exc:              # a missing shortcut is no reason to stop anybody from playing
+                    log.warning("Not added to the Start menu: %s", exc)
+                self.engine.changed.emit()
             self.accept()
         elif page == TEST and self._can_test() and not self._passed():
             self._run_test()

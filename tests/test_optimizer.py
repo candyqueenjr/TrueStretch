@@ -2,8 +2,12 @@
 import os, sys, tempfile
 os.environ["APPDATA"] = tempfile.mkdtemp(prefix="ts-opt-")
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import example_game                                      # noqa: E402
+GAME = example_game.make()                               # an invented game: nothing of a real one is read or changed
 from PySide6.QtCore import QCoreApplication
 app = QCoreApplication([])
+example_game.use(GAME)
 from truestretch.settings import Settings
 from truestretch.games import GAMES
 from truestretch.engine import Engine
@@ -35,4 +39,5 @@ fb = files()
 changed = [f for f in files_before if fb.get(f) != files_before[f]]
 print(("PASS " if not changed else "FAIL ") + f"all {len(files_before)} VALORANT settings files (incl. OMEN copies) byte-identical after undo; differing: {changed}")
 changed and fails.append("files")
+assert len(files_before) == 4, "the example game has four settings files"
 print("\nALL PASSED" if not fails else f"\n{len(fails)} FAILED: {fails}")

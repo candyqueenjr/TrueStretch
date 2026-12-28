@@ -12,8 +12,8 @@
 #   4. Puts a "TrueStretch" launcher on your Desktop and in the Start menu, and starts TrueStretch.
 #
 # It doesn't change any Windows security setting. Every program that runs is signed by its maker, which is why
-# Smart App Control allows it. TrueStretch then updates itself like the normal version. To remove it: delete the
-# %LOCALAPPDATA%\TrueStretch-src folder and the two TrueStretch shortcuts.
+# Smart App Control allows it. TrueStretch then updates itself like the normal version. To remove it: Settings >
+# Remove TrueStretch.
 #
 # Written to work in PowerShell's Constrained Language mode (which Smart App Control turns on): cmdlets only.
 

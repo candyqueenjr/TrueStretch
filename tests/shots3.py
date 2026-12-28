@@ -17,17 +17,37 @@ Never run while VALORANT is running (it constructs an Engine)."""
 import os, sys, tempfile, time
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace as NS
 os.environ["APPDATA"] = tempfile.mkdtemp(prefix="ts-shots-")
 SCALE = float(os.environ.get("SHOT_SCALE", "1"))
 if SCALE != 1:
     os.environ["QT_SCALE_FACTOR"] = str(SCALE)
 os.environ.setdefault("TRUESTRETCH_SCENE", str(Path(__file__).resolve().parents[1] / "docs/assets/app/scene-1.jpg"))
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import example_game
+GAME = example_game.make()              # an invented VALORANT: the same pictures on every PC, with or without the game
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
 from PySide6.QtWidgets import QApplication, QDialog
 app = QApplication([])
+example_game.use(GAME)
+import shutil                                                # noqa: E402
+from truestretch.games.valorant import Valorant as _Game      # noqa: E402
+for copy in GAME.glob("VALORANT/Saved/Config/*/WindowsClient/OmenAI"):
+    shutil.rmtree(copy)
+_detect = _Game.detect
+
+
+def _usual_place(self):
+    """The invented game, shown where most players have it (never a folder of this PC in a picture)."""
+    info = _detect(self)
+    info.install_dir = Path("C:/Riot Games/VALORANT/live")
+    return info
+
+
+_Game.detect = _usual_place
 from truestretch import display, updater
 from truestretch.settings import Settings
 from truestretch.games import GAMES
@@ -81,7 +101,7 @@ ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valor
              "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
              "game:valorant:live-starting,game:valorant:live-outside,game:valorant:live-again,game:valorant:live-paused,game:valorant:live-native,game:valorant:live-offline,"
              "mini,mini:match,mini:menu,mini:first,"
-             "share,share:tall,share:saved,"
+             "share,share:tall,share:saved,undoall,remove,remove:nothing,remove:last,remove:two,remove:partial,"
              "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
@@ -91,9 +111,12 @@ settings.app["auto_update"] = False
 theme.load_fonts(); theme.set_theme(THEMES[0])
 app.setStyleSheet(theme.stylesheet())
 e = Engine(settings); e.timer.stop()
+e.pc.vanguard_installed = True                               # part of the invented game
 gs = e.gs("valorant")
 gs["width"], gs["height"] = 1440, 1080
 gs["nicknames"] = {t.key: ("Main account" if i == 0 else f"Account {i + 1}") for i, t in enumerate(e.targets("valorant"))}
+from truestretch import place as _place                     # noqa: E402
+_place.available, _place.listed = (lambda: True), (lambda: False)     # like the .exe; the Start menu isn't read or changed
 win = MainWindow(e)
 from truestretch.gpuload import Load as _Load                 # noqa: E402
 e.gpu_load = _Load([], 1.0)                                 # never the programs of this PC in a picture
@@ -302,8 +325,9 @@ def make_dialog(key):
             return ConfirmResolutionDialog(win, display.Mode(1920, 1080, 144), 15)
         from truestretch.ui.stretch_test import StretchTestDialog
         return StretchTestDialog(win, display.Mode(1440, 1080, 144), 15)
-    if kind == "undoall":                     # example steps: nothing is read from or changed on the PC
-        from truestretch import undoall
+    if kind in ("undoall", "remove"):         # example steps: nothing is read from or changed on the PC
+        from truestretch import place, undoall
+        from truestretch.ui.remove_dialog import RemoveDialog
         from truestretch.ui.undo_dialog import UndoEverythingDialog
         S = lambda k, t, d, adm=False, bad="": undoall.Step(k, t, d, (lambda h: None) if not bad else _raise(bad),
                                                             lambda: False, adm)
@@ -313,9 +337,14 @@ def make_dialog(key):
               "version is kept in Backups)"),
             S("monitors", "Monitor drivers", "2 turned-off monitor drivers back on", True,
               "Administrator permission was declined. Monitor drivers weren't changed." if arg == "partial" else ""),
-            S("startup", "Start with Windows", "TrueStretch no longer starts by itself")]
-        d = UndoEverythingDialog(e, win, None)
+            S("startup", "Start with Windows", "TrueStretch no longer starts by itself")][:0 if arg == "nothing" else 9]
+        d = (RemoveDialog if kind == "remove" else UndoEverythingDialog)(e, win, None)
         undoall.plan = real
+        if kind == "remove":
+            exe = Path("C:/Example/TrueStretch.exe")
+            place.plan = lambda keep_settings=False: NS(program=exe, folder=exe.parent, one_folder=arg != "two", data=exe.parent)
+            if arg == "nothing":
+                return d
         if arg:
             win.after_undo_everything = lambda: None
             d._done([undoall.run_step(s) for s in d.steps], None)
@@ -477,7 +506,7 @@ def shoot_dialog(page, prefix):
     pump(0.1)
 
 
-DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse", "mini", "share")
+DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse", "mini", "share", "remove")
 for theme_name in THEMES:
     prefix = f"{theme_name}-" if len(THEMES) > 1 or os.environ.get("SHOT_PREFIX") else ""
     if theme.palette() is not theme.resolve(theme_name):

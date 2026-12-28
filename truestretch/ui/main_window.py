@@ -221,6 +221,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.engine = engine
         self._quitting = False
+        self.removal = None             # place.Removal once the player chose Remove TrueStretch: done after closing
         self._tray_hint_shown = False
         self._current = None
         self._busy = None               # caption of the background step running right now (see run_background)
@@ -899,6 +900,31 @@ class MainWindow(QMainWindow):
             return
         from .undo_dialog import UndoEverythingDialog
         UndoEverythingDialog(self.engine, self, self.pages["optimize"].opt).exec()
+
+    def remove_app(self):
+        """Remove TrueStretch: everything put back, then the program itself (Settings, Windows' Installed apps)."""
+        if self.is_busy() or QApplication.activeModalWidget() is not None:
+            self.engine.notify("info", "TrueStretch is still working on something. Try again in a moment.")
+            return
+        from .remove_dialog import RemoveDialog
+        log.info("Remove TrueStretch opened")
+        dialog = RemoveDialog(self.engine, self, self.pages["optimize"].opt)
+        dialog.exec()
+        if dialog.removal is not None:
+            self.removal = dialog.removal
+            self.quit()
+
+    def hand_over(self, exe):
+        """A newer TrueStretch.exe was opened while this one runs: it takes over, instead of nothing happening."""
+        if any(self.engine.running.values()) or self.engine.state.stretched or self.is_busy() \
+                or QApplication.activeModalWidget() is not None:
+            self.engine.notify("info", "You opened a newer TrueStretch. Close VALORANT and any open window here, then open "
+                                       "it again.")
+            return
+        log.info("A newer TrueStretch was opened: handing over to %s", exe)
+        from .update import restart_confirmed
+        self.engine.notify("info", "Starting the newer TrueStretch you opened…")
+        restart_confirmed(self, exe)
 
     def after_undo_everything(self):
         page = self.pages["optimize"]

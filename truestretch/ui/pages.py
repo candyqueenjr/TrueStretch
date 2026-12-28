@@ -4,9 +4,9 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHeaderView, QLabel, QMessageBox, QTableWidget,
                                QTableWidgetItem)
 
-from .. import APP_NAME, TAGLINE, VERSION, hotkeys
+from .. import APP_NAME, TAGLINE, VERSION, hotkeys, place
 from ..paths import BACKUP_DIR, DATA_DIR
-from ..system import open_path, reveal_file, set_startup, startup_enabled
+from ..system import open_path, plain_error, reveal_file, set_startup, startup_enabled
 from . import icons
 from .base_page import Page, fill_combo, quiet
 from .theme import palette
@@ -158,6 +158,9 @@ class SettingsPage(Page):
         # key), and opening TrueStretch yourself shows the window.
         self.t_startup = self._toggle(behaviour, "Start with Windows", "Starts quietly in the tray, ready when you "
                                       "want to play.", "power", self._startup)
+        self.t_menu = self._toggle(behaviour, "In the Start menu", "Find it by typing its name, and remove it under Windows' "
+                                   "Installed apps.", "search", self._start_menu)
+        self.t_menu.row.setVisible(place.available())
         self.t_tray = self._toggle(behaviour, "Closing the window keeps TrueStretch in the tray",
                                    "So it can still switch your resolution back when the game closes.", "tray",
                                    lambda on: self._set("close_to_tray", on))
@@ -230,6 +233,8 @@ class SettingsPage(Page):
                      button("Undo everything", "undo", None, lambda: self.window.undo_everything()), "undo")
         data.add_row("Reset all settings", "Back to defaults. Backups and your game files aren't touched.",
                      button("Reset", "undo", "Danger", self._reset), "undo")
+        data.add_row(f"Remove {APP_NAME}", "Puts your PC back first, then removes the program. You see the list before "
+                     "anything happens.", button("Remove", "trash", "Danger", lambda: self.window.remove_app()), "trash")
         self.content.addWidget(data)
         self.finish()
         self.refresh()
@@ -255,6 +260,13 @@ class SettingsPage(Page):
         except OSError as exc:
             self.engine.notify("error", f"Couldn't change the startup setting: {exc}")
             self.refresh()
+
+    def _start_menu(self, on):
+        try:
+            place.add() if on else place.remove()
+        except OSError as exc:
+            self.engine.notify("error", f"Couldn't change the Start menu: {plain_error(exc)}")
+        self.refresh()
 
     def _troubleshoot(self):
         page = self.window.pages.get(f"game:{self.window.gid}")
@@ -332,9 +344,10 @@ class SettingsPage(Page):
         with quiet(self.t_reports, self.t_status):
             self.t_reports.setChecked(bool(app.get("match_reports", True)))
             self.t_status.setChecked(bool(app.get("riot_status", True)))
-        with quiet(self.theme_seg, self.t_startup, self.t_tray, self.t_notify, self.t_confirm):
+        with quiet(self.theme_seg, self.t_menu, self.t_startup, self.t_tray, self.t_notify, self.t_confirm):
             self.theme_seg.set_value(app["theme"])
             self.t_startup.setChecked(startup_enabled())
+            self.t_menu.setChecked(place.listed())
             self.t_tray.setChecked(app["close_to_tray"])
             self.t_notify.setChecked(app["notifications"])
             self.t_confirm.setChecked(app["confirm_display_change"])

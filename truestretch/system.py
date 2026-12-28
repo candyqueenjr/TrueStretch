@@ -257,6 +257,25 @@ def fixed_drives():
     return drives
 
 
+class _GUID(ctypes.Structure):
+    _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD), ("Data3", wintypes.WORD),
+                ("Data4", ctypes.c_ubyte * 8)]
+
+
+def known_folder(folder_id):
+    """One of Windows' own folders (Desktop, Start menu ...) by its id, also when the player or OneDrive moved it."""
+    import uuid
+    u = uuid.UUID(folder_id)
+    guid = _GUID(u.fields[0], u.fields[1], u.fields[2], (ctypes.c_ubyte * 8)(*u.bytes[8:]))
+    out = ctypes.c_wchar_p()
+    if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) != 0:
+        return None
+    try:
+        return Path(out.value)
+    finally:
+        ctypes.windll.ole32.CoTaskMemFree(out)
+
+
 def reg_get(root, path, name, default=None):
     try:
         with winreg.OpenKey(root, path) as key:

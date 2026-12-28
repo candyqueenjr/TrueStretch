@@ -292,8 +292,9 @@ def started_since(t0):
 
 def roll_back(exe):
     """The new version never started (blocked by antivirus or Smart App Control, broken download): put the previous
-    TrueStretch.exe back so it keeps working. True when done. The one-command (source) install needs nothing: its
-    launcher only swaps the new files in when it can start them."""
+    TrueStretch.exe back so it keeps working. A virus scanner may also have taken the new file away: before 3.8.5 that
+    stopped here, and the player was left with no TrueStretch.exe at all. True when done. The one-command (source)
+    install needs nothing: its launcher only swaps the new files in when it can start them."""
     exe = Path(exe)
     if exe.suffix.lower() != ".exe":
         return False
@@ -302,8 +303,9 @@ def roll_back(exe):
         return False
     failed = exe.with_name(f"{exe.stem}.failed{exe.suffix}")
     try:
-        failed.unlink(missing_ok=True)
-        os.replace(exe, failed)
+        if exe.exists():
+            failed.unlink(missing_ok=True)
+            os.replace(exe, failed)
         os.replace(old, exe)
     except OSError as exc:
         log.warning("Rolling the update back failed: %s", exc)
@@ -322,7 +324,8 @@ def cleanup_after_update():
             shutil.rmtree(root / "app.old", ignore_errors=True)
             (root / "update.zip").unlink(missing_ok=True)
         return
-    for leftover in (old_copy(exe), exe.with_name(f"{exe.stem}.new{exe.suffix}"),
+    for leftover in (old_copy(exe), exe.with_name(f"{exe.stem}.failed{exe.suffix}"),
+                     exe.with_name(f"{exe.stem}.new{exe.suffix}"),
                      exe.with_name(f"{exe.stem}.new{exe.suffix}.part")):
         try:
             leftover.unlink(missing_ok=True)

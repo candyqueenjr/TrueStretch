@@ -773,7 +773,8 @@ class GamePage(Page):
         checks = engine.checks(self.gid)
         if not info.installed:
             # The card says it in one sentence; the list only shows what else there is (no "not found" ×3).
-            checks = [c for c in checks if c.key != "installed"]
+            # The Riot Client comes with VALORANT, so on a new PC it isn't a second problem.
+            checks = [c for c in checks if c.key not in ("installed", "launcher")]
             self.summary_caption.setText(f"Install {self.game.name} to play")
             self.summary_title.setText(f"{self.game.name} isn't on this PC yet")
             self.summary_detail.setText(

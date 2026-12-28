@@ -1,12 +1,16 @@
-"""OMEN AI copy stays in sync (on a COPY of the real config folder) + health check on the real PC."""
+"""OMEN AI copy stays in sync (on an invented game folder, example_game.py) + health check on the real PC."""
 import os, shutil, sys, tempfile
 from pathlib import Path
 TMP = Path(tempfile.mkdtemp(prefix="ts-omen-"))
 os.environ["APPDATA"] = str(TMP / "appdata")
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import example_game                                      # noqa: E402
+GAME = example_game.make()                               # an invented game: nothing of a real one is read or changed
 from PySide6.QtCore import QCoreApplication
 app = QCoreApplication([])
 import truestretch.games.valorant as val
+example_game.use(GAME)
 from truestretch.backups import BackupManager
 from truestretch.inifile import IniFile
 

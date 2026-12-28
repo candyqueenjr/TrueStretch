@@ -56,7 +56,7 @@ def checks(engine, gid, optimizer=None):
     if info.launcher:
         add(Health("launcher", g, "Riot Client found", GOOD,
                    "Used to start VALORANT when you press Play stretched."))
-    else:
+    elif info.installed:                    # without the game it's no problem of its own: installing VALORANT brings it
         add(Health("launcher", g, "Riot Client not found", WARN,
                    "Stretching still works, but you'll need to start VALORANT yourself."))
     vanguard_up = pc.vanguard_running or engine.running.get(gid)       # VALORANT can't run without it

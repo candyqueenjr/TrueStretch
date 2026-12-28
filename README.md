@@ -141,13 +141,23 @@ game's own log to know exactly when.
 <summary><b>Why does Windows say "Windows protected your PC"?</b></summary>
 <br>
 TrueStretch is free and not code-signed. Windows shows this for any new, unsigned program. Click <b>More info → Run
-anyway</b>. You can check the file is genuine: each release lists its SHA-256 checksum — see <a href="SECURITY.md">SECURITY.md</a>.
+anyway</b>. <a href="https://truestretch.pro/download/">The download page</a> shows the messages as pictures, and you can drop your file there to check
+that it is the real one. Each release also lists its SHA-256 checksum — see <a href="SECURITY.md">SECURITY.md</a>.
+</details>
+
+<details>
+<summary><b>How do I remove TrueStretch?</b></summary>
+<br>
+<b>Settings → Remove TrueStretch</b>. It puts your PC back first (VALORANT's files, Optimize Max, monitor drivers, your resolution), moves its settings and
+backups to the Recycle Bin, and opens the folder that is left with TrueStretch marked: press <b>Delete</b>. Windows doesn't let a running program delete
+itself, so that key is yours. If you put TrueStretch in the Start menu, <b>Uninstall</b> in Windows' Installed apps opens the same window. If something
+couldn't be put back, TrueStretch stays, because it keeps your old values.
 </details>
 
 <details>
 <summary><b>My antivirus says it's a virus</b></summary>
 <br>
-Some antivirus programs flag TrueStretch, and a few remove it. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. <a href="https://github.com/candyqueenjr/TrueStretch/issues/new/choose">Tell us the name it shows</a>.
+Some antivirus programs flag TrueStretch, and a few remove it: 5 of 70 scanners on VirusTotal on 28 December 2026 (version 3.8.4). We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. <a href="https://github.com/candyqueenjr/TrueStretch/issues/new/choose">Tell us the name it shows</a>.
 </details>
 
 <details>
@@ -160,8 +170,8 @@ App Control allows them. Open <b>PowerShell</b> (Start menu → type <i>PowerShe
 <pre>irm https://truestretch.pro/install.ps1 | iex</pre>
 It installs Python for your Windows user if needed, puts TrueStretch on your Desktop and in the Start menu, starts
 it, and updates itself like the normal version. It changes no Windows security setting. You can
-<a href="docs/install.ps1">read exactly what it does</a> first. To remove it, delete the
-<code>%LOCALAPPDATA%\TrueStretch-src</code> folder and the two TrueStretch shortcuts. Don't turn Smart App Control off
+<a href="docs/install.ps1">read exactly what it does</a> first. To remove it, use
+<b>Settings → Remove TrueStretch</b>. Don't turn Smart App Control off
 for TrueStretch.
 </details>
 

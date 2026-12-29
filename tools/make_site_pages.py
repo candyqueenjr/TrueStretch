@@ -34,7 +34,7 @@ DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
 UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-18", "about": "2026-12-12",
            "best-stretched-resolution-valorant": "2026-12-27", "stretched-resolution-laptop-valorant": "2026-12-27",
-           "nvidia-custom-resolution-valorant": "2026-12-20", "download": "2026-12-28"}
+           "nvidia-custom-resolution-valorant": "2026-12-20", "download": "2026-12-29"}
 # First day each page was online: never changes when a page is refreshed.
 PUBLISHED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12",
              "best-stretched-resolution-valorant": "2026-12-13", "nvidia-custom-resolution-valorant": "2026-12-20",
@@ -745,7 +745,7 @@ def laptop_page():
 
 
 # ---- The download page -----------------------------------------------------------------------------------------
-SCANNED = ("28 December 2026", "3.8.4", 5, 70, "Bkav, Elastic, Rising, SentinelOne and Symantec")     # read on VirusTotal
+SCANNED = ("29 December 2026", "3.8.5", 6, 68, "Microsoft (Wacatac.B!ml), Bkav, Elastic, SentinelOne, Symantec and Tamiza")     # read on VirusTotal
 
 
 def next_steps():
@@ -772,7 +772,7 @@ def download_page():
     faq = [
         ("Is TrueStretch a virus?",
          f"We say no, and you can check it: all the code is public and GitHub builds every release from it. Some scanners do flag the "
-         f"file. On {day}, {hits} of {scanners} scanners on VirusTotal flagged version {version}. If you aren't sure, don't run it."),
+         f"file. On {day}, {hits} of {scanners} scanners on VirusTotal flagged version {version}, Microsoft among them. If you aren't sure, don't run it."),
         ("Why does my antivirus flag TrueStretch?",
          "We think it is because the program is new, has no certificate yet, is packed into one file and changes display settings. That looks "
          "unusual to scanners that guess from a file's shape. We can't see inside them, so this is our best explanation and not a proof."),
@@ -785,7 +785,8 @@ def download_page():
          "In TrueStretch: Settings, Remove TrueStretch. It puts your PC back first, moves its settings to the Recycle Bin, then opens the "
          "folder that is left so you can press Delete. If it is in your Start menu, Windows' Installed apps has Uninstall too."),
     ]
-    scan = [(None, f"<b>{version}</b>, {day}", f"{hits} of {scanners}", names + ". Microsoft: nothing."),
+    scan = [(None, f"<b>{version}</b>, {day}", f"{hits} of {scanners}", names + "."),
+            (None, "<b>3.8.4</b>, 28 December 2026", "5 of 70", "Bkav, Elastic, Rising, SentinelOne and Symantec. Microsoft: nothing."),
             (None, "<b>3.8.3</b>, 27 December 2026", "5 of 70", "The same five. Microsoft: nothing."),
             (None, "<b>3.8.1</b>, 26 December 2026", "9 scanners", "Microsoft was one of them (Yomal).")]
     body = f"""

@@ -145,7 +145,7 @@ Nobody can promise that. TrueStretch is a third-party app. It changes your Windo
 ### 02Windows says “Windows protected your PC”
 That's normal for free programs that aren't code-signed yet. Click More info → Run anyway. See the messages as pictures, and drop your file there to check that it is the real one.
 ### 03My antivirus says it's a virus
-Some antivirus programs flag TrueStretch, and a few remove it: 5 of 70 scanners on VirusTotal on 28 December 2026 (version 3.8.4). We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. Tell us the name it shows.
+Some antivirus programs flag TrueStretch, and a few remove it: 6 of 68 scanners on VirusTotal on 29 December 2026 (version 3.8.5), Microsoft among them. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. Tell us the name it shows.
 ### 04“Smart App Control blocked an app”
 Smart App Control blocks every program that isn't code-signed, with no Run anyway. Use the one-command install instead: it runs TrueStretch from its open-source code with the official Python and Qt, which are signed, so Windows allows them. Open PowerShell and paste:
 irm https://truestretch.pro/install.ps1 | iex
@@ -716,7 +716,7 @@ Source: https://truestretch.pro/download/
 
 // Download
 # Download TrueStretch, and check that it's real
-Updated 28 December 2026 · by candyqueenjr · how these guides are made
+Updated 29 December 2026 · by candyqueenjr · how these guides are made
 Short answer: download one file and open it. Your browser and Windows may warn you, because the program is new and has no certificate yet. If a message names a virus, stop and check the file on this page first.
 Download for Windows
 ## What you see after the download
@@ -739,6 +739,7 @@ This shows that nobody changed the file on its way to you. It doesn't replace a 
 Some flag it. These are the numbers from VirusTotal, which runs a file through about 70 scanners. We believe the hits are false alarms, and we show them so you can decide yourself.
 TrueStretch on VirusTotal
 | Version and day | Flagged by | Which
+| 3.8.5, 29 December 2026 | 6 of 68 | Microsoft (Wacatac.B!ml), Bkav, Elastic, SentinelOne, Symantec and Tamiza.
 | 3.8.4, 28 December 2026 | 5 of 70 | Bkav, Elastic, Rising, SentinelOne and Symantec. Microsoft: nothing.
 | 3.8.3, 27 December 2026 | 5 of 70 | The same five. Microsoft: nothing.
 | 3.8.1, 26 December 2026 | 9 scanners | Microsoft was one of them (Yomal).
@@ -752,7 +753,7 @@ Smart App Control on Windows 11 stops programs without a certificate and has no 
 If something couldn't be put back, TrueStretch stays, because it keeps your old values.
 ## FAQ
 ### Is TrueStretch a virus?
-We say no, and you can check it: all the code is public and GitHub builds every release from it. Some scanners do flag the file. On 28 December 2026, 5 of 70 scanners on VirusTotal flagged version 3.8.4. If you aren't sure, don't run it.
+We say no, and you can check it: all the code is public and GitHub builds every release from it. Some scanners do flag the file. On 29 December 2026, 6 of 68 scanners on VirusTotal flagged version 3.8.5, Microsoft among them. If you aren't sure, don't run it.
 ### Why does my antivirus flag TrueStretch?
 We think it is because the program is new, has no certificate yet, is packed into one file and changes display settings. That looks unusual to scanners that guess from a file's shape. We can't see inside them, so this is our best explanation and not a proof.
 ### Windows deleted TrueStretch.exe. What now?

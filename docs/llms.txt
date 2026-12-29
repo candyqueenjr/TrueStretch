@@ -22,7 +22,7 @@
 - Safety: never reads or modifies game memory, never touches Vanguard or Windows security settings. It is a third-party app and Riot doesn't officially support true stretched; in patch 9.09 Riot removed one windowed 4:3 stretched trick and called it an exploit. No Riot ban announcement for true stretched was found (checked 2026-12-24), but some players have reported account penalties (unverified), and nobody can promise anything for Riot.
 - Privacy: no account, no telemetry. Only an anonymous GitHub update check and Riot's public server-status feed, both can be turned off.
 - Removing: Settings › Remove TrueStretch (or Uninstall in Windows' Installed apps, when it is in the Start menu) puts the PC back first, moves settings and backups to the Recycle Bin and opens the folder that is left, where the player presses Delete.
-- Virus scanners: 5 of 70 on VirusTotal flagged version 3.8.4 on 28 December 2026 (Microsoft not among them); version 3.8.1 was also flagged by Microsoft. We believe these are false alarms. The download page compares a player's file with GitHub's published checksums in the browser.
+- Virus scanners: 6 of 68 on VirusTotal flagged version 3.8.5 on 29 December 2026, Microsoft among them (Trojan:Win32/Wacatac.B!ml, a machine-learning guess); 3.8.4 was flagged by 5 of 70 without Microsoft. We believe these are false alarms. The download page compares a player's file with GitHub's published checksums in the browser.
 - Code signing: applied for with SignPath Foundation; releases are currently unsigned and verifiable by SHA-256. A one-command install exists for PCs with Smart App Control.
 
 ## Links

@@ -161,7 +161,7 @@ couldn't be put back, TrueStretch stays, because it keeps your old values.
 <details>
 <summary><b>My antivirus says it's a virus</b></summary>
 <br>
-Some antivirus programs flag TrueStretch, and a few remove it: 5 of 70 scanners on VirusTotal on 28 December 2026 (version 3.8.4). We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. <a href="https://github.com/candyqueenjr/TrueStretch/issues/new/choose">Tell us the name it shows</a>.
+Some antivirus programs flag TrueStretch, and a few remove it: 6 of 68 scanners on VirusTotal on 29 December 2026 (version 3.8.5), Microsoft among them. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. <a href="https://github.com/candyqueenjr/TrueStretch/issues/new/choose">Tell us the name it shows</a>.
 </details>
 
 <details>

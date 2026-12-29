@@ -2,6 +2,40 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.6] — 2026-12-29
+
+Something is wrong: pictures instead of a help page. Patch: the owner's 12-16 rule ("every day, small numbers"); it replaces the Troubleshooting window.
+
+### Added
+- `repair.py` and `ui/wrong_dialog.py`: eight drawn problems. One function per picture looks why and repairs (`bars`, `letterbox`, `slim`, `blurry`, `stuck`) and returns what it did plus at most one button. An administrator prompt only follows a click that says so, and the game is never closed.
+- `sound.py`: Windows' active spatial sound (`Windows.Media.Audio.SpatialAudioDeviceConfiguration`, read-only) next to HRTF of the account played last. A warning only when both are on (Riot, patch notes 7.07 and 8.0). *My PC* has the same row.
+- Hotkey page: a live test of the three keys (`MainWindow.key_test`) and which sets are free (`Hotkeys.look`).
+
+### Changed
+- Bars above and below in a match: normal and back once, by itself.
+- `MainWindow.report_problem`: support file and form in one step.
+- `Engine.repair_scaling` says whether Windows took it, so nothing is called repaired when it was refused.
+
+### Fixed
+- A size with another height than the screen (blurry) becomes the same stretch at the screen's height.
+- *Settings › Hotkeys* names the free sets when a chosen one is taken.
+
+### Removed
+- The Troubleshooting list.
+
+### Tests
+- `test_wrong` (new, CI) with a fake engine (`demo.FakeEngine`). `shots3`: sixteen `troubleshoot:` pages. `qa.py`: six picture jobs side by side.
+
+### Checked today (full QA, 2026-12-29)
+
+- ✅ **Every code file:** 159 files in 6 folders, 39,347 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 51/51 test files, 2,348 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 88.7 % of the app (14,708 of 16,586 statements). Least covered: ui/main_window.py 69 %, ui/pages.py 72 %, nvdrs.py 75 %, engine.py 77 %, updater.py 79 %
+- ✅ **Website, README, docs:** check_docs + 343 local links on 13 pages
+- ✅ **Every screen:** 346 screenshots (every page, tab and dialog; dark and light; 3 window sizes) — compared with the last release: all 32 new ones and every kind of change looked at
+
 ## [3.8.5] — 2026-12-28
 
 Download without a scare, and leave without a trace. Patch: the owner's 12-16 rule ("every day, small numbers"); one switch, one row and one window in the app.

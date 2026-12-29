@@ -917,16 +917,17 @@ class Engine(QObject):
         return ok
 
     def repair_scaling(self, gid):
-        """The player saw black bars: set the driver and Windows scaling again from scratch."""
+        """The player saw black bars: set the driver and Windows scaling again from scratch. True when Windows took it."""
         d = self.display_for(gid)
         if not d:
-            return
+            return False
         self._gpu_scaling_done.discard(d.device)
         self._ensure_gpu_fullscreen(d)
         try:
-            displayconfig.set_scaling(d.device, displayconfig.SCALING_STRETCHED)
+            return bool(displayconfig.set_scaling(d.device, displayconfig.SCALING_STRETCHED))
         except OSError as exc:
             log.warning("Windows scaling not set: %s", exc)
+            return False
 
     # ---- monitor drivers (Device Manager) ----------------------------------
 

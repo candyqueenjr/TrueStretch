@@ -1013,15 +1013,15 @@ check(_van() == ([], ["Vanguard anti-cheat running"]), "VALORANT is running: no 
 engine.running["valorant"] = False
 engine.pc.vanguard_installed, engine.pc.vanguard_running = _was
 
-# the main window's own Test stretch: bars -> fixed -> asked again -> Troubleshooting only after the second time
+# the main window's own Test stretch: bars -> fixed -> asked again -> "Something is wrong" only after the second time
 shown_help, real_ask = [], win._ask
-win._ask, game.troubleshoot = (lambda *a: True), (lambda intro=None: shown_help.append(intro))
+win._ask, game.troubleshoot = (lambda *a: True), (lambda problem=None, still=False: shown_help.append((problem, still)))
 answers[:] = ["bars", "fills"]
 win.test_stretch("valorant")
 check(not answers and not shown_help, "Test stretch: fixed after the first black bars, fine the second time")
 answers[:] = ["bars", "bars"]
 win.test_stretch("valorant")
-check(shown_help == [stretch_test.STILL_BARS], "bars twice: Troubleshooting opens")
+check(shown_help == [("bars", True)], "bars twice: Something is wrong opens on the black bars, with the next steps")
 win._ask = real_ask
 del game.troubleshoot
 stretch_test.run = real_run
@@ -1269,7 +1269,7 @@ game.show_tab("resolution"); pump(0.05)
 
 # ---- 2.9.0: hotkeys skip keys another program holds; every hint names the working keys -----------------------
 from truestretch import hotkeys as _hk                                  # noqa: E402
-from truestretch.ui.game_page import TroubleshootDialog                 # noqa: E402
+from truestretch.ui.wrong_dialog import WrongDialog                      # noqa: E402
 from PySide6.QtWidgets import QLabel as _QLabel                         # noqa: E402
 
 _held = {}
@@ -1298,9 +1298,21 @@ sp = win.pages["settings"].general
 sp.refresh(); pump(0.05)
 check(sp.hotkey_combo.currentData() == "auto" and sp.hotkey_combo.count() == 4, "Settings: Automatic selected, 4 choices")
 check("already used by another program" in sp.hotkey_hint.text(), "Settings says why the keys moved")
-dlg = TroubleshootDialog(win)
-texts = " ".join(lb.text() for lb in dlg.findChildren(_QLabel))
-check("Ctrl+Alt+Shift+S twice" in texts and "{toggle}" not in texts, "Troubleshooting names the working keys")
+dlg = WrongDialog(win, "valorant", "letterbox")
+said = " ".join(lb.text() for lb in dlg.findChildren(_QLabel))
+check("Ctrl+Alt+Shift+S twice" in said, "Something is wrong names the working keys")
+dlg.choose("keys")
+said = " ".join(lb.text() for lb in dlg.findChildren(_QLabel))
+check("Another program holds Ctrl+Alt, so" in said and said.count("Taken") == 1 and said.count("Yours") == 1,
+      "the key page says which set is taken and which one is yours")
+_toggled = []
+_toggle, engine.toggle_stretch = engine.toggle_stretch, lambda gid: _toggled.append(gid)
+win._on_hotkey("toggle")
+check(dlg.lamps["toggle"].lit and not dlg.lamps["more"].lit and not _toggled, "a key pressed here lights up and switches nothing")
+dlg.reject()
+win._on_hotkey("toggle")
+check(_toggled == ["valorant"] and win.key_test is None, "...and works as always once the window is closed")
+engine.toggle_stretch = _toggle
 dlg.deleteLater()
 sp.hotkey_combo.setCurrentIndex(sp.hotkey_combo.findData("ctrl+shift")); pump(0.05)
 check(settings.app["hotkeys"] == "ctrl+shift" and _hk.label("toggle") == "Ctrl+Shift+S",
@@ -1313,6 +1325,7 @@ check("Ctrl+Shift+S" in game.auto_hint.text(), "the Stretch tab follows the chan
 _taken.add((_hk.MOD_CONTROL | _hk.MOD_SHIFT, 0x28))
 win.change_hotkeys("ctrl+shift"); sp.refresh(); pump(0.05)
 check(not win.hotkey_ok and "won't work" in sp.hotkey_hint.text(), "a missing key is shown in Settings")
+check("Free right now: Ctrl+Alt+Shift." in sp.hotkey_hint.text(), "...with the keys that are free")
 check(sp.hotkey_hint.styleSheet() != "", "…in the warning colour")
 win._hotkeys.release()
 settings.app["hotkeys"] = "auto"

@@ -44,6 +44,7 @@ ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
 ALONE = {n for n in run_all.SOURCE if n not in run_all.CI and n != "test_ui.py"} | {
     "test_playmode.py", "test_gamecolor.py", "test_leftover.py", "test_powerplan.py", "test_readcache.py"}
 SIDE_BY_SIDE = 4
+PICTURES_SIDE_BY_SIDE = 6         # they only draw, nothing in them is timed
 
 
 def code_files():
@@ -193,7 +194,7 @@ def step_screens():
         old.unlink()                    # an earlier run of today: its pictures must not hide a page that failed now
     source = (ROOT / "tests" / "shots3.py").read_text("utf-8")
     pages = ast.literal_eval(re.search(r"^ALL_PAGES = (\(.*?\))$", source, re.S | re.M)[1]).split(",")
-    half = [pages[::2], pages[1::2]]
+    thirds = [pages[::3], pages[1::3], pages[2::3]]
 
     def shoot(job):
         theme, part = job
@@ -202,8 +203,8 @@ def step_screens():
                               encoding="utf-8", errors="replace", env=env, timeout=2400)
         return [] if proc.returncode == 0 else (proc.stdout + proc.stderr).splitlines()[-8:]
 
-    with ThreadPoolExecutor(SIDE_BY_SIDE) as pool:
-        problems = sum(pool.map(shoot, [(t, p) for t in ("dark", "light") for p in half]), [])
+    with ThreadPoolExecutor(PICTURES_SIDE_BY_SIDE) as pool:
+        problems = sum(pool.map(shoot, [(t, p) for t in ("dark", "light") for p in thirds]), [])
     pngs = sorted(shots.glob("*.png"))
     for page in pages:                                       # every page in both themes, or the step fails
         for theme in ("dark", "light"):

@@ -36,11 +36,12 @@ _BY_KEY = {key: (name, mods) for key, name, mods in SETS}
 class State:
     """What is registered right now."""
 
-    def __init__(self, choice="auto", active="ctrl+alt", missing=(), taken=()):
+    def __init__(self, choice="auto", active="ctrl+alt", missing=(), taken=(), free=None):
         self.choice = choice           # what the player picked ("auto" or a set)
         self.active = active           # the set in use (also when some of its keys are missing)
         self.missing = tuple(missing)  # actions of `active` that another program holds
         self.taken = tuple(taken)      # sets tried first and skipped because a key was taken
+        self.free = free               # {set: actions another program holds} once asked (Hotkeys.look), else None
 
     @property
     def ok(self):
@@ -60,8 +61,10 @@ class State:
                 f"{self.label('less')} give more or less stretch.")
         if self.missing:
             gone = ", ".join(self.label(a) for a in self.missing)
+            free = [_BY_KEY[key][0] for key, held in (self.free or {}).items() if not held and key != self.active]
+            pick = f"Free right now: {' and '.join(free)}." if free else "Pick other keys here."
             return (f"Another program already uses {gone}, so {'it' if len(self.missing) == 1 else 'they'} "
-                    f"won't work. Pick other keys here. Stretching in matches works without hotkeys.")
+                    f"won't work. {pick} Stretching in matches works without hotkeys.")
         if self.fell_back:
             names = " and ".join(_BY_KEY[t][0] for t in self.taken)
             return f"{names} {'is' if len(self.taken) == 1 else 'are'} already used by another program, so " \
@@ -133,10 +136,29 @@ class Hotkeys:
                 self._unregister(h, hid)
             taken.append(key)
         key, _ = best
+        free = self._look(hwnd)
         got, missing = self._try(hwnd, _BY_KEY[key][1])
         self._held = got
-        _current = State(choice, key, missing, ())
+        _current = State(choice, key, missing, (), free)
         return _current
+
+    def _look(self, hwnd):
+        """{set: actions of it another program holds}, asked by taking each key for a moment (nothing of ours is held)."""
+        found = {}
+        for key, _name, mods in SETS:
+            got, missing = self._try(hwnd, mods)
+            for h, hid in got:
+                self._unregister(h, hid)
+            found[key] = tuple(missing)
+        return found
+
+    def look(self, hwnd):
+        """The same while our own keys are in use: they are given back for a moment and taken again."""
+        self.release()
+        free = self._look(hwnd)
+        state = self.apply(hwnd, _current.choice)
+        state.free = free
+        return state
 
 
 def which(wparam):

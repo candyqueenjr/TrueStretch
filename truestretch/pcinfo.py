@@ -71,6 +71,7 @@ class PcInfo:
     hags: bool = None              # hardware-accelerated GPU scheduling; None = Windows default
     vanguard_installed: bool = False
     vanguard_running: bool = False
+    spatial: str = None            # Windows' spatial sound on the default output: "" = off, None = unknown (sound.py)
     scanned_at: datetime = None
 
     @property
@@ -189,6 +190,8 @@ def scan():
     vgk = _service_running("vgk")
     info.vanguard_installed = vgk is not None or os.path.isfile(r"C:\Program Files\Riot Vanguard\vgc.exe")
     info.vanguard_running = bool(vgk)
+    from . import sound
+    info.spatial = sound.windows_format()
     return info
 
 

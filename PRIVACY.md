@@ -52,6 +52,8 @@ your file with it. The file isn't uploaded.
   to (Windows' ID for that monitor), so the normal colour always goes back to the right screen. It's deleted once the
   colour is back.
 - **Mouse check** (*VALORANT › Game setup › Aim › Check my mouse*): only while its window is open, TrueStretch counts how many times a second your mouse reports a movement (Windows Raw Input). Keys, clicks and where the pointer is are not recorded; only the resulting number (for example 1000 Hz) is saved in the settings, and listening stops when the window closes.
+- **Sound check** (*Something is wrong?* › *Steps sound wrong*, and *My PC*): TrueStretch asks Windows which spatial sound is on for your speakers or headphones and reads whether HRTF is on in VALORANT's settings. No sound is recorded, and the answer isn't saved.
+- **Hotkey test** (*Something is wrong?* › *Hotkeys do nothing*): while that page is open it shows when one of TrueStretch's own three hotkeys arrives. No other key is seen.
 - **Other programs** (*VALORANT › Game setup › Your screens*): during a match, and when you press *Check now*, TrueStretch reads from Windows how much of the graphics card each program uses (the numbers of Task Manager's GPU column) and which screen its window is on. Window contents and titles are never read. The result is kept in memory only and is gone when TrueStretch closes.
 - TrueStretch reads VALORANT's own settings files and log (`%LOCALAPPDATA%\VALORANT\Saved`) to set the resolution, to
   know when a match has loaded, and to show your match statistics, ping and account settings side by side. *My PC*

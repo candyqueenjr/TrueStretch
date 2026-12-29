@@ -212,8 +212,8 @@ class SettingsPage(Page):
         help_group = SettingsGroup("Help")
         help_group.add_row("Welcome tour", "Scan your PC again and walk through the setup from the start.",
                            button("Show again", "sparkle", None, lambda: self.window.show_welcome()), "book")
-        help_group.add_row("Troubleshooting", "Black bars, no stretch, hotkeys not working - the common problems "
-                           "and their fixes.", button("Open", "lifebuoy", None, self._troubleshoot), "lifebuoy")
+        help_group.add_row("Something is wrong?", "Click the picture that looks like your screen. TrueStretch looks why and "
+                           "repairs what it can.", button("Show pictures", "lifebuoy", None, self._troubleshoot), "lifebuoy")
         report = help_group.add_row("Report a problem", "Attach the support file to the form on GitHub.",
                                     hbox(button("Support file", "lifebuoy", None, self._support_file,
                                                 "Creates a zip of TrueStretch's logs on your Desktop"),

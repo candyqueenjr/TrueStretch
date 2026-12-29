@@ -2,8 +2,8 @@
 
 from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QHeaderView, QLabel,
-                               QMessageBox, QScrollArea, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
+from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QHeaderView, QLabel,
+                               QMessageBox, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
 
 from .. import APP_NAME, display, hotkeys
 from ..engine import StretchError
@@ -31,70 +31,6 @@ def account_state(target, ticked=True):
     if target.stretched:
         return "Ready — fills the screen"
     return "Black bars — Play fixes it" if ticked else "Black bars (not ticked)"
-
-
-# What players actually run into, with the fix in plain words. Shown in the Troubleshooting window, which opens
-# from the Stretch tab and by itself after a Test stretch that didn't fill the screen. {toggle}/{more}/{less} are
-# replaced by the hotkeys that work on this PC (hotkeys.label).
-PROBLEMS = [
-    ("Black bars at the left and right",
-     "The graphics driver is keeping the 16:9 shape. TrueStretch sets Full-screen scaling by itself when you press "
-     "Play or Test stretch — press Test stretch again. If the bars stay, restart the PC once (some drivers only "
-     "pick up the scaling change after a restart), then look in your monitor's own menu for Picture size: Full or "
-     "Wide.", "test"),
-    ("Black bars at the top and bottom in a match",
-     "VALORANT is letterboxing: the desktop switched too early. Press {toggle} twice (native, then stretched "
-     "again) once the round has started.", None),
-    ("Picture fills the screen but players look normal",
-     "The stretch was applied before the match loaded, so VALORANT squeezed it back. Press {toggle} twice in the "
-     "round, or leave “Stretch automatically in matches” on so it switches at the right moment.", None),
-    ("I want more (or less) stretch",
-     "In a match press {more} for more and {less} for less — it switches instantly and remembers your "
-     "choice.", None),
-    ("Black bars only on the loading screen",
-     "Normal — the stretch starts when the map has loaded.", None),
-    ("Picture looks blurry",
-     "Keep the same height as your screen (1080 on a 1080p screen) — every stretch size here does.", None),
-    ("My screen went black after switching",
-     "Wait — it switches back by itself after the countdown. You can also press Restore normal.", None),
-    ("VALORANT shows an error code (VAN or VAL)",
-     "Type it into Performance › My PC › Got an error code? — you get Riot's meaning in plain words and what to try. "
-     "The same card shows whether VALORANT closed properly lately.", None),
-    ("The hotkeys don't do anything",
-     "Another program (often a recording or overlay app) may hold them. TrueStretch already skips keys that are "
-     "taken when it starts; to pick others, open Settings → Hotkeys. Automatic stretching in matches keeps working "
-     "without the hotkeys.", None),
-]
-
-
-class TroubleshootDialog(QDialog):
-    def __init__(self, parent, on_test=None, intro=None):
-        super().__init__(parent)
-        self.setWindowTitle(f"{APP_NAME} — Troubleshooting")
-        self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
-        self.setMinimumSize(640, 560)
-        body = QWidget()
-        body.setObjectName("Transparent")
-        rows = vbox(spacing=0)
-        for title, text, action in PROBLEMS:
-            row = hbox(spacing=14, margins=(0, 12, 0, 12))
-            text = text.format(toggle=hotkeys.label("toggle"), more=hotkeys.label("more"),
-                               less=hotkeys.label("less"))
-            row.addLayout(vbox(label(title, "H3"), label(text, "Muted", wrap=True), spacing=3), 1)
-            if action == "test" and on_test:
-                row.addWidget(button("Test stretch", "monitor", None, lambda: (self.accept(), on_test())), 0,
-                              Qt.AlignVCenter)
-            rows.addWidget(divider())
-            rows.addLayout(row)
-        body.setLayout(rows)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(body)
-        head = vbox(label("Troubleshooting", "H1"), spacing=4)
-        if intro:
-            head.addWidget(label(intro, "Muted", wrap=True))
-        self.setLayout(vbox(head, scroll, hbox(None, button("Close", None, None, self.accept)),
-                            spacing=12, margins=(24, 20, 24, 18)))
 
 
 # What Play stretched does for a check that isn't done yet (Check.auto).
@@ -297,8 +233,10 @@ class GamePage(Page):
         i = self.tabs.currentIndex()
         return self.TAB_KEYS[i] if 0 <= i < len(self.TAB_KEYS) else "resolution"
 
-    def troubleshoot(self, intro=None):
-        TroubleshootDialog(self, lambda: self.window.test_stretch(self.gid), intro).exec()
+    def troubleshoot(self, problem=None, still=False):
+        """Pictures of what can be wrong; `problem` opens one right away (a Test stretch with black bars)."""
+        from .wrong_dialog import open_for
+        open_for(self.window, self.gid, problem, still)
 
     def share_dialog(self):
         """The window with the player's own stretch as a picture, or None when nothing would stretch."""
@@ -348,7 +286,8 @@ class GamePage(Page):
         self.size_title = label("Stretched resolution", "H2")
         head = Reflow(breakpoint=640, spacing=8)
         head.add(vbox(self.size_title, self.size_hint, spacing=6), 1)
-        head.add(hbox(keys_link, button("Black bars or no stretch?", "info", "Ghost", lambda: self.troubleshoot()),
+        head.add(hbox(keys_link, button("Something is wrong?", "lifebuoy", "Ghost", lambda: self.troubleshoot(),
+                                        "Black bars, blurry, hotkeys, sound, error codes: click the picture that fits"),
                       spacing=4))
         self.tile_grid = ResponsiveGrid(min_width=180, max_cols=5, spacing=10)
         self.tile_group = QButtonGroup(self)

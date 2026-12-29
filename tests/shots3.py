@@ -102,7 +102,7 @@ ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valor
              "game:valorant:live-starting,game:valorant:live-outside,game:valorant:live-again,game:valorant:live-paused,game:valorant:live-native,game:valorant:live-offline,"
              "mini,mini:match,mini:menu,mini:first,"
              "share,share:tall,share:saved,undoall,remove,remove:nothing,remove:last,remove:two,remove:partial,"
-             "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,confirm,report,mouse,mouse:8000")
+             "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,troubleshoot:bars,troubleshoot:still,troubleshoot:drivers,troubleshoot:letterbox,troubleshoot:slim,troubleshoot:blurry,troubleshoot:stuck,troubleshoot:keys,troubleshoot:taken,troubleshoot:sound,troubleshoot:sound-fine,troubleshoot:code,troubleshoot:low,troubleshoot:small,troubleshoot:small-still,troubleshoot:small-taken,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
 settings = Settings({g.id: g.default_settings() for g in GAMES})
@@ -318,8 +318,7 @@ def make_dialog(key):
             d._say("Saved as VALORANT stretched 1440x1080.png.")
         return d
     if kind == "troubleshoot":
-        from truestretch.ui.game_page import TroubleshootDialog
-        return TroubleshootDialog(win, lambda: None)
+        return demo.wrong(win, arg)
     if kind == "confirm":
         if arg == "change":
             return ConfirmResolutionDialog(win, display.Mode(1920, 1080, 144), 15)
@@ -495,6 +494,8 @@ def shoot_dialog(page, prefix):
         return
     d.setWindowOpacity(0.0)
     d.show()
+    if hasattr(d, "shot_size"):                      # the pretend screen may be smaller than a real one
+        d.resize(*d.shot_size)
     pump(0.5)
     name = f"{prefix}{page.replace(':', '-')}.png"
     d.grab().save(str(OUT / name))

@@ -181,6 +181,9 @@ def checks(engine, gid, optimizer=None):
                    "to save power, which costs a lot of FPS."))
     elif pc.laptop:
         add(Health("battery", g, "Charger plugged in", GOOD, "Your laptop can run at full speed."))
+    heard = sound_row(engine, gid, g)
+    if heard is not None:
+        add(heard)
     load = engine.gpu_load
     if load is not None and load.match and load.heavy:
         add(Health("gpu_load", g, gpuload.title(load), WARN,
@@ -238,6 +241,21 @@ def _same_verdict(engine, gid, items):
         if c.needs_player and c.key not in shown:
             items.insert(0, Health(c.key, "VALORANT", c.headline, BAD if c.ok is False else WARN, c.detail + "."))
     return items
+
+
+def sound_row(engine, gid, group):
+    """Two 3D sounds at once (Riot advises against it). Only a warning or a passed check, never homework."""
+    windows = getattr(engine.pc, "spatial", None)
+    target = engine._session_target(gid)
+    if windows is None or target is None:
+        return None
+    from . import aim, sound
+    from .riotsettings import riot_settings_path
+    v = sound.verdict(windows, aim.read(riot_settings_path(target.path)).hrtf, engine.target_name(gid, target))
+    if not v.problem:
+        return Health("sound", group, "3D sound isn't doubled", GOOD, v.title + ".")
+    return Health("sound", group, v.title, WARN, v.detail, "Show me",
+                  lambda w: w.pages[f"game:{gid}"].troubleshoot("sound"))
 
 
 def optimizer_row(opt, group):

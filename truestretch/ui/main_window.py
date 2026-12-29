@@ -230,6 +230,7 @@ class MainWindow(QMainWindow):
         self._tray_target = None        # where a click on the last Windows notification leads
         self._checking = False          # Check again is reading the PC
         self._hotkeys = None            # hotkeys.Hotkeys, made on first registration
+        self.key_test = None            # "Something is wrong" wants to see the keys arrive: called instead of switching
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(app_icon())
         self.setMinimumSize(900, 600)
@@ -857,7 +858,7 @@ class MainWindow(QMainWindow):
 
     def test_stretch(self, gid):
         """Stretch the desktop for a few seconds so the player can SEE whether the screen fills edge to edge. Black
-        bars: the scaling is set again and the test offered once more; the Troubleshooting list only comes after that."""
+        bars: the scaling is set again and the test offered once more; "Something is wrong" only comes after that."""
         for attempt in (1, 2):
             result = stretch_test.run(self.engine, gid, self if self.isVisible() else None)
             if result.answer in ("running", "error"):
@@ -877,7 +878,7 @@ class MainWindow(QMainWindow):
                 return
         page = self.pages.get(f"game:{gid}")
         if page is not None:
-            page.troubleshoot(stretch_test.STILL_BARS)
+            page.troubleshoot("bars", still=True)
 
     def restore(self, gid):
         game = self.engine.games[gid]
@@ -1094,6 +1095,28 @@ class MainWindow(QMainWindow):
                         state.active, ",".join(state.missing) or "-")
         return state
 
+    def look_at_keys(self):
+        """hotkeys.State with `free`: which of the key sets another program holds right now."""
+        if self._hotkeys is None:
+            self._register_hotkey()
+        state = self._hotkeys.look(int(self.winId()))
+        self.hotkey_ok = state.ok
+        return state
+
+    def report_problem(self):
+        """The support file on the Desktop and the form it belongs to (Settings and "Something is wrong")."""
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from ..support import create_support_file
+        from ..updater import REPO
+        try:
+            path = create_support_file(self.engine)
+        except OSError as exc:
+            self.engine.notify("error", f"Couldn't create the support file: {plain_error(exc)}")
+        else:
+            self.engine.notify("success", f"Support file saved: {path.name} (on your Desktop). Attach it to the form.")
+        QDesktopServices.openUrl(QUrl(f"https://github.com/{REPO}/issues/new/choose"))
+
     def change_hotkeys(self, choice):
         """Settings → Hotkeys: register the new keys at once and say which ones work."""
         self.engine.settings.app["hotkeys"] = choice
@@ -1113,6 +1136,9 @@ class MainWindow(QMainWindow):
         return super().nativeEvent(event_type, message)
 
     def _on_hotkey(self, action="toggle"):
+        if self.key_test is not None:
+            self.key_test(action)
+            return
         gid = next(iter(self.engine.games))
         try:
             if action == "toggle":

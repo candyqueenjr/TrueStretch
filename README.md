@@ -68,6 +68,7 @@ Doing it by hand instead? Read the step-by-step
 | **Laptop Play Mode** | *VALORANT › Game setup* (laptops): Windows' power mode goes to Best performance when VALORANT starts and back to your own mode when it closes — full FPS in the game, a quiet and cool laptop for everything else (plugged in only; battery settings are never changed, and a crash can't leave it raised). Warns you when VALORANT starts on battery, the charger comes out mid-game or the battery runs low. Shows which graphics chip every screen is wired to — a monitor plugged into the motherboard or into a port that runs through the built-in chip costs FPS — and switches VALORANT to the faster screen in one click. |
 | **Second-screen check** | *VALORANT › Game setup › Your screens*: after every match you see how much of your graphics card other programs took: a video on your second monitor, Discord, a recorder. Each one is listed with the screen it was on and what to do about it. It also tells you when VALORANT plays on your slower screen, or when a screen runs below its full refresh rate. Read-only, the same numbers as Windows' Task Manager. |
 | **Technical report** | Every value read and every change made, one click away in Optimize Max — copy it into a bug report. |
+| **Something is wrong?** | Eight pictures instead of a help page (*Stretch* tab, or *Settings*): click the one that looks like your screen. TrueStretch looks why, repairs what it can by itself and gives you one button for the rest. **Hotkeys do nothing?** Press them and see which arrive, which keys another program holds and which are free. **Steps sound wrong?** It tells you when Windows' spatial sound (Windows Sonic, Dolby Atmos, DTS) and VALORANT's HRTF are both on, which Riot advises against, and opens the right Windows page. |
 | **Knows your PC** | *Performance › My PC* explains every screen, graphics card, driver and Windows setting in plain words, with a fix for anything that isn't right. It also tells you whether your PC is ready for Riot's TPM 2.0 + Secure Boot rule (VALORANT 13.11) and opens Riot's own guide if something is off — read-only, TrueStretch never changes security settings. **Crashes & error codes:** see whether VALORANT closed properly lately (and the cause of any crash report), or type an error code like *VAN 9003* or *VAL 29* to get Riot's meaning in plain words and what to try. |
 | **Safe by design** | Backups before every change. The stretched resolution is never saved into Windows, so a crash or power cut can't leave your PC stretched, and a guard process puts your normal resolution back even if TrueStretch is killed. Crash-safe writes for every file it changes. Never touches the game while it runs. |
 | **Updates itself** | Checks GitHub for new versions and verifies the download (SHA-256). While TrueStretch sits in the tray and VALORANT is closed, it installs the update by itself and restarts in the tray. Prefer to choose? *Settings › Keep TrueStretch updated › Ask me*. Your settings stay. |
@@ -97,6 +98,9 @@ Doing it by hand instead? Read the step-by-step
 <tr>
 <td width="50%"><img src="docs/assets/screens/mypc.webp" alt="My PC"><br><sub><b>MY PC</b> — your setup, explained</sub></td>
 <td width="50%"><img src="docs/assets/screens/matches.webp" alt="Matches"><br><sub><b>MATCHES</b> — how every match really ran</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/assets/screens/wrong.webp" alt="Something is wrong: eight pictures to click"><br><sub><b>SOMETHING IS WRONG?</b> — click the picture that looks like your screen</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="docs/assets/screens/servers.webp" alt="Servers"><br><sub><b>SERVERS</b> — your ping to every VALORANT server, measured by the game itself</sub></td>
@@ -191,7 +195,9 @@ VALORANT is open, the card on the <b>Stretch</b> tab says whether this session s
 TrueStretch tells you once you've signed in — close VALORANT and press <b>Play stretched</b> to stretch right away.</li>
 <li>The stretch only switches on <i>after</i> the map has loaded — menus and agent select stay normal on purpose.</li>
 <li>If VALORANT locked itself to the wrong size, TrueStretch tells you. Restart VALORANT with <b>Play stretched</b>.</li>
-<li>Still stuck? <b>Settings › Report a problem › Support file</b> creates a zip on your Desktop — attach it to a
+<li>Press <b>Something is wrong?</b> on the Stretch tab and click the picture that looks like your screen: TrueStretch
+looks why and repairs what it can.</li>
+<li>Still stuck? <b>Still wrong?</b> in that window saves a support file on your Desktop. Attach it to a
 <a href="https://github.com/candyqueenjr/TrueStretch/issues/new?template=bug_report.yml">bug report</a>.</li>
 </ol>
 </details>

@@ -68,8 +68,7 @@ class ItemRow(QFrame):
         self.title = label(item.title, "H3", wrap=True)     # a long title wraps instead of being cut
         self.title.ensurePolished()                         # ...but Qt wraps short ones too unless told their width
         wide = self.title.fontMetrics().horizontalAdvance(item.title) + 6
-        if wide <= TITLE_ONE_LINE:
-            self.title.setMinimumWidth(wide)
+        self.title.setMinimumWidth(min(wide, TITLE_ONE_LINE))      # a long one wraps there, not after every word
         top = hbox(self.title, spacing=8)
         if badge and page.filter != item.state and not (page.filter == "todo" and item.state == opt.IMPROVE):
             top.addWidget(Badge(badge_text.upper(), kind))       # the chosen filter already says it otherwise

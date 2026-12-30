@@ -9,6 +9,7 @@
 SHOT_PREFIX=1: the theme in every file name, also with one theme (tools/qa.py runs the themes side by side).
 SHOT_SCREENS=2560x1600,1920x1080: invented monitors of these sizes instead of the real ones (the first is the main one), to
 see every screen shape. SHOT_SCREENS defaults to a desk monitor and a laptop screen for the page game:valorant:two only.
+SHOT_LANG=es: the app in that language; texts without a translation are listed in <SHOT_OUT>/unknown.txt.
 SHOT_PUBLIC=1: neutral monitor names (for anything published, e.g. the social videos).
 Pages: game:valorant (+ :ready / :custom / :offline / :problems / :servers / :color / :aim / :aim-same / :power / :power-battery / :power-desktop / :accounts / :display / :launch), optimize (example settings; + :open / :back / :done / :first / :result / :everything), matches (example data), matches:empty, mypc, settings (+ :backups / :about).
 Dialogs: welcome:0 … welcome:4, update, troubleshoot, confirm, report, changes (example Your changes list), mouse (:8000),
@@ -109,6 +110,10 @@ settings = Settings({g.id: g.default_settings() for g in GAMES})
 settings.app["onboarded"] = True
 settings.app["auto_update"] = False
 theme.load_fonts(); theme.set_theme(THEMES[0])
+from truestretch import language                              # noqa: E402
+from truestretch.ui import translate                         # noqa: E402
+language.unknown = set()                                     # SHOT_LANG=es: what still came up in English goes into a file
+settings.app["language"] = translate.use(os.environ.get("SHOT_LANG", "en"))
 app.setStyleSheet(theme.stylesheet())
 e = Engine(settings); e.timer.stop()
 e.pc.vanguard_installed = True                               # part of the invented game
@@ -522,4 +527,7 @@ for theme_name in THEMES:
             continue
         for w, h in SIZES:
             shoot_page(page, w, h, prefix)
+if language.code() != "en":
+    (OUT / "unknown.txt").write_text("\n".join(repr(t) for t in sorted(language.unknown)), encoding="utf-8")
+    print(len(language.unknown), "texts without a translation")
 win.quit()

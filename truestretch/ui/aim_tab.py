@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QDoubleValidator, QGuiApplication, QPainter
 from PySide6.QtWidgets import QComboBox, QLineEdit, QSpinBox, QWidget
 
 from .. import aim, mouse, riotsettings
+from ..language import Done
 from .base_page import quiet
 from .theme import palette
 from .widgets import Badge, Card, CheckRow, button, clear_layout, divider, hbox, label, vbox
@@ -107,7 +108,7 @@ class AccountRow(QWidget):
             ch_line = f"Crosshair: {ch.name}" if ch.name else "Crosshair"
             if a.profiles > 1:
                 ch_line += f"  ·  {a.profiles} saved"
-        self.title = label(a.name, "H3")
+        self.title = label(Done(a.name), "H3")          # the player's own name for it
         self._rename = rename
         self.name_edit = QLineEdit(a.name)
         self.name_edit.setMaxLength(40)

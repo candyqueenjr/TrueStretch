@@ -287,7 +287,8 @@ def insights(b):
 # ---- Riot's server status ---------------------------------------------------------------------------------------
 
 def _text(items, key="content"):
-    for loc in ("en_US", "en_SG", "en_GB"):
+    from . import language
+    for loc in (("es_MX", "es_ES") if language.code() == "es" else ()) + ("en_US", "en_SG", "en_GB"):
         for it in items or []:
             if isinstance(it, dict) and it.get("locale") == loc and it.get(key):
                 return str(it[key])

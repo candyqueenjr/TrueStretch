@@ -7,6 +7,7 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import QHeaderView, QLabel, QTreeWidget, QTreeWidgetItem
 
 from .. import history
+from ..language import tr
 from ..paths import log
 from . import icons
 from .base_page import Page
@@ -145,23 +146,23 @@ class MatchesPage(Page):
             when = history._parse(rec["started"])
             slow = rec.get("slow_share")
             lat = rec.get("latency")
-            item = QTreeWidgetItem([
+            item = QTreeWidgetItem([tr(t) for t in (
                 f"{when:%d %b %Y, %H:%M}" if when else "?", history.map_name(rec.get("map")),
                 f"{rec.get('minutes') or 0:.0f} min", f"{rec['fps']:.0f}",
                 f"{slow * 100:.1f}%" if slow is not None else "–", f"{lat:.1f} ms" if lat is not None else "–",
-                history.LIMIT_TEXT.get(rec.get("limit"), "unknown"), rec.get("stretch") or "–"])
+                history.LIMIT_TEXT.get(rec.get("limit"), "unknown"), rec.get("stretch") or "–")])
             tip = f"Limited by {history.LIMIT_TEXT.get(rec.get('limit'), 'unknown')}"
             if rec.get("stretch"):
                 tip += f" · stretched to {rec['stretch']}"
             for col in range(1, 6):
-                item.setToolTip(col, tip)
-            item.setToolTip(0, tip)
+                item.setToolTip(col, tr(tip))
+            item.setToolTip(0, tr(tip))
             if rec.get("optimized"):
-                item.setToolTip(0, f"Optimize Max changes were active in this match\n{tip}")
+                item.setToolTip(0, tr(f"Optimize Max changes were active in this match\n{tip}"))
                 item.setIcon(0, icons.icon("wand", p["success"], 14))
             self.tree.addTopLevelItem(item)
         if not recs:
-            item = QTreeWidgetItem(["No finished matches found yet — play one and it shows up here."] + [""] * 7)
+            item = QTreeWidgetItem([tr("No finished matches found yet — play one and it shows up here.")] + [""] * 7)
             item.setFlags(Qt.NoItemFlags)
             self.tree.addTopLevelItem(item)
             item.setFirstColumnSpanned(True)

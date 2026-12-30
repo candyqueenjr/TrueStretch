@@ -4,13 +4,14 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHeaderView, QLabel, QMessageBox, QTableWidget,
                                QTableWidgetItem)
 
-from .. import APP_NAME, TAGLINE, VERSION, hotkeys, place
+from .. import APP_NAME, TAGLINE, VERSION, hotkeys, language, place
+from ..language import Done, tr
 from ..paths import BACKUP_DIR, DATA_DIR
 from ..system import open_path, plain_error, reveal_file, set_startup, startup_enabled
 from . import icons
 from .base_page import Page, fill_combo, quiet
 from .theme import palette
-from .widgets import Card, Segmented, SettingsGroup, ToggleSwitch, button, hbox, label, vbox
+from .widgets import BriefLabel, Card, Segmented, SettingsGroup, ToggleSwitch, button, hbox, label, vbox
 
 
 # ---------------------------------------------------------------------------
@@ -68,10 +69,10 @@ class BackupsPage(Page):
         names = {gid: g.name for gid, g in self.engine.games.items()}
         for row, b in enumerate(self.backups):
             nick = self.engine.settings.data["games"].get(b.game_id, {}).get("nicknames", {}).get(b.target_key)
-            cells = [nick or b.target_label, "Original" if b.kind == "original" else "Automatic",
+            cells = [Done(nick) if nick else b.target_label, "Original" if b.kind == "original" else "Automatic",
                      b.created.strftime("%d %b %Y, %H:%M:%S"), names.get(b.game_id, b.game_id)]
             for col, text in enumerate(cells):
-                item = QTableWidgetItem(text)
+                item = QTableWidgetItem(tr(text))
                 if col == 0:
                     item.setToolTip(str(b.target_path))
                 self.table.setItem(row, col, item)
@@ -148,9 +149,12 @@ class SettingsPage(Page):
         super().__init__(engine, window)
 
         look = SettingsGroup("Appearance")
-        self.theme_seg = Segmented([("dark", "Dark"), ("light", "Light"), ("system", "Match Windows")])
+        self.theme_seg = Segmented([("dark", "Dark"), ("light", tr("Light", "theme")), ("system", "Match Windows")])
         self.theme_seg.changed.connect(self._theme)
         look.add_row("Theme", None, self.theme_seg, "sparkle")
+        self.language_seg = Segmented([("auto", "Match Windows")] + list(language.LANGUAGES.items()))
+        self.language_seg.changed.connect(lambda choice: self.window.apply_language(choice))
+        look.add_row("Language", None, self.language_seg, "globe")
         self.content.addWidget(look)
 
         behaviour = SettingsGroup("Behaviour")
@@ -203,7 +207,7 @@ class SettingsPage(Page):
         update_row.setToolTip("Automatic: a new version installs quietly while TrueStretch is in the tray and "
                               "VALORANT is closed, then TrueStretch restarts in the tray. Ask me: you choose with "
                               "Update now. Off: GitHub isn't asked at all. Nothing about you or your PC is sent.")
-        self.update_hint = next((w for w in update_row.findChildren(QLabel) if w.text().startswith("Updates ")), None)
+        self.update_hint = next(iter(update_row.findChildren(BriefLabel)), None)
         updates.add_row(f"Version {VERSION}", "Updates are checked (SHA-256) before they replace this version.",
                         hbox(button("Check now", "refresh", None, lambda: self.window.open_update()),
                              button("Release notes", "external", None, self._release_notes), spacing=8), "sparkle")
@@ -344,8 +348,9 @@ class SettingsPage(Page):
         with quiet(self.t_reports, self.t_status):
             self.t_reports.setChecked(bool(app.get("match_reports", True)))
             self.t_status.setChecked(bool(app.get("riot_status", True)))
-        with quiet(self.theme_seg, self.t_menu, self.t_startup, self.t_tray, self.t_notify, self.t_confirm):
+        with quiet(self.theme_seg, self.language_seg, self.t_menu, self.t_startup, self.t_tray, self.t_notify, self.t_confirm):
             self.theme_seg.set_value(app["theme"])
+            self.language_seg.set_value(app["language"])
             self.t_startup.setChecked(startup_enabled())
             self.t_menu.setChecked(place.listed())
             self.t_tray.setChecked(app["close_to_tray"])

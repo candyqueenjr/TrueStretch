@@ -93,8 +93,8 @@ class MiniWindow(QWidget):
         native = engine.native_mode(gid)
         factor = live_text.stretch_factor(native, int(gs["width"]), int(gs["height"])) or 1.0
         self.window_._refresh_top()             # the main button follows the big one: never an old label
-        play = self.window_.play_btn
-        ready = "Get" not in play.text() and "ownloading" not in play.text()
+        play, says = self.window_.play_btn, self.window_.play_says
+        ready = "Get" not in says and "ownloading" not in says
         if live is None:
             live = live_text.Live("ready", live_text.NORMAL, "Your next match" if ready else "Not installed yet",
                                   live_text.said(engine, gid, display.Mode(int(gs["width"]), int(gs["height"]), 0)) if ready
@@ -117,7 +117,7 @@ class MiniWindow(QWidget):
             b.setToolTip(f"{words} ({hotkeys.label(action)} in the game)" if words else
                          "This is the " + ("strongest" if action == "more" else "lightest") + " stretch")
         # one main button: what a player wants at this moment
-        text = {"Play": "Play stretched", "Riot Client": "Show Riot Client"}.get(play.text(), play.text())
+        text = {"Play": "Play stretched", "Riot Client": "Show Riot Client"}.get(says, says)
         self.action, red, on = "", True, play.isEnabled()
         if waiting:
             self.action, text, red, on = "again", "Cancel", False, True

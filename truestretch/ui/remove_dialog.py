@@ -5,6 +5,7 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QCheckBox, QWidget
 
 from .. import APP_NAME, place, undoall
+from ..language import tr
 from ..paths import log
 from ..system import plain_error, set_startup
 from . import icons
@@ -78,7 +79,7 @@ class LastStep(QWidget):
         p.setPen(QColor(c["bg"]))
         bold.setPixelSize(18)
         p.setFont(bold)
-        p.drawText(key, Qt.AlignCenter, "Delete")
+        p.drawText(key, Qt.AlignCenter, tr("Delete", "key"))
         p.end()
 
 
@@ -90,7 +91,7 @@ class RemoveDialog(UndoEverythingDialog):
         self.removal = None                 # place.Removal after the last click; None: TrueStretch stays
         self.finished_undo = False
         self.title.setText(f"Remove {APP_NAME}")
-        self.box = QCheckBox(WITH_SETTINGS)
+        self.box = QCheckBox(tr(WITH_SETTINGS))
         self.box.setChecked(True)
         self.note.setText(undoall.STAYS_IN_DRIVER)
         self.layout().insertWidget(self.layout().indexOf(self.note), self.box)

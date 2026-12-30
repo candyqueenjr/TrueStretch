@@ -7,7 +7,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QDialog, QProgressBar, QTextBrowser
 
-from .. import APP_NAME, VERSION, updater
+from .. import APP_NAME, VERSION, language, updater
 from ..paths import log
 from .widgets import Card, button, hbox, label, vbox
 
@@ -123,6 +123,8 @@ class UpdateBar(Card):
         self.hide()
 
     def show_release(self, release):
+        self.btn.setText("Update now")          # again: the language may have changed since
+        self.later.setText("Later")
         self.text.setText(f"TrueStretch {release.version} is available")
         self.sub.setText(f"You have {VERSION}. Takes a few seconds and keeps your settings — or leave it: it "
                          "installs by itself while TrueStretch is in the tray and VALORANT is closed.")
@@ -256,6 +258,20 @@ class QuietUpdater(QObject):
         restart_confirmed(self.window, exe, minimized=minimized)
 
 
+def own_language(notes):
+    """Release notes carry a short part for each language the app speaks ("### En español"). A player gets the part in their
+    language when there is one; in English that part is left out."""
+    parts, name = {}, ""
+    for line in (notes or "").replace("\r\n", "\n").split("\n"):
+        if line.startswith("#"):
+            name = {"en español": "es"}.get(line.strip("# ").lower(), "")
+            if name:
+                continue
+        parts.setdefault(name, []).append(line)
+    own = "\n".join(parts.get(language.code(), [])).strip()
+    return own or "\n".join(parts.get("", []))
+
+
 def player_notes(notes):
     """Release notes as a player needs them: (short title, body). The heading is shown by the dialog itself, and the
     'Verify your download' block (a hash to compare by hand - TrueStretch does that) and the line after it go."""
@@ -285,7 +301,7 @@ class UpdateDialog(QDialog):
         self.setMinimumSize(520, 420)
         notes = QTextBrowser()
         notes.setOpenExternalLinks(True)
-        title, body = player_notes(release.notes)
+        title, body = player_notes(own_language(release.notes))
         notes.document().setIndentWidth(18)
         notes.setMarkdown(body or "Fixes and improvements.")
         self.bar = QProgressBar()

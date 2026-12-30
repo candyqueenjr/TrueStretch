@@ -5,6 +5,7 @@
 
   function setup(root) {
     var box = root.querySelector(".cmp"), at = 42, down = false;
+    var wider = root.getAttribute("data-wide") || "wider", times = root.getAttribute("data-times") || "times wider";
     var words = root.querySelector(".cmp-k"), normal = root.querySelector(".cmp-own");
     var buttons = all(".cmp-b button", root), screens = all(".cmp-scr button", root);
 
@@ -41,8 +42,8 @@
       var k = parseFloat(b.getAttribute("data-k"));
       buttons.forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
       box.style.setProperty("--k", k);
-      words.textContent = k.toFixed(2) + "× wider";
-      box.setAttribute("aria-valuetext", k.toFixed(2) + " times wider");
+      words.textContent = k.toFixed(2) + "× " + wider;
+      box.setAttribute("aria-valuetext", k.toFixed(2) + " " + times);
       show(at);
     }
     buttons.forEach(function (b) { b.addEventListener("click", function () { pick(b); }); });
@@ -55,7 +56,7 @@
         var part = line.split("|"), b = buttons[i];
         b.setAttribute("data-k", part[1]);
         b.firstChild.nodeValue = part[0];
-        b.querySelector("small").textContent = parseFloat(part[1]).toFixed(2) + "× wider, " + part[2];
+        b.querySelector("small").textContent = parseFloat(part[1]).toFixed(2) + "× " + wider + ", " + part[2];
       });
       pick(buttons.filter(function (b) { return b.getAttribute("aria-pressed") === "true"; })[0] || buttons[1]);
     }

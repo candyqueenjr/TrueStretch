@@ -66,7 +66,7 @@ class Valorant(Game):
     STRETCH_TIPS = {
         "Light": "A first step: players look a little wider and the picture still feels normal.",
         "Classic": "Clearly wider players, as wide as 4:3 makes them on a 16:9 screen.",
-        "Classic 4:3": "The size most stretched players use: clearly wider players, easy to get used to.",
+        "Classic 4:3": "The classic: clearly wider players, easy to get used to.",
         "Strong": "Wider players again, for players used to 4:3 who want more.",
         "Extreme": "The widest players, but the edges of the screen look very stretched.",
     }

@@ -8,14 +8,15 @@ from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QButtonGroup, QCheckBox, QDialog, QLabel, QStackedWidget, QWidget
 
-from .. import APP_NAME, display, health, place
+from .. import APP_NAME, display, health, language, place
+from ..language import tr
 from ..paths import log
 from ..readcache import reads
 from . import icons, live, stretch_test
 from .theme import palette
 from .responsive import ResponsiveGrid
 from .stretch_view import StretchView
-from .widgets import ResolutionTile, button, clear_layout, hbox, label, show_added, stretch_factor, vbox
+from .widgets import ResolutionTile, Segmented, button, clear_layout, hbox, label, show_added, stretch_factor, vbox
 
 GET_VALORANT = "https://playvalorant.com/download/"
 INTRO, SCAN, PICK, TEST, DONE = range(5)            # the pages, in order
@@ -130,6 +131,7 @@ def scan_findings(rows, items, gpu_vendor=""):
 
 
 class WelcomeDialog(QDialog):
+    AGAIN = 2                               # exec() says: another language was chosen, open the tour again
     _found = Signal(object, object)         # (scan number, what the worker read) -> the UI thread
 
     def __init__(self, engine, window):
@@ -181,7 +183,9 @@ class WelcomeDialog(QDialog):
         page, layout = _page()
         logo = QLabel()
         logo.setPixmap(self.window.logo_pixmap(48))
-        layout.addLayout(hbox(logo, label(f"Welcome to {APP_NAME}", "PageTitle"), None, spacing=16))
+        self.language_seg = Segmented(list(language.LANGUAGES.items()), language.code())
+        self.language_seg.changed.connect(self._language)
+        layout.addLayout(hbox(logo, label(f"Welcome to {APP_NAME}", "PageTitle"), None, self.language_seg, spacing=16))
         layout.addWidget(label("VALORANT at 4:3, stretched over your whole screen. Players look wider, and many find them "
                                "easier to hit.", "Muted", wrap=True))
         layout.addSpacing(6)
@@ -218,7 +222,7 @@ class WelcomeDialog(QDialog):
         for text in SCAN_STEPS:
             ic = QLabel()
             ic.setFixedSize(22, 22)
-            title = label(text, "H3")
+            title = label(tr(text, "tour"), "H3")
             title.setFixedWidth(124)
             detail = label("", "Muted", wrap=True)
             fix = hbox(spacing=0)
@@ -303,7 +307,7 @@ class WelcomeDialog(QDialog):
             row.addWidget(tip, 1)
             layout.addLayout(row)
             self.done_tips.append(tip)
-        self.menu_box = QCheckBox("Put TrueStretch in the Start menu")
+        self.menu_box = QCheckBox(tr("Put TrueStretch in the Start menu"))
         self.menu_box.setToolTip("Find it by typing its name. It's also listed under Windows' Installed apps, where you can "
                                  "remove it.")
         self.menu_box.setChecked(True)
@@ -312,6 +316,11 @@ class WelcomeDialog(QDialog):
         layout.addWidget(self.menu_box)
         layout.addStretch(1)
         self.stack.addWidget(page)
+
+    def _language(self, choice):
+        if choice != language.code():
+            self.window.apply_language(choice)
+            self.done(self.AGAIN)
 
     def _install_state(self):
         """(installed, still downloading, running now): what the scan and the last pages depend on."""

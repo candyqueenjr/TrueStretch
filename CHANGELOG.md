@@ -2,6 +2,41 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.9.0] — 2026-12-30
+
+The app in Spanish. Minor: a second language is a new part of the app, seven days after 3.8.0.
+
+### Added
+- `language.py`: `tr` looks an English text up in `assets/lang/<code>.json`: exact texts, sentences with values in them, several sentences joined at runtime, lists, dates, capitals. `ui/translate.py` wraps the Qt calls that show text, only once another language than English is used. The engine, the log, the support file and the technical report stay English. A text without a translation stays English; a language file that can't be read leaves the app in English.
+- `assets/lang/es.json`: about 2,300 texts. *Language* in Settings and on the tour's first page; automatic follows `GetUserDefaultUILanguage`. Said once to players whose Windows is in Spanish.
+- `tools/texts.py` reads every text out of the source. `test_language` fails when one has no Spanish line.
+- Website: `/resolucion-estirada-valorant/`, generated like the other guides; `compare.js` takes its words from the page.
+
+### Changed
+- Release notes may carry `### En español`; `own_language` shows that part in Spanish and leaves it out in English.
+- `ping._text`: Riot's Spanish notices first when the app is in Spanish.
+- `optimize_page`: a long setting title gets its full line before it wraps.
+- Website, README, llms.txt: VirusTotal numbers for 3.8.6 (7 of 66, Microsoft among them).
+
+### Fixed
+- `MainWindow._rebuild_pages`: while the old pages were taken away, Optimize was shown for a moment and started a scan on a page about to be deleted. It also waits now while Optimize or a background step is working.
+- `undoall`: "Launch & tweaks" hasn't existed since 3.0.
+- The tooltip of Classic 4:3 claimed to know what most players use.
+- "Starting VALORANT…. The Riot Client", "in your last 1 sessions".
+
+### Tests
+- `test_language` (new, CI). `shots3`: `SHOT_LANG=es` lists what came up without a translation. `qa.py`: every screen in Spanish at 900 × 620. `demo.py` uses the app's own sentences.
+
+### Checked today (full QA, 2026-12-30)
+
+- ✅ **Every code file:** 163 files in 6 folders, 40,310 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 52/52 test files, 2,412 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 89.0 % of the app (15,057 of 16,909 statements). Least covered: ui/main_window.py 70 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 77 %, updater.py 79 %
+- ✅ **Website, README, docs:** check_docs + 385 local links on 14 pages
+- ✅ **Every screen:** 435 screenshots (every page, tab and dialog; dark and light; 3 window sizes; and all of them in Spanish) — every Spanish screen looked at; of the 81 English ones that changed since the last release, one of every kind
+
 ## [3.8.6] — 2026-12-29
 
 Something is wrong: pictures instead of a help page. Patch: the owner's 12-16 rule ("every day, small numbers"); it replaces the Troubleshooting window.

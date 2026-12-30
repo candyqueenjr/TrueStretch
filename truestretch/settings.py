@@ -9,6 +9,7 @@ from .paths import SETTINGS_FILE, STATE_FILE, atomic_write_text, log
 
 APP_DEFAULTS = {
     "theme": "dark",                  # dark | light | system
+    "language": "auto",               # auto (what Windows is shown in) | en | es (language.py)
     "start_with_windows": False,
     "start_minimized": False,
     "close_to_tray": True,

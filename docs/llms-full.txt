@@ -22,7 +22,8 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.8.6 · updated 29 December 2026
+- Version 3.9.0 · updated 30 December 2026
+- English and Spanish · uses the language of your Windows
 - One 24 MB file · no install · updates itself · removes itself cleanly
 - NVIDIA, AMD, Intel · desktops and laptops
 - Open source · built by GitHub Actions · SHA-256 for every release
@@ -30,6 +31,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 - Black bars? Find the cause in 10 seconds →
 - Best stretched resolution for your screen →
 - Playing on a laptop? →
+- Resolución estirada en VALORANT, en español →
 - NVIDIA custom resolution not working? Every fix →
 - GPUNVIDIA
 - GPUAMD
@@ -145,7 +147,7 @@ Nobody can promise that. TrueStretch is a third-party app. It changes your Windo
 ### 02Windows says “Windows protected your PC”
 That's normal for free programs that aren't code-signed yet. Click More info → Run anyway. See the messages as pictures, and drop your file there to check that it is the real one.
 ### 03My antivirus says it's a virus
-Some antivirus programs flag TrueStretch, and a few remove it: 6 of 68 scanners on VirusTotal on 29 December 2026 (version 3.8.5), Microsoft among them. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. Tell us the name it shows.
+Some antivirus programs flag TrueStretch, and a few remove it: 7 of 66 scanners on VirusTotal on 30 December 2026 (version 3.8.6), Microsoft among them. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. Tell us the name it shows.
 ### 04“Smart App Control blocked an app”
 Smart App Control blocks every program that isn't code-signed, with no Run anyway. Use the one-command install instead: it runs TrueStretch from its open-source code with the official Python and Qt, which are signed, so Windows allows them. Open PowerShell and paste:
 irm https://truestretch.pro/install.ps1 | iex
@@ -180,7 +182,7 @@ Source: https://truestretch.pro/valorant-true-stretched/
 
 // Guide · VALORANT
 # How to get true stretched resolution in VALORANT (2026)
-Updated 27 December 2026 · for VALORANT 13.11 · by candyqueenjr
+Updated 30 December 2026 · for VALORANT 13.11 · by candyqueenjr
 Short answer: create a narrower custom resolution (1440 × 1080 on a 1080p screen) in your NVIDIA, AMD or Intel driver, set GPU scaling to full screen, put VALORANT on Windowed fullscreen with Fill, and switch the desktop to the stretched size after the match has loaded. Or let TrueStretch do all of it in one click — free and open source.
 ## What does true stretched look like?
 Same place, same player, same height: only the width changes. Drag the line, or pick a size for a 1920 × 1080 screen.
@@ -239,7 +241,7 @@ A little when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels 
 ### Does it work with VALORANT's TPM and Secure Boot rule?
 Yes — true stretched has nothing to do with it. VALORANT on Windows 11 needs TPM 2.0 and Secure Boot switched on either way; TrueStretch (Performance › My PC) tells you if one is off.
 Download TrueStretch — free
-More guides: Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe?
+More guides: Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe? · En español
 
 ---
 Source: https://truestretch.pro/valorant-black-bars-fix/
@@ -287,7 +289,7 @@ AMD Software: Adrenalin › Settings › Display: GPU Scaling On and Scaling Mod
 Fill only works in Windowed fullscreen. If it stays greyed out there, the game's settings file is read-only or broken: back it up, delete it and let VALORANT make a fresh one.
 ### Do the black bars come back after a VALORANT update?
 They can: a patch, a graphics-driver update or a settings reset can switch letterboxing or the driver's scaling back. Check GPU scaling and Fill again. TrueStretch checks both before every launch.
-More guides: True stretched in VALORANT · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe?
+More guides: True stretched in VALORANT · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe? · En español
 
 ---
 Source: https://truestretch.pro/best-stretched-resolution-valorant/
@@ -313,7 +315,7 @@ Not sure what your screen is? Windows › Settings › System › Display › Di
 The four stretch levels on a 1920 × 1080 screen
 | Level | Players look | Size | vs 1920 × 1080 | Who it's for
 | Light | 1.23× wider | 1568 × 1080 | 18% fewer pixels | A first step: players look a little wider and the picture still feels normal.
-| Classic 4:3 | 1.33× wider | 1440 × 1080 | 25% fewer pixels | The size most stretched players use: clearly wider players, easy to get used to.
+| Classic 4:3 | 1.33× wider | 1440 × 1080 | 25% fewer pixels | The classic: clearly wider players, easy to get used to.
 | Strong | 1.50× wider | 1280 × 1080 | 33% fewer pixels | Wider players again, for players used to 4:3 who want more.
 | Extreme | 1.78× wider | 1080 × 1080 | 44% fewer pixels | Square picture: the widest players, but the edges of the screen look very stretched.
 Start with classic 4:3. If players still feel narrow after a few matches, go one level stronger; if the screen edges bother you, go one lighter. Lower sizes such as 1280 × 960 or 1024 × 768 make players just as wide as 4:3 but are below your screen's height, so they look softer.
@@ -340,7 +342,7 @@ Both are 4:3 and make players equally wide. On a 1080p screen 1280 × 960 is low
 A little, when the graphics card is the limit: 1440 × 1080 has 25% fewer pixels than 1920 × 1080. When the processor limits the FPS, which is common in VALORANT, the difference is small.
 ### Do I see less with a stretched resolution?
 Yes, a little at the sides: VALORANT keeps the picture's height and fills the wider screen, so players look wider and the edges of the view are cut. The stronger the stretch, the more is cut.
-More guides: True stretched in VALORANT · Black bars fix · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe?
+More guides: True stretched in VALORANT · Black bars fix · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe? · En español
 
 ---
 Source: https://truestretch.pro/stretched-resolution-laptop-valorant/
@@ -394,7 +396,7 @@ Because no screen is connected to the NVIDIA card. The built-in screen runs on t
 The scaling is set in the wrong panel. If the screen runs on the Intel chip, NVIDIA's scaling setting has no effect on it: set Scale to Stretch in Intel's panel, or Scaling Mode to Full Panel in AMD's.
 ### Does stretched give more FPS on a laptop?
 A little when the graphics chip is the limit, because there are fewer pixels to draw. VALORANT is usually limited by the processor, so staying plugged in with Windows' power mode on Best performance matters more.
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Best settings for FPS · VAN / VAL error codes · Is the download safe?
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Best settings for FPS · VAN / VAL error codes · Is the download safe? · En español
 
 ---
 Source: https://truestretch.pro/nvidia-custom-resolution-valorant/
@@ -448,7 +450,51 @@ Your monitor's highest, the one you normally use. Go lower only when the test fa
 The driver tests a size before saving it, and a monitor that can't show it normally goes black or says out of range until the old picture returns. NVIDIA still calls the page one for advanced users: change only width, height and refresh rate, and leave the timing numbers alone.
 ### Do I need NVIDIA Control Panel for stretched resolution?
 No. TrueStretch adds the size to the NVIDIA, AMD or Intel driver itself when you press Play stretched.
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe?
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe? · En español
+
+---
+Source: https://truestretch.pro/resolucion-estirada-valorant/
+
+// Guía · VALORANT
+# Resolución estirada en VALORANT (2026)
+Actualizado el 30 de diciembre de 2026 · por candyqueenjr · cómo se hacen estas guías (en inglés)
+Respuesta corta: crea una resolución de 1440 × 1080 (en una pantalla 1920 × 1080) en el panel de tu gráfica, pon el escalado a pantalla completa, y cambia a ese tamaño solo cuando el mapa haya cargado. Los jugadores se ven 1.33 veces más anchos y sin barras negras.
+## ¿Cómo se ve el estirado?
+Elige tu pantalla y un tamaño, y arrastra la línea.
+1080p 1440p Portátil 1920 × 1200 4K Normal1920 × 1080 Estirado1.33× más ancho Arrastra para comparar Imágenes de VALORANT: Riot Games 1568 × 10801.23× más ancho, Ligero 1440 × 10801.33× más ancho, Clásico 4:3 1280 × 10801.50× más ancho, Fuerte 1080 × 10801.78× más ancho, Extremo
+## ¿Qué es la resolución estirada?
+El juego se dibuja más estrecho, por ejemplo a 1440 × 1080, y la tarjeta gráfica lo estira hasta llenar tu pantalla 16:9. Por eso los jugadores se ven más anchos. No cambia el tamaño real del enemigo dentro del juego: cambia cómo lo ves tú, y también se mueve más deprisa de lado en tu pantalla.
+## ¿Qué resolución estirada va con mi pantalla?
+Resoluciones estiradas para cada pantalla, y cuánto más anchos se ven los jugadores
+| Tu pantalla | Primer nivel | Segundo | Tercero | Cuarto
+| 1080p | 1568 × 10801.23× | 1440 × 10801.33× | 1280 × 10801.50× | 1080 × 10801.78×
+| 1440p | 2088 × 14401.23× | 1920 × 14401.33× | 1704 × 14401.50× | 1440 × 14401.78×
+| Portátil 1920 × 1200 | 1600 × 12001.20× | 1440 × 12001.33× | 1280 × 12001.50× | 1080 × 12001.78×
+| 4K | 3136 × 21601.23× | 2880 × 21601.33× | 2560 × 21601.50× | 2160 × 21601.78×
+## Cómo jugar estirado en VALORANT, paso a paso
+- Crea el tamaño en el panel de tu gráfica. En NVIDIA: Panel de control de NVIDIA › Pantalla › Cambiar resolución › Personalizar.
+- Pon el escalado en Pantalla completa, hecho por la GPU. En AMD: Escalado de GPU activado y Panel completo. En Intel: Estirar.
+- En VALORANT elige ventana a pantalla completa y la opción de rellenar en la relación de aspecto. Cierra el juego.
+- Desactiva el monitor en el Administrador de dispositivos › Monitores, para que VALORANT no lea la forma 16:9. La pantalla sigue funcionando.
+- Abre VALORANT con tu resolución normal y cambia Windows al tamaño estirado cuando el mapa haya cargado. Si lo haces antes salen barras negras.
+- Al terminar, vuelve a tu resolución normal.
+## Con un clic: TrueStretch
+TrueStretch es gratis y de código abierto (Windows 10 y 11; NVIDIA, AMD e Intel) y hace todos esos pasos cuando pulsas Jugar estirado: los menús se quedan normales, la partida se estira al cargar el mapa y tu resolución normal vuelve al cerrar el juego. Antes de la primera partida lo pruebas en tu propia pantalla. Windows pide permiso de administrador una vez.
+Descargar TrueStretch gratis
+Algunos antivirus marcan el archivo: el 30 de diciembre de 2026, 7 de 66 en VirusTotal con la versión 3.8.6, Microsoft entre ellos. Creemos que son falsas alarmas; aquí puedes comprobar tu archivo (en inglés). Si no te fías, no lo abras.
+De dónde sale esto: los tamaños vienen de la misma lista que usa la aplicación. Los nombres de los menús son los del panel de cada fabricante y pueden cambiar un poco según la versión.
+## Preguntas frecuentes
+### ¿Cuál es la mejor resolución estirada para VALORANT?
+En una pantalla de 1920 × 1080 empieza con 1440 × 1080: es 4:3 y los jugadores se ven 1.33 veces más anchos. Si quieres algo más suave, 1568 × 1080; si quieres más, 1280 × 1080. Todas mantienen la altura de tu pantalla, así que la imagen sigue nítida.
+### ¿Por qué me salen barras negras?
+O el controlador gráfico no estira la imagen (pon el escalado en Pantalla completa, hecho por la GPU), o VALORANT lee la forma real 16:9 de tu monitor, o la pantalla ha cambiado antes de que cargue el mapa. TrueStretch se ocupa de las tres cosas.
+### ¿Te pueden banear por jugar estirado?
+Nadie puede prometer nada en nombre de Riot. TrueStretch es una aplicación de terceros y Riot no admite oficialmente el estirado de verdad. Cambia la resolución de Windows, el escalado del controlador, los controladores de monitor y el archivo de ajustes del juego; nunca lee la memoria del juego ni toca Vanguard. Algunos jugadores han contado sanciones: tú decides.
+### ¿El estirado da más FPS?
+Un poco, si te frena la tarjeta gráfica, porque hay menos píxeles que dibujar. En VALORANT suele frenar el procesador, así que importan más los ajustes de energía y los programas en segundo plano.
+### ¿TrueStretch está en español?
+Sí, desde la versión 3.9.0. Usa el idioma de tu Windows, y se cambia en la visita guiada o en Ajustes › General › Idioma.
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe?
 
 ---
 Source: https://truestretch.pro/privacy/
@@ -614,7 +660,7 @@ Not below your screen's refresh rate. Leave Limit FPS Always off, or set it at o
 Yes. VSync waits for the screen before every frame. Turn it off in VALORANT and in the graphics driver.
 ### Does stretched resolution give more FPS in VALORANT?
 A little: a stretched resolution has fewer pixels (1440 × 1080 has 25% fewer than 1920 × 1080), so the graphics card does less work. VALORANT is usually limited by the processor, so the gain is often small.
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · VAN / VAL error codes · Is the download safe?
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · VAN / VAL error codes · Is the download safe? · En español
 
 ---
 Source: https://truestretch.pro/valorant-error-codes/
@@ -709,14 +755,14 @@ VAN 152 means: Hardware ban. Riot banned this PC's hardware, usually for about 4
 VAN codes come from Riot Vanguard, VALORANT's anti-cheat: they are about your PC's security features (TPM 2.0, Secure Boot), Vanguard not running, or a ban. VAL codes come from VALORANT and the Riot Client: mostly connection, login and server problems.
 ### Can a stretched resolution or TrueStretch cause VAN errors?
 No. A stretched resolution is a Windows and graphics-driver setting. TrueStretch only changes the resolution, driver settings and VALORANT's own settings file; it never reads game memory and never touches Vanguard or Windows security settings.
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · Is the download safe?
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · Is the download safe? · En español
 
 ---
 Source: https://truestretch.pro/download/
 
 // Download
 # Download TrueStretch, and check that it's real
-Updated 29 December 2026 · by candyqueenjr · how these guides are made
+Updated 30 December 2026 · by candyqueenjr · how these guides are made
 Short answer: download one file and open it. Your browser and Windows may warn you, because the program is new and has no certificate yet. If a message names a virus, stop and check the file on this page first.
 Download for Windows
 ## What you see after the download
@@ -739,7 +785,7 @@ This shows that nobody changed the file on its way to you. It doesn't replace a 
 Some flag it. These are the numbers from VirusTotal, which runs a file through about 70 scanners. We believe the hits are false alarms, and we show them so you can decide yourself.
 TrueStretch on VirusTotal
 | Version and day | Flagged by | Which
-| 3.8.5, 29 December 2026 | 6 of 68 | Microsoft (Wacatac.B!ml), Bkav, Elastic, SentinelOne, Symantec and Tamiza.
+| 3.8.6, 30 December 2026 | 7 of 66 | Microsoft (Wacatac.B!ml), Bkav, CrowdStrike, Elastic, SentinelOne, Symantec and Tamiza.
 | 3.8.4, 28 December 2026 | 5 of 70 | Bkav, Elastic, Rising, SentinelOne and Symantec. Microsoft: nothing.
 | 3.8.3, 27 December 2026 | 5 of 70 | The same five. Microsoft: nothing.
 | 3.8.1, 26 December 2026 | 9 scanners | Microsoft was one of them (Yomal).
@@ -753,7 +799,7 @@ Smart App Control on Windows 11 stops programs without a certificate and has no 
 If something couldn't be put back, TrueStretch stays, because it keeps your old values.
 ## FAQ
 ### Is TrueStretch a virus?
-We say no, and you can check it: all the code is public and GitHub builds every release from it. Some scanners do flag the file. On 29 December 2026, 6 of 68 scanners on VirusTotal flagged version 3.8.5, Microsoft among them. If you aren't sure, don't run it.
+We say no, and you can check it: all the code is public and GitHub builds every release from it. Some scanners do flag the file. On 30 December 2026, 7 of 66 scanners on VirusTotal flagged version 3.8.6, Microsoft among them. If you aren't sure, don't run it.
 ### Why does my antivirus flag TrueStretch?
 We think it is because the program is new, has no certificate yet, is packed into one file and changes display settings. That looks unusual to scanners that guess from a file's shape. We can't see inside them, so this is our best explanation and not a proof.
 ### Windows deleted TrueStretch.exe. What now?
@@ -762,7 +808,7 @@ Leave your antivirus on. Tell us the name it shows on GitHub, with your version.
 No. It is one file that runs from wherever you keep it. If you like, it adds itself to the Start menu and to Windows' Installed apps.
 ### How do I uninstall TrueStretch?
 In TrueStretch: Settings, Remove TrueStretch. It puts your PC back first, moves its settings to the Recycle Bin, then opens the folder that is left so you can press Delete. If it is in your Start menu, Windows' Installed apps has Uninstall too.
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · En español
 
 ---
 Source: https://truestretch.pro/about/
@@ -791,4 +837,4 @@ TrueStretch is made by candyqueenjr, an independent developer who plays VALORANT
 - Business and press: truestretchapp+business@gmail.com
 - Security: report privately on GitHub
 - Follow: GitHub · YouTube · TikTok · Instagram · Facebook · X · Threads
-More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe?
+More guides: True stretched in VALORANT · Black bars fix · Best stretched resolution · NVIDIA custom resolution · Stretched on a laptop · Best settings for FPS · VAN / VAL error codes · Is the download safe? · En español

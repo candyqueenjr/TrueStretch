@@ -205,12 +205,12 @@ def stuck(e, gid):
             return Answer("That's your match", steps, "normal")
         if e.revert_display("repair"):
             steps.append(Step(FIXED, "Your desktop was still stretched. It's back to normal."))
-            return Answer("Back to normal", steps)
+            return Answer("It's back to normal", steps)
         steps.append(Step(TODO, "Windows doesn't switch back yet. TrueStretch tries again every few seconds."))
         return Answer("Windows refuses at the moment", steps, "display")
     if e.fix_leftover_stretch(gid, "repair"):
         steps.append(Step(FIXED, "Your desktop had been left at a stretched size. It's back to normal."))
-        return Answer("Back to normal", steps)
+        return Answer("It's back to normal", steps)
     current = display.current_mode(d.device) if d else None
     native = display.native_size(d.device) if d else None
     if current and native and current.size != tuple(native):
@@ -231,4 +231,4 @@ def use_native(e, gid):
     except DisplayError as exc:
         raise StretchError(plain_error(exc)) from exc
     e.changed.emit()
-    return Answer("Back to normal", [Step(FIXED, f"Your desktop is at {mode.width} × {mode.height} now.")])
+    return Answer("It's back to normal", [Step(FIXED, f"Your desktop is at {mode.width} × {mode.height} now.")])

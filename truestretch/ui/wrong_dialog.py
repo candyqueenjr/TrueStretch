@@ -496,7 +496,7 @@ class WrongDialog(QDialog):
         try:
             if action == "normal":
                 w.stretch_action("toggle", gid)
-                self._show(repair.Answer("Back to normal", [repair.Step(
+                self._show(repair.Answer("It's back to normal", [repair.Step(
                     repair.FIXED, f"Normal for this match. {hotkeys.label('toggle')} stretches it again.")]))
             elif action == "native":
                 self._show(repair.use_native(e, gid))

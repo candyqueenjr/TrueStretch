@@ -180,6 +180,7 @@ view.close()
 # ---- the window's part ------------------------------------------------------------------------------------------------
 class Win(QWidget):
     """The real methods of MainWindow on a bare widget."""
+    play_says = property(lambda self: self.play_btn.text())
 
     def __init__(self):
         super().__init__()

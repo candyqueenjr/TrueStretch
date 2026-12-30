@@ -5,6 +5,7 @@ from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QWidget
 
 from .. import APP_NAME, VERSION, display, displayconfig, doctor, health
+from ..language import tr
 from ..paths import DATA_DIR, LOG_DIR, log
 from ..system import open_path
 from . import icons
@@ -202,8 +203,8 @@ class MyPcPage(Page):
             parts = []
             if bad:
                 times = "once" if len(bad) == 1 else ("twice" if len(bad) == 2 else f"{len(bad)} times")
-                parts.append(f"closed unexpectedly {times} in your last "
-                             f"{len(rep.sessions)} sessions (latest {when(bad[0].ended)})")
+                span = f"{len(rep.sessions)} sessions" if len(rep.sessions) > 1 else "session"
+                parts.append(f"closed unexpectedly {times} in your last {span} (latest {when(bad[0].ended)})")
             if rep.crashes:
                 c = rep.crashes[0]
                 parts.append(f"left {len(rep.crashes)} crash report{'s' if len(rep.crashes) > 1 else ''} "
@@ -323,7 +324,7 @@ class MyPcPage(Page):
         self.activity.clear()
         colors = {"success": p["success"], "warning": p["warning"], "error": p["danger"], "info": p["muted"]}
         for when, level, text in reversed(engine.history[-200:]):
-            item = QListWidgetItem(f"{when:%H:%M:%S}   {text}")
+            item = QListWidgetItem(f"{when:%H:%M:%S}   {tr(text)}")
             item.setForeground(QColor(colors.get(level, p["muted"])))
             self.activity.addItem(item)
 

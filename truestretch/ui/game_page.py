@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QHead
 from .. import APP_NAME, display, hotkeys
 from ..engine import StretchError
 from ..guides import open_display_settings
+from ..language import tr
 from ..system import open_path
 from . import icons
 from . import live as live_text
@@ -325,7 +326,7 @@ class GamePage(Page):
         self.auto_toggle = ToggleSwitch()
         self.auto_toggle.toggled.connect(lambda on: self._set("auto_match", on))
         auto_row = opts.add_row("Stretch automatically in matches", self._auto_text(), self.auto_toggle, "wand")
-        self.auto_hint = next((w for w in auto_row.findChildren(QLabel) if w.text() == self._auto_text()), None)
+        self.auto_hint = next((w for w in auto_row.findChildren(QLabel) if w.text() == tr(self._auto_text())), None)
         layout.addWidget(opts)
         layout.addStretch(1)
         self.tabs.addTab(page, "Stretch")
@@ -547,20 +548,22 @@ class GamePage(Page):
             self.tree.clear()
             for t, name in zip(targets, names):
                 when = t.last_used.strftime("%d %b %Y, %H:%M") + ("  ·  last signed in" if t.last_signed_in else "")
-                item = QTreeWidgetItem([name, when, account_state(t, t.key not in excluded), "Yes" if t.read_only else ""])
-                item.setToolTip(2, f"Settings file: {t.current}")
+                usual = tr(t.label)                     # a name the player gave is never translated
+                item = QTreeWidgetItem([usual if name == t.label else name, tr(when), tr(account_state(t, t.key not in excluded)),
+                                        tr("Yes") if t.read_only else ""])
+                item.setToolTip(2, tr(f"Settings file: {t.current}"))
                 item.setData(0, Qt.UserRole, t.key)
-                item.setData(0, Qt.UserRole + 1, t.label)
+                item.setData(0, Qt.UserRole + 1, str(usual))
                 item.setFlags(item.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsEditable)
                 item.setCheckState(0, Qt.Unchecked if t.key in excluded else Qt.Checked)
                 item.setIcon(0, icons.icon("user" if not t.is_default else "sparkle", p["muted"], 16))
-                item.setToolTip(0, "Double-click or press Rename to give this account a name")
+                item.setToolTip(0, tr("Double-click or press Rename to give this account a name"))
                 self.tree.addTopLevelItem(item)
                 if t.key == selected_key:
                     item.setSelected(True)
             if not targets:
-                item = QTreeWidgetItem(["No settings files yet — press Play stretched; they're set up after your "
-                                        "first session", "", "", ""])
+                item = QTreeWidgetItem([tr("No settings files yet — press Play stretched; they're set up after your "
+                                           "first session"), "", "", ""])
                 item.setFlags(Qt.NoItemFlags)
                 self.tree.addTopLevelItem(item)
         self.tree.setColumnHidden(3, not any(t.read_only for t in targets))

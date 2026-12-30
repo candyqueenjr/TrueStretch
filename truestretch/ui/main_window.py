@@ -12,12 +12,12 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QFileDialog, QFrame, QLabel, QMainWindow, QMenu,
                                QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon, QTabBar, QWidget)
 
-from .. import APP_NAME, VERSION, display, hotkeys
+from .. import APP_NAME, VERSION, display, hotkeys, language
 from ..engine import MonitorDriversOn, StretchError
 from ..paths import log, resource_path
 from ..readcache import reads
 from ..system import plain_error, set_dark_title_bar
-from . import icons, theme
+from . import icons, live as live_text, theme, translate
 from .game_page import GamePage
 from .matches_page import MatchesPage
 from .mypc_page import MyPcPage
@@ -304,6 +304,7 @@ class MainWindow(QMainWindow):
         for key, text, icon_name in self.NAV:
             nav.addWidget(self._nav(key, text, icon_name))
         self.play_btn = TacticalButton("Play stretched")
+        self.play_says = ""             # what the button says, in English: the small window follows it
         self.play_btn.setFont(theme.button_font(12, spacing=2.4))
         self.play_btn.setMinimumWidth(230)
         self.play_btn.setCursor(Qt.PointingHandCursor)
@@ -316,7 +317,8 @@ class MainWindow(QMainWindow):
         return bar
 
     def _nav(self, key, text, icon_name):
-        b = QPushButton(text)
+        b = QPushButton()
+        b.setText(text)
         b.setObjectName("TopNav")
         b.setFont(theme.button_font(12, spacing=2.0))
         b.setCheckable(True)
@@ -561,34 +563,38 @@ class MainWindow(QMainWindow):
         else:
             self._again.pop(gid, None)
 
+    def _say(self, text):
+        self.play_says = text
+        self.play_btn.setText(text)
+
     def _refresh_top(self):
         e, gid = self.engine, self.gid
         running = e.running.get(gid)
         live = e.session_status(gid)
         if self._busy:
             text, kind = self._busy.upper() + "…", "info"
-            self.play_btn.setText("Working…")
+            self._say("Working…")
             self.play_btn.setEnabled(False)
             self.play_btn.setToolTip(self._busy + "…")
         elif running:
             # the hotkey stays out of this badge: it's on the Stretch tab's card
             text, kind = live.badge.split(" (")[0].upper(), live.kind
-            self.play_btn.setText("In game" if getattr(self, "_compact", False) else "VALORANT running")
+            self._say("In game" if getattr(self, "_compact", False) else "VALORANT running")
             self.play_btn.setEnabled(False)
-            self.play_btn.setToolTip(f"{live.title}. {live.detail}")
+            self.play_btn.setToolTip(live_text.said_together(live))
         elif e.is_launching(gid):
             # Starting: say so on the button and don't let a second click launch the game twice.
             # After a while the Riot Client is asking for something: the button then brings it to the front.
             text, kind = "WAITING FOR VALORANT", "info"
-            self.play_btn.setText(("Riot Client" if getattr(self, "_compact", False) else "Show Riot Client")
+            self._say(("Riot Client" if getattr(self, "_compact", False) else "Show Riot Client")
                                   if live.stuck else "Starting…")
             self.play_btn.setEnabled(live.stuck)
-            self.play_btn.setToolTip(f"{live.title}. {live.detail}")
+            self.play_btn.setToolTip(live_text.said_together(live))
         elif not e.info.get(gid) or not e.info[gid].installed:
             # The one useful thing to do is get the game: the big button does that instead of sitting there dead.
             downloading = bool(e.info.get(gid) and e.info[gid].extra.get("downloading"))
             text, kind = "", "info"
-            self.play_btn.setText("Downloading…" if downloading else "Get VALORANT")
+            self._say("Downloading…" if downloading else "Get VALORANT")
             self.play_btn.setEnabled(not downloading)
             self.play_btn.setToolTip("VALORANT is still downloading in the Riot Client — TrueStretch notices when "
                                      "it's ready." if downloading else
@@ -596,7 +602,7 @@ class MainWindow(QMainWindow):
                                      "itself and this button becomes Play stretched.")
         else:
             text, kind = "", "success"
-            self.play_btn.setText("Play" if getattr(self, "_compact", False) else "Play stretched")
+            self._say("Play" if getattr(self, "_compact", False) else "Play stretched")
             self.play_btn.setEnabled(True)
             self.play_btn.setToolTip("Sets everything up and starts VALORANT; the desktop stretches once a match "
                                      "has loaded")
@@ -632,6 +638,36 @@ class MainWindow(QMainWindow):
         if self.mini is not None:
             set_dark_title_bar(int(self.mini.winId()), theme.palette()["dark"])
 
+    def apply_language(self, choice):
+        """Settings and the tour: the whole window in another language, right away."""
+        self.engine.settings.app["language"] = choice
+        self.engine.save()
+        before = language.code()
+        if translate.use(choice) == before:
+            return
+        log.info("Language: %s", language.code())
+        for b in self.nav_buttons.values():
+            b.setText(b.property("full_text"))
+            b.setToolTip(b.property("full_text"))
+        if self.tray:
+            self.tray.setContextMenu(self._tray_menu())
+        if self.updates.release is not None and not self.update_bar.isHidden():
+            self.update_bar.show_release(self.updates.release)
+        if self.mini is not None:
+            self.mini.shut()
+            self.mini_closed()
+            self.open_mini(quietly=True)
+        QTimer.singleShot(0, self._rebuild_pages)       # later, so the click that asked for it finishes first
+        self.refresh_all()
+
+    def _say_language(self):
+        """Windows isn't in English, so TrueStretch isn't either: said once, with the way back."""
+        app = self.engine.settings.app
+        if language.code() != "en" and app.get("language_seen") != language.code():
+            app["language_seen"] = language.code()
+            self.engine.save()
+            self.engine.notify("info", "TrueStretch now speaks your language. Prefer English? Settings › General › Language.")
+
     def _build_pages(self):
         for gid in self.engine.games:
             self._add_page(f"game:{gid}", GamePage(self.engine, self, gid))
@@ -639,8 +675,12 @@ class MainWindow(QMainWindow):
         self._add_page("settings", SettingsShell(self.engine, self))
 
     def _rebuild_pages(self):
+        if self.is_busy():              # Optimize is checking or changing something: its page stays until that is done
+            QTimer.singleShot(300, self._rebuild_pages)
+            return
         current = self._current
         tabs = {k: self.pages[k].tabs.currentIndex() for k in ("settings", "performance") if k in self.pages}
+        self.stack.hide()               # without this the next page is shown while the old ones go, and Optimize scans for nothing
         for key in [k for k in self.pages if k not in self.SUBPAGES]:      # top pages own their sub-pages
             self.stack.removeWidget(self.pages[key])
             self.pages[key].deleteLater()
@@ -649,6 +689,7 @@ class MainWindow(QMainWindow):
         self.navigate(current or f"game:{self.gid}")
         for k, i in tabs.items():
             self.pages[k].tabs.setCurrentIndex(i)
+        self.stack.show()
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -972,6 +1013,7 @@ class MainWindow(QMainWindow):
         """First launch: welcome tour. Every launch: offer to undo a stretch left over from a crash."""
         if not self.engine.settings.app.get("onboarded"):
             self.show_welcome()
+            self.engine.settings.app["language_seen"] = language.code()       # the tour shows the choice
         self.check_recovery()
         self.startup_notices()
 
@@ -981,6 +1023,7 @@ class MainWindow(QMainWindow):
         if getattr(self, "_notices_done", False):
             return
         self._notices_done = True
+        self._say_language()
         state = hotkeys.current()
         if not state.ok:
             self.engine.notify("warning", state.summary() + " (Settings → Hotkeys)")
@@ -1015,7 +1058,8 @@ class MainWindow(QMainWindow):
     def show_welcome(self):
         if not self.isVisible():
             self.bring_to_front()
-        WelcomeDialog(self.engine, self).exec()
+        while WelcomeDialog(self.engine, self).exec() == WelcomeDialog.AGAIN:       # in the language just chosen
+            pass
         self.engine.settings.app["onboarded"] = True
         self.engine.save()
 
@@ -1052,7 +1096,15 @@ class MainWindow(QMainWindow):
             return
         self.tray = QSystemTrayIcon(app_icon(), self)
         self.tray.setToolTip(APP_NAME)
-        menu = QMenu()
+        self.tray.setContextMenu(self._tray_menu())
+        self.tray.activated.connect(
+            lambda reason: self.bring_to_front() if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick)
+            else None)
+        self.tray.messageClicked.connect(self._tray_message_clicked)
+        self.tray.show()
+
+    def _tray_menu(self):
+        menu = self._menu = QMenu()
         self.tray_actions = {}
         for gid, game in self.engine.games.items():
             self.tray_actions[gid] = menu.addAction(f"Play {game.name} stretched", lambda g=gid: self.play(g))
@@ -1061,12 +1113,7 @@ class MainWindow(QMainWindow):
         menu.addAction(f"Open {APP_NAME}", self.bring_to_front)
         menu.addAction("Small window", self.open_mini)
         menu.addAction("Quit", self.quit)
-        self.tray.setContextMenu(menu)
-        self.tray.activated.connect(
-            lambda reason: self.bring_to_front() if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick)
-            else None)
-        self.tray.messageClicked.connect(self._tray_message_clicked)
-        self.tray.show()
+        return menu
 
     def _refresh_tray(self):
         if not self.tray:

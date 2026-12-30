@@ -21,27 +21,34 @@ def matches(n=24, switch=12, gain=27):
 
 TODO = [  # id, group, title, now, target, impact, level, why
     ("game_dvr", "Windows", "Xbox Game Bar background recording", "On", "Off", "More FPS", 2,
-     "Game Bar can keep recording the last minutes of gameplay in the background."),
+     "Game Bar can keep recording the last minutes of gameplay in the background. That costs FPS and adds a little delay. "
+     "Screenshots with Win+Alt+PrtScn keep working."),
     ("flip_model", "Windows", "Optimizations for windowed games", "Off", "On", "Lower input delay", 3,
-     "TrueStretch runs VALORANT in Windowed fullscreen. This gives it the short path to the screen."),
+     "TrueStretch runs VALORANT in Windowed fullscreen. This Windows 11 setting gives windowed games the same low delay as "
+     "exclusive fullscreen."),
     ("power", "Windows", "Power mode", "Balanced", "Best performance", "More FPS", 3,
-     "Windows runs the processor and graphics card at full speed instead of saving power."),
+     "Windows runs the processor and graphics at full speed instead of saving power."),
     ("cpu_min", "Windows power", "Processor minimum state (plugged in)", "5%", "100%", "Steadier FPS", 3,
-     "At 100% the processor never clocks down between frames."),
+     "How slow Windows lets the processor run between frames. At 100% the CPU never clocks down while you play, which removes "
+     "frame-time spikes in VALORANT (it's very CPU-heavy)."),
     ("usb_suspend", "Windows power", "USB selective suspend (plugged in)", "Enabled", "Disabled", "Consistent input", 2,
-     "Lets Windows put USB ports to sleep. That can make a mouse hitch for a moment when it wakes."),
+     "Lets Windows put USB ports to sleep. That can make a mouse or keyboard hitch for a moment when it wakes."),
     ("nv_latency", "Graphics card", "Low Latency Mode", "Off (game decides)", "On", "Lower input delay", 2,
-     "Keeps the graphics card's queue of waiting frames to one."),
+     "Keeps the graphics card's queue of waiting frames to one. In VALORANT, NVIDIA Reflex (in game) takes over when it's on; "
+     "this covers you when it isn't."),
     ("startup_Discord", "Startup apps", "Starts with Windows: Discord", "Starts with Windows", "Disabled",
-     "Less background work", 2, "Opens every time Windows starts and keeps running in the background."),
+     "Less background work", 2, "Opens every time Windows starts and keeps running in the background, using processor time and memory while you play. "
+     "Disabling only stops the automatic start — you can still open it yourself, and Undo turns it back on."),
     ("startup_Spotify", "Startup apps", "Starts with Windows: Spotify", "Starts with Windows", "Disabled",
-     "Less background work", 2, "Opens every time Windows starts and keeps running in the background."),
+     "Less background work", 2, "Opens every time Windows starts and keeps running in the background, using processor time and memory while you play. "
+     "Disabling only stops the automatic start — you can still open it yourself, and Undo turns it back on."),
     ("pointer", "Mouse", "Enhance pointer precision (mouse acceleration)", "On", "Off", "Consistent aim", 3,
-     "Windows moves the pointer further when you move the mouse faster."),
+     "Makes the cursor move further when you move the mouse faster. VALORANT uses raw input in matches, so this mostly keeps "
+     "your menus and desktop aim consistent with your in-game aim."),
 ]
 RIGHT = [("Windows", ["Game Mode", "Hardware-accelerated GPU scheduling", "Refresh rate of your screen", "Page file"]),
-         ("Graphics card", ["Power management mode", "Vertical sync", "Threaded optimization", "Shader cache",
-                            "Texture filtering quality", "Max Frame Rate (driver cap)"]),
+         ("Graphics card", ["Power management mode", "Vertical sync", "Preferred refresh rate",
+                            "Texture filtering - Quality", "Max Frame Rate (driver cap)"]),
          ("VALORANT files", ["VSync in VALORANT", "Shadow quality", "Effects quality", "Texture quality",
                              "Post-processing quality", "View distance", "HDR output", "Dynamic resolution"]),
          ("Startup apps", ["Steam", "Epic Games Launcher"]), ("Network", ["Windows Update uploads to other PCs"])]
@@ -62,7 +69,8 @@ def items(fixed=False, back=()):
         out += [opt.Item(f"ok_{group}_{t}", group, t, "", "Right", "Right", opt.DONE, "More FPS", 2) for t in titles]
     out += [opt.Item(f"ingame_{n}", "Inside VALORANT", t, "", "Game default", want, opt.IN_GAME, "", level,
                      note="VALORANT → Settings → Video → Graphics Quality.",
-                     group_note="These live in your Riot account, so only the game can change them. Set each one as shown.")
+                     group_note="Read from your last VALORANT session. These live in your Riot account, so only the game can change them — set each "
+                                "one as shown.")
             for n, (t, want, level) in enumerate(IN_GAME)]
     return out
 

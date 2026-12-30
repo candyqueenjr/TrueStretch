@@ -196,20 +196,30 @@ def step_screens():
     pages = ast.literal_eval(re.search(r"^ALL_PAGES = (\(.*?\))$", source, re.S | re.M)[1]).split(",")
     thirds = [pages[::3], pages[1::3], pages[2::3]]
 
+    spanish = shots / "es"                                   # Spanish words are longer: the smallest window shows what is cut
+    spanish.mkdir(exist_ok=True)
+    for old in spanish.glob("*"):
+        old.unlink()
+
     def shoot(job):
         theme, part = job
         env = {**ENV, "SHOT_THEMES": theme, "SHOT_PREFIX": "1", "SHOT_PAGES": ",".join(part), "SHOT_OUT": str(shots)}
+        if theme == "es":
+            env.update(SHOT_LANG="es", SHOT_THEMES="dark", SHOT_SIZES="900x620", SHOT_OUT=str(spanish))
         proc = subprocess.run([PY, str(ROOT / "tests" / "shots3.py")], cwd=ROOT, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", env=env, timeout=2400)
         return [] if proc.returncode == 0 else (proc.stdout + proc.stderr).splitlines()[-8:]
 
     with ThreadPoolExecutor(PICTURES_SIDE_BY_SIDE) as pool:
-        problems = sum(pool.map(shoot, [(t, p) for t in ("dark", "light") for p in thirds]), [])
+        problems = sum(pool.map(shoot, [(t, p) for t in ("dark", "light", "es") for p in thirds]), [])
     pngs = sorted(shots.glob("*.png"))
     for page in pages:                                       # every page in both themes, or the step fails
         for theme in ("dark", "light"):
             if not any(p.name.startswith(f"{theme}-{page.replace(':', '-')}") for p in pngs):
                 problems.append(f"no {theme} picture of {page}")
+        if not any(p.name.startswith(f"dark-{page.replace(':', '-')}") for p in spanish.glob("*.png")):
+            problems.append(f"no Spanish picture of {page}")
+    pngs += sorted(spanish.glob("*.png"))
     return {"ok": not problems and bool(pngs), "count": len(pngs), "folder": str(shots), "problems": problems}
 
 

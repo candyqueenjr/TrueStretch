@@ -104,6 +104,8 @@ def main():
     settings = Settings({g.id: g.default_settings() for g in GAMES})
     theme.load_fonts()
     theme.set_theme(settings.app["theme"])
+    from truestretch.ui import translate
+    log.info("Language: %s", translate.use(settings.app["language"]))
     app.setStyleSheet(theme.stylesheet())
     engine = Engine(settings)
     window = MainWindow(engine)

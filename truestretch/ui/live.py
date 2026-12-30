@@ -29,6 +29,11 @@ def wide(factor):
     return f"{factor:.2f}× wider"
 
 
+def said_together(status):
+    """The title and the explanation as one text ("Starting VALORANT… The Riot Client opens first.")."""
+    return f"{status.title} {status.detail}" if status.title.endswith("…") else f"{status.title}. {status.detail}"
+
+
 def neighbours(engine, gid):
     """(more, less): how wide the next level up and down is ("1.50× wider"), as their tiles say it; "" at the end."""
     native, w = engine.native_mode(gid), int(engine.gs(gid)["width"])
@@ -51,7 +56,7 @@ def describe(engine, gid):
     if status is None:
         return None
     live = Live(status.key, WARNING if status.kind == "warning" else NORMAL, status.caption, status.word or status.title,
-                status.line, tip=f"{status.title}. {status.detail}")
+                status.line, tip=said_together(status))
     if status.key == "stretched":
         from ..display import Mode
         live.tone, live.caption = STRETCHED, "Stretched now"

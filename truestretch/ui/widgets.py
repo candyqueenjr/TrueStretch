@@ -9,12 +9,14 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QP
 from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QFileIconProvider, QFrame, QGraphicsOpacityEffect,
                                QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget)
 
+from ..language import Done, tr
 from . import icons
 from .theme import DISPLAY_STYLES, button_font, display_font, palette
 
 
 def label(text="", name=None, wrap=False, selectable=False):
-    lbl = QLabel(text)
+    lbl = QLabel()
+    lbl.setText(text)
     if name:
         lbl.setObjectName(name)
         if name in DISPLAY_STYLES:                      # condensed, uppercase, tracked-out headings
@@ -26,7 +28,7 @@ def label(text="", name=None, wrap=False, selectable=False):
 
 
 # A sentence ends at . ! ? followed by a space and a capital / digit / bracket — but not after "e.g." or "i.e.".
-_SENTENCE_END = re.compile(r"(?<!e\.g\.)(?<!i\.e\.)(?<!\bvs\.)(?<=[.!?])\s+(?=[A-Z0-9(\"'“])")
+_SENTENCE_END = re.compile(r"(?<!e\.g\.)(?<!i\.e\.)(?<!\bvs\.)(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ0-9(\"'“¿¡])")
 BRIEF_LIMIT = 120          # descriptions up to this many characters are shown whole
 
 
@@ -59,7 +61,7 @@ class BriefLabel(QLabel):
         self.setText(text)
 
     def setText(self, text):                                    # noqa: N802 (Qt name)
-        self._full = text or ""
+        self._full = tr(text or "")
         self._first, self._rest = split_brief(self._full, self._limit)
         self._open = False
         self._render()
@@ -78,19 +80,19 @@ class BriefLabel(QLabel):
     def _render(self):
         def esc(s):
             return html.escape(s).replace("\n", "<br>")
-        self.setAccessibleDescription(self._full)
+        self.setAccessibleDescription(Done(self._full))
         if not self._rest:
-            super().setText(esc(self._full))
+            super().setText(Done(esc(self._full)))
             self.setToolTip("")
             return
         link = (f' <a href="more" style="color:{palette()["text"]}; text-decoration:none; font-weight:600">'
-                f'{"Less" if self._open else "More"}</a>')
+                f'{tr("Less" if self._open else "More")}</a>')
         if self._open:
-            super().setText(esc(self._full) + link)
+            super().setText(Done(esc(self._full) + link))
             self.setToolTip("")
         else:
-            super().setText(esc(self._first) + link)
-            self.setToolTip(f"<p>{esc(self._rest)}</p>")       # rich text: Qt wraps long tooltips
+            super().setText(Done(esc(self._first) + link))
+            self.setToolTip(Done(f"<p>{esc(self._rest)}</p>"))       # rich text: Qt wraps long tooltips
 
 
 def hbox(*items, spacing=10, margins=(0, 0, 0, 0)):
@@ -151,7 +153,8 @@ def divider():
 
 
 def button(text, icon_name=None, kind=None, on_click=None, tooltip=None):
-    btn = TacticalButton(text) if kind == "Primary" else QPushButton(text)
+    btn = TacticalButton() if kind == "Primary" else QPushButton()
+    btn.setText(text)
     if kind:
         btn.setObjectName(kind)
     if kind != "Link":
@@ -176,7 +179,8 @@ class TacticalButton(QPushButton):
     GAP = 4
 
     def __init__(self, text="", parent=None):
-        super().__init__(text, parent)
+        super().__init__(parent)
+        self.setText(text)
         self.setAttribute(Qt.WA_Hover)
         self.setMinimumHeight(44)
 
@@ -292,7 +296,7 @@ class StatCard(Card):
 
 class Badge(QLabel):
     def __init__(self, text="", kind="info", parent=None):
-        super().__init__(text, parent)
+        super().__init__(parent)
         self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.setAlignment(Qt.AlignCenter)
         self.set(text, kind)
@@ -385,7 +389,8 @@ class Segmented(QFrame):
         self.buttons = {}
         row = hbox(spacing=0, margins=(0, 0, 0, 0))
         for key, text in options:
-            b = QPushButton(text)
+            b = QPushButton()
+            b.setText(text)
             b.setObjectName("Segment")
             b.setFont(button_font(9.5))
             b.setCheckable(True)
@@ -403,7 +408,7 @@ class Segmented(QFrame):
             self.buttons[key].setChecked(True)
 
     def set_text(self, key, text):
-        if key in self.buttons and self.buttons[key].text() != text:
+        if key in self.buttons and self.buttons[key].text() != tr(text):
             self.buttons[key].setText(text)
 
     def value(self):

@@ -124,7 +124,8 @@ class StretchView(QWidget):
             self.bar.acted.connect(self.acted)
         self.share_btn = None
         if share:
-            self.share_btn = QPushButton("Share", self)
+            self.share_btn = QPushButton(self)
+            self.share_btn.setText("Share")
             self.share_btn.setObjectName("OnPicture")
             self.share_btn.setFont(button_font(10))
             self.share_btn.setIcon(icons.icon("external", PAPER, 15, gap=5))

@@ -1578,8 +1578,7 @@ check(len(game.size_hint.text()) < 90 and game.size_hint.toolTip(),
 _again = [b for b in game.findChildren(_QPB) if b.text().lower() == "check again" and b.isVisibleTo(game)]
 check(len(_again) == 1, f"the VALORANT page shows one Check again, not two ({len(_again)})")
 check(game.tiles and all(tile.toolTip() for tile, _ in game.tiles), "every stretch size tile says who it's for")
-check("most stretched players" in next(t.toolTip() for t, p in game.tiles if p.note == "Classic 4:3"),
-      "Classic 4:3 is named as the size most players use")
+check(not any("most" in t.toolTip() for t, p in game.tiles), "no size claims to be what most players use: nobody counted")
 from truestretch.ui.optimize_page import changes as _changes  # noqa: E402
 from truestretch.system import count as _count               # noqa: E402
 check(_changes(1) == "1 change" and _changes(3) == "3 changes" and _count(0, "account") == "0 accounts",

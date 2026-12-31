@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from . import display, displayconfig, gamecolor, gpuload, hotkeys, monitors, pcinfo, playmode, screensizes, session
+from . import display, displayconfig, gamecolor, gpuload, hotkeys, monitors, pcinfo, playmode, screensizes, session, setups
 from .backups import BackupManager
 from .display import DisplayError, Mode
 from .games import GAMES
@@ -64,6 +64,21 @@ class ScreenChoice:
     def factor(self):
         w, h = self.size
         return (self.native[0] / self.native[1]) / (w / h) if w and h else 1.0
+
+
+@dataclass
+class SetupChoice:
+    """One saved setup as the pages show it, on the screen VALORANT is played on."""
+    name: str
+    native: tuple
+    size: tuple
+    color: str              # Game Color's strength, "" when it is off
+    play_mode: object       # True / False, None on a desktop PC
+    chosen: bool
+
+    @property
+    def factor(self):
+        return max(1.0, (self.native[0] / self.native[1]) / (self.size[0] / self.size[1]))
 
 
 @dataclass
@@ -396,7 +411,109 @@ class Engine(QObject):
         return [t for t in self.targets(gid) if t.key not in excluded]
 
     def target_name(self, gid, target):
-        return self.gs(gid).get("nicknames", {}).get(target.key) or target.label
+        return self.gs(gid).get("nicknames", {}).get(target.key) or self.usual_name(gid, target)
+
+    def usual_name(self, gid, target):
+        """What an account is called until the player names it: "Account 2 · EU". VALORANT's files only know a code, so
+        every account gets a number the first time it is seen (the one played last first) and keeps it."""
+        if target.is_default:
+            return target.label
+        numbers = self.gs(gid).setdefault("account_numbers", {})
+        if target.key not in numbers:
+            for t in [*self.targets(gid), target]:
+                if not t.is_default and t.key not in numbers:
+                    numbers[t.key] = max(numbers.values(), default=0) + 1
+            self.settings.save()
+        region = target.label.partition("·")[2].strip()
+        return f"Account {numbers[target.key]}" + (f" · {region}" if region else "")
+
+    def account_name(self, gid, key, label):
+        """The same for a backup, whose account may be gone from the PC (then: what it was called in the backup)."""
+        gs = self.gs(gid) if gid in self.games else {}
+        name = gs.get("nicknames", {}).get(key)
+        target = None if name else next((t for t in self.targets(gid) if t.key == key), None) if gs else None
+        return name or (self.usual_name(gid, target) if target is not None else label)
+
+    def set_account_used(self, gid, key, on):
+        """Stretch this account, or leave it normal."""
+        excluded = set(self.gs(gid).get("excluded", []))
+        (excluded.discard if on else excluded.add)(key)
+        self.gs(gid)["excluded"] = sorted(excluded)
+        self.save()
+
+    def set_account_mine(self, gid, key, mine):
+        """Someone else's account on this PC is meant to aim differently: it isn't compared any more."""
+        others = set(self.gs(gid).get("not_mine", []))
+        (others.discard if mine else others.add)(key)
+        self.gs(gid)["not_mine"] = sorted(others)
+        self.save()
+
+    # ---- setups (setups.py) -----------------------------------------------
+
+    def _setup_facts(self, gid):
+        """(the screen's own size, its stretch sizes, Play Mode or None on a desktop PC)."""
+        d = self.display_for(gid)
+        native, presets = self._screen_facts(gid, d) if d else (None, [])
+        return native, presets, bool(self.settings.app.get("play_mode", True)) if self.power.laptop else None
+
+    def setup_choices(self, gid):
+        """[SetupChoice] in the order they were saved."""
+        native, presets, power = self._setup_facts(gid)
+        gs, out = self.gs(gid), []
+        for e in setups.entries(gs) if native else []:
+            size = setups.size_on(e, native, presets)
+            out.append(SetupChoice(e["name"], native, size, e["level"] if e.get("color") else "",
+                                   e.get("play_mode") if power is not None else None,
+                                   setups.in_use(e, gs, native, presets, power)))
+        return out
+
+    def setup_now(self, gid, name=""):
+        """What would be saved now, as a SetupChoice; None while no screen can be asked."""
+        native, _presets, power = self._setup_facts(gid)
+        if not native:
+            return None
+        e = setups.now(self.gs(gid), native, power)
+        return SetupChoice(name, native, tuple(e["size"]), e["level"] if e["color"] else "", power, True)
+
+    def save_setup(self, gid, name):
+        """Keep what is set now under this name (replaces a setup of that name). False: no name, or six are there."""
+        native, _presets, power = self._setup_facts(gid)
+        if not native or setups.save(self.gs(gid), name, setups.now(self.gs(gid), native, power)) is None:
+            return False
+        self.save()
+        return True
+
+    def rename_setup(self, gid, name, new):
+        done = setups.rename(self.gs(gid), name, new)
+        if done:
+            self.save()
+        return done
+
+    def delete_setup(self, gid, name):
+        if setups.delete(self.gs(gid), name):
+            self.save()
+
+    def use_setup(self, gid, name):
+        """Size, colours and laptop power of this setup, all at once; in a match the picture follows right away."""
+        gs, entry = self.gs(gid), setups.find(self.gs(gid), name)
+        native, presets, power = self._setup_facts(gid)
+        if entry is None or not native:
+            return False
+        size = setups.size_on(entry, native, presets)
+        resize = size != (int(gs["width"]), int(gs["height"]))
+        gs["width"], gs["height"] = size
+        gs["refresh"] = entry.get("refresh", "max") if tuple(entry["native"]) == tuple(native) else "max"
+        if power is not None and entry.get("play_mode") is not None and bool(entry["play_mode"]) != power:
+            self.set_play_mode(entry["play_mode"])
+        self.set_color(enabled=entry.get("color"), level=entry.get("level", "medium"), gid=gid)     # saves and refreshes
+        if resize and self.is_stretched(gid):
+            try:
+                self.stretch_now(gid, entry["name"])
+            except StretchError as exc:
+                self.notify("error", str(exc))
+        else:
+            self.notify("info", f"{entry['name']} is set: {size[0]} × {size[1]}.", routine=True)
+        return True
 
     def rename_account(self, gid, key, name, default=""):
         """The player's own name for an account, used everywhere. Empty or the default label = no name of its own."""
@@ -421,7 +538,7 @@ class Engine(QObject):
                                                                                          else False),
                   f"{len(selected)} of {len(targets)} selected" if targets
                   else f"Set up automatically after your first {game.name} session",
-                  problem="No account ticked" if targets else "Settings files come with your first session",
+                  problem="No account is switched on" if targets else "Settings files come with your first session",
                   auto=not targets),
             Check("launcher", "Riot Client found", True if info.launcher else None,
                   str(info.launcher) if info.launcher else "Needed only for the Play button.",
@@ -521,7 +638,8 @@ class Engine(QObject):
         targets = self.selected_targets(gid)
         first_run = not self.targets(gid)
         if not targets and not first_run:
-            raise StretchError(f"No {game.name} settings files are selected (Accounts tab).")
+            raise StretchError("Every account is switched off, so nothing would be stretched. Switch one on under "
+                               "Game setup, Your accounts.")
         if self.monitor_drivers_on(gid):
             raise MonitorDriversOn(
                 "VALORANT must not see your monitor's real 16:9 shape, or it squeezes the picture back to normal. "

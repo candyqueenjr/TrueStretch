@@ -39,6 +39,29 @@ def _game_log_lines(path, limit=4000):
     return "\n".join(_scrub(line) for line in lines if KEEP.search(line))[-limit * 200:]
 
 
+def _own_settings(gs):
+    """A game's settings without what is private: the codes of the accounts and every name the player gave."""
+    out = {k: v for k, v in gs.items() if k not in ("nicknames", "account_numbers")}
+    for key in ("excluded", "not_mine"):
+        if key in out:
+            out[key] = len(out[key]) if isinstance(out[key], list) else 0
+    if isinstance(out.get("setups"), list):
+        out["setups"] = [{k: v for k, v in e.items() if k != "name"} for e in out["setups"] if isinstance(e, dict)]
+    return out
+
+
+def _settings_file():
+    """settings.json as it goes into the support file, or None when there is none."""
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8-sig"))
+        data["games"] = {gid: _own_settings(gs) for gid, gs in data.get("games", {}).items()}
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, AttributeError) as exc:
+        return f"unreadable: {type(exc).__name__}"
+    return _scrub(json.dumps(data, indent=2))
+
+
 def summary(engine):
     pc = getattr(engine, "pc", None)
     out = {"app": APP_NAME, "version": VERSION, "created": datetime.now().isoformat(timespec="seconds"),
@@ -51,7 +74,7 @@ def summary(engine):
                                 "native": m.native, "hz": m.native_hz, "scaling": m.scaling})
     for gid in engine.games:
         gs = engine.gs(gid)
-        out["games"][gid] = {"settings": {k: v for k, v in gs.items() if k not in ("nicknames",)},
+        out["games"][gid] = {"settings": _own_settings(gs),
                              "running": engine.running.get(gid), "checks": [
                                  (c.key, c.ok, c.detail) for c in engine.checks(gid)]}
     if pc is not None:
@@ -62,13 +85,20 @@ def summary(engine):
 def create_support_file(engine):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     path = _desktop() / f"TrueStretch-support-{stamp}.zip"
+    names = sorted({n for gid in engine.games for n in engine.gs(gid).get("nicknames", {}).values()
+                    if isinstance(n, str) and len(n) > 2}, key=len, reverse=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("summary.json", json.dumps(summary(engine), indent=2, default=str))
         for f in sorted(LOG_DIR.glob("truestretch.log*")):
-            z.write(f, f"logs/{f.name}")
-        for f in (SETTINGS_FILE, STATE_FILE):
-            if f.is_file():
-                z.write(f, f.name)
+            text = _scrub(f.read_text(encoding="utf-8", errors="replace"))
+            for name in names:
+                text = text.replace(name, "<account>")
+            z.writestr(f"logs/{f.name}", text)
+        own = _settings_file()
+        if own is not None:
+            z.writestr(SETTINGS_FILE.name, own)
+        if STATE_FILE.is_file():
+            z.write(STATE_FILE, STATE_FILE.name)
         logs = sorted(GAME_LOG_DIR.glob("ShooterGame*.log"), key=lambda p: p.stat().st_mtime, reverse=True)[:2]
         for f in logs:
             z.writestr(f"valorant/{f.stem}-display.txt", _game_log_lines(f))

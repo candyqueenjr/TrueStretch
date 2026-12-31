@@ -69,7 +69,7 @@ class BackupsPage(Page):
         names = {gid: g.name for gid, g in self.engine.games.items()}
         for row, b in enumerate(self.backups):
             nick = self.engine.settings.data["games"].get(b.game_id, {}).get("nicknames", {}).get(b.target_key)
-            cells = [Done(nick) if nick else b.target_label, "Original" if b.kind == "original" else "Automatic",
+            cells = [Done(nick) if nick else self.engine.account_name(b.game_id, b.target_key, b.target_label), "Original" if b.kind == "original" else "Automatic",
                      b.created.strftime("%d %b %Y, %H:%M:%S"), names.get(b.game_id, b.game_id)]
             for col, text in enumerate(cells):
                 item = QTableWidgetItem(tr(text))

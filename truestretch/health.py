@@ -48,7 +48,7 @@ def checks(engine, gid, optimizer=None):
         accounts = sum(1 for t in targets if not t.is_default)
         add(Health("configs", g, f"{accounts} account{'s' if accounts != 1 else ''} found", GOOD,
                    "VALORANT keeps one settings file per account on this PC. TrueStretch stretches the ones "
-                   "ticked on the Accounts tab and backs each one up first."))
+                   "switched on under Game setup, Your accounts, and backs each one up first."))
     else:
         add(Health("configs", g, "No VALORANT settings yet", INFO,
                    "VALORANT creates its settings the first time you sign in. Just press Play stretched: after that "

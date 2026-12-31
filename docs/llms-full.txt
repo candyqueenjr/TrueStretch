@@ -22,7 +22,7 @@ Stretch levels TrueStretch offers (they keep your screen's height, so the pictur
 | Classic 4:3 | 1.33× wider | 1440 × 1080 | 1920 × 1440
 | Strong | 1.50× wider | 1280 × 1080 | 1704 × 1440
 | Extreme | 1.78× wider | 1080 × 1080 | 1440 × 1440
-- Version 3.9.0 · updated 30 December 2026
+- Version 3.9.1 · updated 31 December 2026
 - English and Spanish · uses the language of your Windows
 - One 24 MB file · no install · updates itself · removes itself cleanly
 - NVIDIA, AMD, Intel · desktops and laptops
@@ -50,7 +50,7 @@ Play stretched prepares everything and starts VALORANT. Menus stay normal; the s
 Adds the custom resolution to your graphics driver, sets full-screen scaling and the right game settings. No panels, no guides.
 03
 ### See your stretch
-Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Share makes a picture of your stretch for your friends. Two screens? Each one keeps its own size. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a small window for your second monitor.
+Normal next to stretched on one real game picture. Pick Light, Classic 4:3, Strong, Extreme or your own size and see it before you play. Share makes a picture of your stretch for your friends. Setups like Ranked and Fun bring back size and colours with one click. Two screens? Each one keeps its own size. Tune it live in a match with Ctrl+Alt+↑/↓ — or keys you pick, if another app holds those. While you play, the picture shows your game as it is right now, also in a small window for your second monitor.
 04
 ### Optimize Max
 Your score now and after, what holds VALORANT back, one button. And if an update changes a setting back, it tells you.
@@ -64,8 +64,8 @@ Something is wrong? Click the picture that looks like your screen (black bars, b
 ### Matches & servers
 After every match: average FPS, slow frames and what held the FPS back, kept for you with before/after Optimize Max. Plus your ping to every VALORANT server, measured by the game itself, and Riot's live status.
 08
-### Aim check
-Sensitivity, crosshair and 3D sound of every account side by side. See which account is the odd one out, what to type to match it, give each one your own name, and get the same aim in CS2, Apex Legends and Overwatch 2. Check my mouse measures your polling rate and says when Raw Input Buffer helps.
+### Your accounts
+Every account by the name you give it: choose which ones get stretched, and see sensitivity, crosshair and 3D sound side by side. It says which one is the odd one out and what to type to match it. Get the same aim in CS2, Apex Legends and Overwatch 2. Check my mouse measures your polling rate and says when Raw Input Buffer helps.
 09
 ### Game Color
 Vivid colours only while VALORANT is in front: NVIDIA digital vibrance or AMD saturation, back to normal the moment you alt-tab or close the game.
@@ -147,7 +147,7 @@ Nobody can promise that. TrueStretch is a third-party app. It changes your Windo
 ### 02Windows says “Windows protected your PC”
 That's normal for free programs that aren't code-signed yet. Click More info → Run anyway. See the messages as pictures, and drop your file there to check that it is the real one.
 ### 03My antivirus says it's a virus
-Some antivirus programs flag TrueStretch, and a few remove it: 7 of 66 scanners on VirusTotal on 30 December 2026 (version 3.8.6), Microsoft among them. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. Tell us the name it shows.
+Some antivirus programs flag TrueStretch, and a few remove it: 7 of 50 scanners on VirusTotal on 31 December 2026 (version 3.9.0), Microsoft among them. We believe these are false alarms: the program is new, isn't code-signed, is packed into one file, and changes display settings. You don't have to take our word for it. All the code is public, GitHub builds every release from it, and each release lists its SHA-256 so you can look the file up on VirusTotal. If you aren't sure, don't run it, and please don't turn your antivirus off for it. Tell us the name it shows.
 ### 04“Smart App Control blocked an app”
 Smart App Control blocks every program that isn't code-signed, with no Run anyway. Use the one-command install instead: it runs TrueStretch from its open-source code with the official Python and Qt, which are signed, so Windows allows them. Open PowerShell and paste:
 irm https://truestretch.pro/install.ps1 | iex
@@ -457,7 +457,7 @@ Source: https://truestretch.pro/resolucion-estirada-valorant/
 
 // Guía · VALORANT
 # Resolución estirada en VALORANT (2026)
-Actualizado el 30 de diciembre de 2026 · por candyqueenjr · cómo se hacen estas guías (en inglés)
+Actualizado el 31 de diciembre de 2026 · por candyqueenjr · cómo se hacen estas guías (en inglés)
 Respuesta corta: crea una resolución de 1440 × 1080 (en una pantalla 1920 × 1080) en el panel de tu gráfica, pon el escalado a pantalla completa, y cambia a ese tamaño solo cuando el mapa haya cargado. Los jugadores se ven 1.33 veces más anchos y sin barras negras.
 ## ¿Cómo se ve el estirado?
 Elige tu pantalla y un tamaño, y arrastra la línea.
@@ -481,7 +481,7 @@ Resoluciones estiradas para cada pantalla, y cuánto más anchos se ven los juga
 ## Con un clic: TrueStretch
 TrueStretch es gratis y de código abierto (Windows 10 y 11; NVIDIA, AMD e Intel) y hace todos esos pasos cuando pulsas Jugar estirado: los menús se quedan normales, la partida se estira al cargar el mapa y tu resolución normal vuelve al cerrar el juego. Antes de la primera partida lo pruebas en tu propia pantalla. Windows pide permiso de administrador una vez.
 Descargar TrueStretch gratis
-Algunos antivirus marcan el archivo: el 30 de diciembre de 2026, 7 de 66 en VirusTotal con la versión 3.8.6, Microsoft entre ellos. Creemos que son falsas alarmas; aquí puedes comprobar tu archivo (en inglés). Si no te fías, no lo abras.
+Algunos antivirus marcan el archivo: el 31 de diciembre de 2026, 7 de 50 en VirusTotal con la versión 3.9.0, Microsoft entre ellos. Creemos que son falsas alarmas; aquí puedes comprobar tu archivo (en inglés). Si no te fías, no lo abras.
 De dónde sale esto: los tamaños vienen de la misma lista que usa la aplicación. Los nombres de los menús son los del panel de cada fabricante y pueden cambiar un poco según la versión.
 ## Preguntas frecuentes
 ### ¿Cuál es la mejor resolución estirada para VALORANT?
@@ -526,7 +526,7 @@ The file check on our download page runs in your browser: it reads GitHub's publ
 - Other programs (VALORANT › Game setup › Your screens): during a match, and when you press Check now, TrueStretch reads from Windows how much of the graphics card each program uses (the numbers of Task Manager's GPU column) and which screen its window is on. Window contents and titles are never read. The result is kept in memory only and is gone when TrueStretch closes.
 - TrueStretch reads VALORANT's own settings files and log (%LOCALAPPDATA%\VALORANT\Saved) to set the resolution, to know when a match has loaded, and to show your match statistics, ping and account settings side by side. My PC also checks whether the game's logs closed normally and reads the date and cause of VALORANT's crash reports (Saved\Crashes); the raw crash text is never shown, stored or sent. Account IDs found in the log are never stored or shown in reports. It never reads game memory and never sends any of it anywhere.
 ## Support file
-Settings › Report a problem › Support file creates a zip on your Desktop with TrueStretch's logs and settings, a summary of your screens and graphics card, and only the display-related lines of VALORANT's log, with account IDs and web addresses removed. Nothing is uploaded: you decide whether to attach it to a bug report.
+Settings › Report a problem › Support file creates a zip on your Desktop with TrueStretch's logs and settings, a summary of your screens and graphics card, and only the display-related lines of VALORANT's log. Account IDs, web addresses and the names you gave your accounts and setups are removed. Nothing is uploaded: you decide whether to attach it to a bug report.
 ## TrueStretch Social (our posting tool)
 The TrueStretch team publishes its own update videos with a small tool called TrueStretch Social. It is used only for TrueStretch's own TikTok, YouTube, Instagram, Facebook and Threads accounts and is never offered to other people.
 - It asks each platform only for the account's basic profile (name, avatar, ID), permission to publish videos to that same account, on Instagram permission to answer the comments under our own posts, and the results of our own posts: views, likes, and the number of comments and followers.
@@ -762,7 +762,7 @@ Source: https://truestretch.pro/download/
 
 // Download
 # Download TrueStretch, and check that it's real
-Updated 30 December 2026 · by candyqueenjr · how these guides are made
+Updated 31 December 2026 · by candyqueenjr · how these guides are made
 Short answer: download one file and open it. Your browser and Windows may warn you, because the program is new and has no certificate yet. If a message names a virus, stop and check the file on this page first.
 Download for Windows
 ## What you see after the download
@@ -785,7 +785,7 @@ This shows that nobody changed the file on its way to you. It doesn't replace a 
 Some flag it. These are the numbers from VirusTotal, which runs a file through about 70 scanners. We believe the hits are false alarms, and we show them so you can decide yourself.
 TrueStretch on VirusTotal
 | Version and day | Flagged by | Which
-| 3.8.6, 30 December 2026 | 7 of 66 | Microsoft (Wacatac.B!ml), Bkav, CrowdStrike, Elastic, SentinelOne, Symantec and Tamiza.
+| 3.9.0, 31 December 2026 | 7 of 50 | Microsoft (Wacapew.C!ml), Bkav, Elastic, SecureAge, SentinelOne, Symantec and Tamiza.
 | 3.8.4, 28 December 2026 | 5 of 70 | Bkav, Elastic, Rising, SentinelOne and Symantec. Microsoft: nothing.
 | 3.8.3, 27 December 2026 | 5 of 70 | The same five. Microsoft: nothing.
 | 3.8.1, 26 December 2026 | 9 scanners | Microsoft was one of them (Yomal).
@@ -799,7 +799,7 @@ Smart App Control on Windows 11 stops programs without a certificate and has no 
 If something couldn't be put back, TrueStretch stays, because it keeps your old values.
 ## FAQ
 ### Is TrueStretch a virus?
-We say no, and you can check it: all the code is public and GitHub builds every release from it. Some scanners do flag the file. On 30 December 2026, 7 of 66 scanners on VirusTotal flagged version 3.8.6, Microsoft among them. If you aren't sure, don't run it.
+We say no, and you can check it: all the code is public and GitHub builds every release from it. Some scanners do flag the file. On 31 December 2026, 7 of 50 scanners on VirusTotal flagged version 3.9.0, Microsoft among them. If you aren't sure, don't run it.
 ### Why does my antivirus flag TrueStretch?
 We think it is because the program is new, has no certificate yet, is packed into one file and changes display settings. That looks unusual to scanners that guess from a file's shape. We can't see inside them, so this is our best explanation and not a proof.
 ### Windows deleted TrueStretch.exe. What now?

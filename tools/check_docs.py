@@ -34,7 +34,7 @@ STALE = {
     "| **Diagnostics** |": "Technical report (a button in Optimize Max)",
     "Aim tab": "VALORANT › Game setup",
     "Color tab": "VALORANT › Game setup",
-    "Accounts tab": "VALORANT › Advanced",
+    "Accounts tab": "VALORANT › Game setup",
     "Launch & tweaks tab": "VALORANT › Advanced",
     "Diagnostics tab": "the Technical report button in Optimize Max",
     "Matches page": "Performance › Matches",

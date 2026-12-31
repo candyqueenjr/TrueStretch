@@ -34,8 +34,8 @@ DOWNLOAD = "https://github.com/candyqueenjr/TrueStretch/releases/latest/download
 AUTHOR = {"@type": "Person", "name": "candyqueenjr", "url": "https://github.com/candyqueenjr"}
 UPDATED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-18", "about": "2026-12-12",
            "best-stretched-resolution-valorant": "2026-12-27", "stretched-resolution-laptop-valorant": "2026-12-27",
-           "nvidia-custom-resolution-valorant": "2026-12-20", "download": "2026-12-30",
-           "resolucion-estirada-valorant": "2026-12-30"}
+           "nvidia-custom-resolution-valorant": "2026-12-20", "download": "2026-12-31",
+           "resolucion-estirada-valorant": "2026-12-31"}
 # First day each page was online: never changes when a page is refreshed.
 PUBLISHED = {"valorant-error-codes": "2026-12-12", "best-valorant-settings": "2026-12-12", "about": "2026-12-12",
              "best-stretched-resolution-valorant": "2026-12-13", "nvidia-custom-resolution-valorant": "2026-12-20",
@@ -757,7 +757,7 @@ def laptop_page():
 
 
 # ---- The download page -----------------------------------------------------------------------------------------
-SCANNED = ("30 December 2026", "3.8.6", 7, 66, "Microsoft (Wacatac.B!ml), Bkav, CrowdStrike, Elastic, SentinelOne, Symantec and Tamiza")     # read on VirusTotal
+SCANNED = ("31 December 2026", "3.9.0", 7, 50, "Microsoft (Wacapew.C!ml), Bkav, Elastic, SecureAge, SentinelOne, Symantec and Tamiza")     # read on VirusTotal
 
 
 def next_steps():

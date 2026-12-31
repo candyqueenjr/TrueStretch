@@ -65,8 +65,8 @@ your file with it. The file isn't uploaded.
 ## Support file
 
 **Settings › Report a problem › Support file** creates a zip on *your* Desktop with TrueStretch's logs and settings, a summary of your
-screens and graphics card, and only the display-related lines of VALORANT's log, with account IDs and web addresses
-removed. Nothing is uploaded: you decide whether to attach it to a bug report.
+screens and graphics card, and only the display-related lines of VALORANT's log. Account IDs, web addresses and the names
+you gave your accounts and setups are removed. Nothing is uploaded: you decide whether to attach it to a bug report.
 
 ## TrueStretch Social (our posting tool)
 

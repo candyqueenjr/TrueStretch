@@ -2,6 +2,38 @@
 
 All notable changes to TrueStretch. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.9.1] — 2026-12-31
+
+Setups, and one list for the accounts. Patch: the owner's 12-16 rule ("every day, small numbers"); both live on tabs that exist.
+
+### Added
+- `setups.py`, `ui/setup_strip.py`, `Engine.use_setup`: size (with the screen it was saved on), Game Color and, on laptops, Play Mode under a name; six at most. The one in use is never stored: it is the one that matches the settings. On a screen of another shape `screensizes.carried` keeps players as wide. *Save as a setup* sits on the picture until the first one exists, then the tiles stand above it. Also in the tray menu.
+- *Not my account*: `not_mine` leaves an account out of `aim.findings`; `Finding.key` says which account a finding is about.
+
+### Changed
+- The account table under *Advanced* is gone; `ui/aim_tab.py` is the one list of accounts, first on *Game setup*, with the switch that stretches each. *Advanced* keeps the settings folder and the reset.
+- `Engine.usual_name`: an account without a name is "Account 2 · EU", numbered once and for good, everywhere instead of its code.
+- Website, README, llms.txt: VirusTotal numbers for 3.9.0 (7 of 50, Microsoft among them).
+
+### Fixed
+- `IniFile.save` keeps the file's date. "Last played" and the order of the accounts came from it, so after *Play stretched* every account had been played "now".
+- `support.create_support_file` copied settings.json and the logs as they are: account codes and the player's own names were in it, although the summary left them out.
+- `AimTab.refresh` replaced the row a name was being typed in.
+- "Accounts tab" in two messages.
+
+### Tests
+- `test_setups` (new, CI). `test_support` looks for codes and names in every file of the zip. `shots3`: `setups`, `setups-changed`, `setups-two`, `live-setups`, `setup:` (four states), `accounts` with a nameless account and someone else's.
+
+### Checked today (full QA, 2026-12-31)
+
+- ✅ **Every code file:** 167 files in 6 folders, 41,288 lines — all compile
+- ✅ **Lint (pyflakes) on every file:** no problems
+- ✅ **Every app module imports on its own:** yes
+- ✅ **Every flow tested:** 53/53 test files, 2,477 checks passed, 0 failed
+- ✅ **Code lines the tests run:** 89.3 % of the app (15,477 of 17,329 statements). Least covered: ui/main_window.py 70 %, ui/pages.py 73 %, nvdrs.py 75 %, engine.py 78 %, updater.py 79 %
+- ✅ **Website, README, docs:** check_docs + 385 local links on 14 pages (one generated page was out of date, built again)
+- ✅ **Every screen:** 475 screenshots (every page, tab and dialog; dark and light; 3 window sizes; and all of them in Spanish) — compared with the last release: of the 40 new and the 184 changed ones, one of every kind looked at
+
 ## [3.9.0] — 2026-12-30
 
 The app in Spanish. Minor: a second language is a new part of the app, seven days after 3.8.0.

@@ -112,6 +112,7 @@ class StretchView(QWidget):
     ready = Signal()                 # the picture is there (now, or once it has been downloaded)
     acted = Signal(str)              # a key or the button of the live bar was clicked (see LiveBar)
     shared = Signal()                # the Share button on the picture (only with share=True)
+    kept = Signal()                  # Save as a setup, next to it; only until the first setup exists (`can_keep`)
     _got = Signal(object)
 
     def __init__(self, parent=None, bar=True, share=False):
@@ -122,21 +123,14 @@ class StretchView(QWidget):
         self.bar = LiveBar(self) if bar else None
         if self.bar is not None:
             self.bar.acted.connect(self.acted)
-        self.share_btn = None
+        self.share_btn = self.keep_btn = None
+        self.can_keep = False
         if share:
-            self.share_btn = QPushButton(self)
-            self.share_btn.setText("Share")
-            self.share_btn.setObjectName("OnPicture")
-            self.share_btn.setFont(button_font(10))
-            self.share_btn.setIcon(icons.icon("external", PAPER, 15, gap=5))
-            self.share_btn.setIconSize(QSize(20, 15))
-            self.share_btn.setCursor(Qt.PointingHandCursor)
-            self.share_btn.setToolTip("Your stretch as a picture, normal next to stretched: copy it into a chat or save it")
-            self.share_btn.setStyleSheet(f"""
-                #OnPicture {{ background:{INK}; color:{PAPER}; border:1px solid #5d7183; padding:6px 12px; }}
-                #OnPicture:hover, #OnPicture:focus {{ background:#223444; border-color:{PAPER}; }}""")
-            self.share_btn.clicked.connect(self.shared)
-            self.share_btn.hide()
+            self.share_btn = self._on_picture("Share", "external", self.shared,
+                                              "Your stretch as a picture, normal next to stretched: copy it into a chat or save it")
+            self.keep_btn = self._on_picture("Save as a setup", "star", self.kept,
+                                             "Keep this size, your colours and laptop power under a name like Ranked or Fun. "
+                                             "One click brings it back")
         self.pixmap = QPixmap()
         self.split = SPLIT
         self.factor = 1.0             # what is drawn (glides to the target)
@@ -156,6 +150,22 @@ class StretchView(QWidget):
         self.anim.valueChanged.connect(self._glide)
         self._got.connect(self._use)
         self.pixmap = picture()
+
+    def _on_picture(self, text, icon, signal, tip):
+        b = QPushButton(self)
+        b.setText(text)
+        b.setObjectName("OnPicture")
+        b.setFont(button_font(10))
+        b.setIcon(icons.icon(icon, PAPER, 15, gap=5))
+        b.setIconSize(QSize(20, 15))
+        b.setCursor(Qt.PointingHandCursor)
+        b.setToolTip(tip)
+        b.setStyleSheet(f"""
+            #OnPicture {{ background:{INK}; color:{PAPER}; border:1px solid #5d7183; padding:6px 12px; }}
+            #OnPicture:hover, #OnPicture:focus {{ background:#223444; border-color:{PAPER}; }}""")
+        b.clicked.connect(lambda _=False: signal.emit())
+        b.hide()
+        return b
 
     # ---- the picture --------------------------------------------------------
 
@@ -265,12 +275,16 @@ class StretchView(QWidget):
         self._place_share()
 
     def _place_share(self):
-        """Bottom right, above the credit. Not during a session, and not when nothing is stretched."""
+        """Bottom right, above the credit: Save as a setup, Share. Not during a session, and not when nothing is stretched."""
         if self.share_btn is None:
             return
         size = self.share_btn.sizeHint()
         self.share_btn.setGeometry(self.width() - size.width() - 14, self.height() - size.height() - 30, size.width(), size.height())
-        self.share_btn.setVisible(self.has_picture() and self.live is None and self.chosen > 1.004)
+        shown = self.has_picture() and self.live is None and self.chosen > 1.004
+        self.share_btn.setVisible(shown)
+        keep = self.keep_btn.sizeHint()
+        self.keep_btn.setGeometry(self.share_btn.x() - keep.width() - 8, self.share_btn.y(), keep.width(), size.height())
+        self.keep_btn.setVisible(shown and self.can_keep)
 
     # ---- painting -----------------------------------------------------------
 

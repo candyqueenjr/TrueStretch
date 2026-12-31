@@ -126,6 +126,9 @@ class Valorant(Game):
             "revert_on_exit": True, "revert_on_app_exit": True,
             "patchline": "live", "launch_timeout_min": 10,
             "excluded": [], "nicknames": {}, "gpu_scaling_confirmed": False,
+            "account_numbers": {},        # "Account 1", "Account 2": which one is which stays the same
+            "not_mine": [],               # accounts of someone else on this PC: left out of the aim comparison
+            "setups": [],                 # size, colours and laptop power under a name (setups.py)
             "auto_scaling": True,
             "game_color": False, "game_color_level": "medium",
             "mouse_dpi": 800,

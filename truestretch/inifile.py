@@ -123,6 +123,10 @@ class IniFile:
         if self.lossy:
             raise OSError(f"{self.path.name} has characters TrueStretch can't read safely, so it wasn't changed")
         data = self.text.encode(self.encoding)
+        try:
+            was = self.path.stat()              # the file's date says when the GAME wrote it ("Last played"): keep it
+        except OSError:
+            was = None
         with _WRITE_LOCK:
             fd, tmp = tempfile.mkstemp(prefix=f".{self.path.name}.", suffix=".truestretch.tmp",
                                        dir=str(self.path.parent))
@@ -131,6 +135,8 @@ class IniFile:
                     f.write(data)
                     f.flush()
                     os.fsync(f.fileno())
+                if was is not None:
+                    os.utime(tmp, ns=(was.st_atime_ns, was.st_mtime_ns))
                 os.replace(tmp, self.path)
             except BaseException:
                 try:

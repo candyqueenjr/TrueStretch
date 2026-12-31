@@ -1126,6 +1126,9 @@ engine.refresh(quiet=True)
 from datetime import datetime as _dt                              # noqa: E402
 from truestretch import aim as _aim                               # noqa: E402
 from truestretch.games.base import ConfigTarget as _Target         # noqa: E402
+from truestretch.ui.aim_tab import Account as AccountInfo          # noqa: E402
+from datetime import timedelta as _delta                          # noqa: E402
+from PySide6.QtWidgets import QPushButton as _QPB2                 # noqa: E402
 
 _cross = _aim.Crosshair(name="Small cross", color=(0, 255, 0), outline=False,
                         inner=_aim.Lines(show=True, thickness=2, length=4, length_vertical=4, offset=2, opacity=1),
@@ -1214,7 +1217,7 @@ at.set_demo(_mixed); pump(0.1)
 check("23.3 cm" in _words(at.rows[0]), "the turn distance follows the DPI")
 at.dpi.setValue(800)
 at.set_demo([_aim.Aim(a.key, a.name, 0.35, 1.0, 1.0, True, _cross, 1, a.last_signed_in) for a in _mixed]); pump(0.1)
-check(at.state.text() == "All the same" and at.state.property("badge") == "success"
+check(at.state.text() == "All aim the same" and at.state.property("badge") == "success"
       and "All 3 accounts aim the same" in _words(at), "matching accounts get a green verdict")
 # mouse check (3.7.0): a button in the Aim card, the result remembered, Raw Input Buffer named per account
 check(at.btn_mouse.isVisible() and at.btn_mouse.text() == "Check my mouse" and not at.mouse_rate.isVisible(),
@@ -1236,7 +1239,7 @@ check("Raw Input Buffer" not in _words(at), "a 1000 Hz mouse adds nothing to the
 engine.gs("valorant").pop("mouse_hz", None); engine.gs("valorant").pop("mouse_checked", None)
 at.set_demo([]); pump(0.1)
 check(at.btn_mouse.isVisible(), "the mouse check is there even before any account played")
-check(at.state.text() == "No accounts yet" and at.accounts_card.isHidden()
+check(at.state.text() == "No accounts yet" and not at.new_row.isVisible() and not at.dpi_box.isVisible()
       and "appear here by themselves" in _words(at), "no accounts: a plain explanation, no empty list")
 
 # reading through the engine: one invented account folder, plus the default file that must be skipped
@@ -1260,11 +1263,58 @@ real_targets, engine.targets = engine.targets, lambda gid: [
 at._demo, at._key = False, None
 at.refresh(); pump(0.1)
 check(len(at.aims) == 1 and abs(at.aims[0].sens - 0.42) < 1e-9 and at.aims[0].hrtf is False
-      and at.aims[0].name == "Account acc-eu" and at.aims[0].found,
+      and at.aims[0].name.startswith("Account ") and "acc" not in at.aims[0].name and at.aims[0].found,
       "the tab reads each account's own file and skips the default-for-new-accounts file")
-check(at.rows[0].sound.value.text() == "Off" and "standard crosshair" in at.rows[0].crosshair_line.text(),
+check(at.rows[0].sound.value.text() == "Off" and "standard crosshair" in at.rows[0].preview.toolTip(),
       "an account without a saved crosshair says so")
+# one list for everything about an account (3.9.1): name, when it played, stretched or not, someone else's
+_day = _dt.now().replace(hour=15, minute=41)
+_acc = {"a": AccountInfo("a", played=_day), "b": AccountInfo("b", played=_day - _delta(days=1)),
+        "c": AccountInfo("c", named=False, played=_dt(2025, 3, 2), state="bars")}
+at.set_demo(_mixed, _acc); pump(0.1)
+r1, r2, r3 = at.rows
+check("Played today, 15:41" in _words(r1) and "Signed in last" in _words(r1) and "Played yesterday" in _words(r2)
+      and "Played 02 Mar 2025" in _words(r3), "each account says when it was played")
+check(r1.btn_name.text() == "" and r3.btn_name.text() == "Name it", "an account without a name asks for one in words")
+check([r.state.text() for r in at.rows] == ["Ready", "Ready", "With Play"], "accounts that differ say how")
+_off = [b for b in at.findChildren(_QPB2) if b.text() == "Not my account" and b.isVisible()]
+check(len(_off) == 1, "a difference can be answered with Not my account, offered once per account")
+_off[0].click(); pump(0.1)
+check(at.state.text() == "All aim the same" and "Both accounts aim the same" in _words(at) and not at.rows[1].differs
+      and at.rows[1].btn_mine.isVisible(), "someone else's account isn't compared any more")
+at.rows[1].btn_mine.click(); pump(0.1)
+check(at.state.text() == "2 differences", "It's mine compares it again")
+r1 = at.rows[0]
+r1.btn_name.click(); r1.name_edit.setText("Half a na"); at._key = None; at.refresh(); pump(0.05)
+check(at.rows[0] is r1 and r1.name_edit.text() == "Half a na", "a refresh never takes the list away while a name is typed")
+r1.name_edit.setText("Main account"); r1.name_edit.editingFinished.emit(); pump(0.05)
+check(not r1.editing(), "...and it goes on afterwards")
+at._demo, at._key = False, None
+at.refresh(); pump(0.1)
+_row, _gs = at.rows[0], engine.gs("valorant")
+check(at.new_row.isVisible() and at.new_toggle.isChecked(), "accounts that sign in later have one quiet line")
+_row.used.click(); pump(0.4)
+check("acc-eu" in _gs["excluded"] and "Stays normal" in _words(at.rows[0]) and not at.rows[0].used.isChecked(),
+      "the switch leaves an account normal")
+at.rows[0].used.click(); pump(0.4)
+check("acc-eu" not in _gs["excluded"] and at.rows[0].used.isChecked(), "...and stretches it again")
+at.new_toggle.click(); pump(0.3)
+check("_default" in _gs["excluded"], "new accounts can stay normal too")
+at.new_toggle.click(); pump(0.3)
+_gs["account_numbers"] = {}
 engine.targets = real_targets
+_known = engine.targets("valorant")
+_codes = [t.key for t in _known if not t.is_default]
+check([engine.usual_name("valorant", t) for t in _known if not t.is_default] == ["Account 1 · EU", "Account 2 · NA"]
+      or sorted(engine.usual_name("valorant", t)[:9] for t in _known if not t.is_default) == ["Account 1", "Account 2"],
+      "accounts are numbered, their code is never shown")
+_was = dict(_gs["account_numbers"])
+engine.targets = lambda gid: list(reversed(real_targets(gid)))
+check([engine.usual_name("valorant", t)[:9] for t in engine.targets("valorant") if not t.is_default]
+      == [f"Account {_was[k]}" for k in reversed(_codes)], "and keep their number when another one played last")
+engine.targets = real_targets
+check(engine.account_name("valorant", _codes[0], "x").startswith("Account ") and engine.account_name("valorant", "gone", "Account 99") == "Account 99"
+      and engine.account_name("nogame", "x", "Old") == "Old", "Backups uses the same names; a deleted account keeps its old one")
 game.show_tab("resolution"); pump(0.05)
 
 # ---- 2.9.0: hotkeys skip keys another program holds; every hint names the working keys -----------------------
@@ -1526,23 +1576,10 @@ _pm.power = _real_power
 
 
 # ---- Design pass 3.2.1: one name per action, no repeated status, plain account words --------------------------
-import tempfile as _tf                                       # noqa: E402
-from types import SimpleNamespace as _NS                     # noqa: E402
 from PySide6.QtWidgets import QPushButton as _QPB            # noqa: E402
-from truestretch.ui.game_page import account_state           # noqa: E402
 _names = {b.text().lower() for b in win.findChildren(_QPB)}
 check(not _names & {"rescan", "scan again", "re-check display"} and "check again" in _names,
       "every re-read button is called Check again")
-_tmpf = Path(_tf.mkdtemp()) / "GameUserSettings.ini"
-_tmpf.write_text("x")
-check(account_state(_NS(path=_tmpf, stretched=True)) == "Ready — fills the screen", "a set-up account reads Ready")
-check(account_state(_NS(path=_tmpf, stretched=False)).startswith("Black bars — Play"),
-      "a letterboxed account says Play fixes it")
-check(account_state(_NS(path=_tmpf, stretched=False), ticked=False) == "Black bars (not ticked)",
-      "an unticked account doesn't promise a fix")
-check(account_state(_NS(path=_tmpf.with_name("gone.ini"), stretched=False)) == "Fresh file on next Play",
-      "a reset file")
-check(game.tree.headerItem().text(2) == "In VALORANT", "the account column has a plain name")
 win.navigate("game:valorant"); game.show_tab("resolution"); game.refresh(); pump(0.1)
 check(game.avail.isHidden() == bool(engine.stretch_mode("valorant")), "the size row shows only when the size needs a word")
 _size = win.size()

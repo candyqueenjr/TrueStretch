@@ -165,13 +165,20 @@ page = win.pages["game:valorant"]
 check(win.play_btn.text() in ("Jugar estirado", "Jugar") and win.play_says in ("Play stretched", "Play"), "PLAY is Spanish, the program still knows it by its name")
 check(page.tabs.tabText(0) == "Estirado", "the tabs follow")
 check(page.auto_hint is not None, "the hint under automatic stretching is still found")
-page._tree_key = None
-page._fill_tree(engine.targets("valorant"))
-names = [page.tree.topLevelItem(i).text(0) for i in range(page.tree.topLevelItemCount())]
-check(names[0] == "Light", f"an account keeps the player's name ({names})")
-item = page.tree.topLevelItem(1)
-page._tree_changed(item, 0)
-check(item.data(0, 0x0100) not in engine.gs("valorant")["nicknames"], "a translated standard name isn't saved as the player's own")
+page.show_tab("accounts")
+pump()
+names = [r.title.text() for r in page.aim.rows]
+check(names[0] == "Light" and names[1].startswith("Cuenta "), f"an account keeps the player's name, the others are numbered ({names})")
+row = page.aim.rows[1]
+row.edit_name()
+row.name_edit.editingFinished.emit()
+pump()
+check(row.aim.key not in engine.gs("valorant")["nicknames"], "a translated standard name isn't saved as the player's own")
+engine.save_setup("valorant", "Fun")
+page.show_tab("resolution")
+pump()
+check(page.setups.tiles[0].choice.name == "Fun" and "Divertida" not in page.setups.tiles[0].accessibleName(), "a setup keeps the player's name")
+engine.delete_setup("valorant", "Fun")
 check(all(c.title.isascii() or "×" in c.title for c in engine.checks("valorant")), "the engine itself stays English (log, support file)")
 win._say_language()
 win._say_language()

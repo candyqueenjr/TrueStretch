@@ -101,7 +101,11 @@ app_logs.mkdir()
 (app_logs / "truestretch.log").write_text("app log", encoding="utf-8")
 (app_logs / "truestretch.log.1").write_text("older app log", encoding="utf-8")
 settings = tmp / "settings.json"
-settings.write_text("{}", encoding="utf-8")
+ACC = "0123abcd-4567-89ef-0123-456789abcdef-eu"
+settings.write_text(json.dumps({"app": {"theme": "dark"}, "games": {"valorant": {
+    "width": 1440, "nicknames": {ACC: "My main account"}, "account_numbers": {ACC: 1}, "excluded": [ACC], "not_mine": [ACC, ACC],
+    "setups": [{"name": "For Anna", "size": [1440, 1080]}]}}}), encoding="utf-8")
+(app_logs / "truestretch.log").write_text(f"app log Set up My main account in {ACC}", encoding="utf-8")
 support.LOG_DIR, support.SETTINGS_FILE, support.STATE_FILE = app_logs, settings, tmp / "no-session.json"
 support.GAME_LOG_DIR = game_logs
 out_dir = tmp / "desk"
@@ -117,8 +121,19 @@ with zipfile.ZipFile(path) as z:
     check("no-session.json" not in names, "a missing session file is skipped")
     check(json.loads(z.read("summary.json"))["games"]["valorant"]["settings"]["height"] == 1080,
           "summary.json reads back")
+    own = json.loads(z.read("settings.json"))["games"]["valorant"]
+    everything = " ".join(z.read(n).decode("utf-8", "replace") for n in names)
+    check(own["width"] == 1440 and own["excluded"] == 1 and own["not_mine"] == 2 and own["setups"] == [{"size": [1440, 1080]}],
+          "settings.json says how many accounts, not which")
+    check("0123abcd" not in everything and "My main account" not in everything and "For Anna" not in everything,
+          "no account code and no name the player gave, in no file of the zip")
     game_txt = z.read("valorant/ShooterGame-display.txt").decode("utf-8")
     check("gg wp" not in game_txt and "0f3a5c1e" not in game_txt, "the zipped game log has no chat and no ids")
+
+settings.write_text("not json", encoding="utf-8")
+check(support._settings_file().startswith("unreadable"), "damaged settings are reported, never copied")
+settings.unlink()
+check(support._settings_file() is None, "no settings file yet: left out")
 
 print("\n" + (f"{len(FAILED)} FAILED" if FAILED else "ALL PASSED"))
 sys.exit(1 if FAILED else 0)

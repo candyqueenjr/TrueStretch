@@ -95,14 +95,14 @@ OUT = Path(os.environ.get("SHOT_OUT", str(Path(__file__).resolve().parent / "out
 OUT.mkdir(parents=True, exist_ok=True)
 SIZES = [tuple(int(v) for v in s.split("x")) for s in os.environ.get("SHOT_SIZES", "1440x900,1100x760,900x620").split(",")]
 THEMES = os.environ.get("SHOT_THEMES", "dark").split(",")
-ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:power-desktop,game:valorant:accounts,game:valorant:display,game:valorant:launch,"
+ALL_PAGES = ("game:valorant,game:valorant:servers,game:valorant:color,game:valorant:aim,game:valorant:power,game:valorant:power-battery,game:valorant:power-desktop,game:valorant:accounts,game:valorant:setups,game:valorant:setups-changed,game:valorant:setups-two,game:valorant:live-setups,game:valorant:display,game:valorant:launch,"
              "optimize,optimize:open,optimize:back,optimize:done,optimize:first,optimize:result,optimize:everything,matches,"
              "matches:empty,mypc,settings,settings:backups,settings:about,welcome:0,welcome:1,welcome:2,welcome:3,welcome:3-fills,welcome:3-bars,welcome:3-still,welcome:4,"
              "game:valorant:ready,game:valorant:two,game:valorant:unplugged,game:valorant:missing,welcome:1-missing,game:valorant:custom,game:valorant:offline,game:valorant:problems,"
              "game:valorant:tested,game:valorant:bars,game:valorant:live-waiting,game:valorant:live-first,game:valorant:live-menu,game:valorant:live-match,"
              "game:valorant:live-starting,game:valorant:live-outside,game:valorant:live-again,game:valorant:live-paused,game:valorant:live-native,game:valorant:live-offline,"
              "mini,mini:match,mini:menu,mini:first,"
-             "share,share:tall,share:saved,undoall,remove,remove:nothing,remove:last,remove:two,remove:partial,"
+             "share,share:tall,share:saved,setup,setup:laptop,setup:same,setup:rename,undoall,remove,remove:nothing,remove:last,remove:two,remove:partial,"
              "welcome:1-downloading,welcome:4-downloading,welcome:4-bars,update,troubleshoot,troubleshoot:bars,troubleshoot:still,troubleshoot:drivers,troubleshoot:letterbox,troubleshoot:slim,troubleshoot:blurry,troubleshoot:stuck,troubleshoot:keys,troubleshoot:taken,troubleshoot:sound,troubleshoot:sound-fine,troubleshoot:code,troubleshoot:low,troubleshoot:small,troubleshoot:small-still,troubleshoot:small-taken,confirm,report,mouse,mouse:8000")
 PAGES = os.environ.get("SHOT_PAGES", ALL_PAGES).split(",")
 SCROLL = float(os.environ.get("SHOT_SCROLL", "0"))
@@ -198,6 +198,29 @@ def demo_aims(same=False):
             Aim("b", "Second account", 0.35 if same else 0.5, 1.0, 1.0, True if same else False,
                 cross if same else dot, 2),
             Aim("c", "Ranked with friends", 0.35, 1.0, 1.0, True, cross, 1)]
+
+
+def demo_accounts(kind="aim"):
+    """What the list says besides the aim. "accounts": one without a name, one someone else's, one left normal."""
+    from truestretch.ui.aim_tab import Account
+    t = datetime.now().replace(hour=15, minute=41)
+    if kind != "accounts":
+        return {k: Account(k, played=t - timedelta(days=d)) for k, d in (("a", 0), ("b", 1), ("c", 12))}
+    return {"a": Account("a", played=t), "b": Account("b", played=t - timedelta(days=1), mine=False, used=False),
+            "c": Account("c", named=False, played=t - timedelta(days=12), state="bars")}
+
+
+def demo_setups(kind):
+    """Example setups; "changed": something else is set now. For the page and nothing else (never saved)."""
+    from truestretch import setups
+    native = e.native_mode("valorant").size
+    presets = e.games["valorant"].presets_for(*native)
+    gs["setups"] = []
+    base = dict(refresh="max", play_mode=None, native=list(native))
+    setups.save(gs, "Ranked", dict(base, size=[gs["width"], gs["height"]], color=True, level="medium"))
+    setups.save(gs, "Fun", dict(base, size=[presets[-1].width, presets[-1].height], color=True, level="max"))
+    setups.save(gs, "Practice", dict(base, size=[presets[0].width, presets[0].height], color=False, level="medium"))
+    gs.update(game_color=kind != "changed", game_color_level="medium")
 
 
 def demo_status():
@@ -322,6 +345,14 @@ def make_dialog(key):
             d.btn_show.show()
             d._say("Saved as VALORANT stretched 1440x1080.png.")
         return d
+    if kind == "setup":                       # Save as a setup: :laptop, :same = a name that is there, :rename
+        from truestretch.engine import SetupChoice
+        from truestretch.ui.setup_strip import SetupDialog
+        c = SetupChoice("Fun" if arg == "rename" else "", (1920, 1080), (1440, 1080), "medium", True if arg == "laptop" else None, True)
+        d = SetupDialog(c, ["Ranked", "Fun"] if arg in ("same", "rename") else [], win, "Fun" if arg == "rename" else "")
+        if arg == "same":
+            d.edit.setText("Ranked")
+        return d
     if kind == "troubleshoot":
         return demo.wrong(win, arg)
     if kind == "confirm":
@@ -424,8 +455,11 @@ def shoot_page(page, w, h, prefix):
         if tab in ("tested", "bars"):             # an example answer of Test stretch: the desktop isn't touched
             e.remember_test("valorant", "fills" if tab == "tested" else "bars")
             tab = "resolution"
-        demo_live(tab[5:] if tab.startswith("live-") else "")
+        demo_live("match" if tab == "live-setups" else tab[5:] if tab.startswith("live-") else "")
         kept = {k: (list(v) if isinstance(v, list) else v) for k, v in gs.items()}
+        saved = tab.split("setups")[1].lstrip("-") if "setups" in tab else None
+        if saved is not None:
+            tab = "two" if saved == "two" else "live-match" if tab == "live-setups" else "ready"
         special = tab if tab in ("two", "unplugged", "missing") else ""
         if special in ("two", "unplugged"):       # a desk monitor and a laptop screen, each with its own size
             invent_screens("1920x1080,1920x1200")
@@ -447,6 +481,8 @@ def shoot_page(page, w, h, prefix):
         demo_stretch(state)
         if special in ("two", "unplugged"):
             gs["width"], gs["height"] = size
+        if saved is not None:
+            demo_setups(saved)
         win.pages[key].show_tab("resolution" if state or tab.startswith("live-") else "aim" if tab == "aim-same" else "power" if tab.startswith("power") else
                                 tab or "resolution")
         if tab.startswith("power"):
@@ -457,8 +493,11 @@ def shoot_page(page, w, h, prefix):
         else:
             from truestretch import playmode as _pm
             win.engine.power = _pm.Power(True, False, 87)
-        if tab in ("aim", "aim-same"):
-            win.pages[key].aim.set_demo(demo_aims(same=tab == "aim-same"))
+        if tab in ("aim", "aim-same", "accounts"):
+            aims = demo_aims(same=tab == "aim-same")
+            if tab == "accounts":
+                aims[2].name = "Account 3 · EU"
+            win.pages[key].aim.set_demo(aims, demo_accounts(tab))
         if tab == "servers":
             win.navigate("servers")
             win.pages["servers"].servers.set_demo(demo_pings(), demo_status(), now=datetime(2026, 11, 22, 20, 0))
@@ -484,6 +523,9 @@ def shoot_page(page, w, h, prefix):
     name = f"{prefix}{page.replace(':', '-')}-{w}x{h}{'-s%d' % int(SCROLL * 100) if SCROLL else ''}.png"
     win.grab().save(str(OUT / name))
     print("saved", name)
+    if key.startswith("game:") and saved is not None and not page_done:
+        gs.update(kept)
+        gs.pop("setups", None)
     if page_done:
         e.info["valorant"].installed = was_installed
         gs.update(kept)
@@ -512,7 +554,7 @@ def shoot_dialog(page, prefix):
     pump(0.1)
 
 
-DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse", "mini", "share", "remove")
+DIALOGS = ("welcome", "update", "troubleshoot", "confirm", "report", "changes", "undoall", "mouse", "mini", "share", "remove", "setup")
 for theme_name in THEMES:
     prefix = f"{theme_name}-" if len(THEMES) > 1 or os.environ.get("SHOT_PREFIX") else ""
     if theme.palette() is not theme.resolve(theme_name):

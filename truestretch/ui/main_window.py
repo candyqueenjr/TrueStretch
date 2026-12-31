@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QFileDialog,
                                QMessageBox, QPushButton, QStackedWidget, QSystemTrayIcon, QTabBar, QWidget)
 
 from .. import APP_NAME, VERSION, display, hotkeys, language
+from ..language import Done
 from ..engine import MonitorDriversOn, StretchError
 from ..paths import log, resource_path
 from ..readcache import reads
@@ -1108,6 +1109,10 @@ class MainWindow(QMainWindow):
         self.tray_actions = {}
         for gid, game in self.engine.games.items():
             self.tray_actions[gid] = menu.addAction(f"Play {game.name} stretched", lambda g=gid: self.play(g))
+        self.tray_setups = QMenu(menu)                  # "Ranked", "Fun": only there once the player has saved some
+        self.tray_setups.aboutToShow.connect(self._fill_tray_setups)
+        self.tray_setups_action = menu.addMenu(self.tray_setups)
+        self.tray_setups_action.setText("Setups")
         self.tray_revert = menu.addAction("Back to normal resolution", lambda: self.engine.revert_display("tray"))
         menu.addSeparator()
         menu.addAction(f"Open {APP_NAME}", self.bring_to_front)
@@ -1115,9 +1120,17 @@ class MainWindow(QMainWindow):
         menu.addAction("Quit", self.quit)
         return menu
 
+    def _fill_tray_setups(self):
+        self.tray_setups.clear()
+        for c in self.engine.setup_choices(self.gid):
+            action = self.tray_setups.addAction(Done(c.name), lambda n=c.name: self.engine.use_setup(self.gid, n))
+            action.setCheckable(True)
+            action.setChecked(c.chosen)
+
     def _refresh_tray(self):
         if not self.tray:
             return
+        self.tray_setups_action.setVisible(bool(self.engine.gs(self.gid).get("setups")))
         for gid, action in self.tray_actions.items():
             info = self.engine.info.get(gid)
             action.setEnabled(not self.engine.running.get(gid) and bool(info and info.installed))

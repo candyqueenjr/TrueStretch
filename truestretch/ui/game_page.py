@@ -2,8 +2,7 @@
 
 from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QHeaderView, QLabel,
-                               QMessageBox, QSpinBox, QTabWidget, QTreeWidget, QTreeWidgetItem, QWidget)
+from PySide6.QtWidgets import QButtonGroup, QComboBox, QLabel, QMessageBox, QSpinBox, QTabWidget, QWidget
 
 from .. import APP_NAME, display, hotkeys
 from ..engine import StretchError
@@ -19,20 +18,11 @@ from .aim_tab import AimTab
 from .color_tab import ColorTab
 from .power_tab import PowerTab
 from .screen_strip import ScreenStrip
+from .setup_strip import SetupDialog, SetupStrip
 from .share import ShareDialog, Stretch
 from .stretch_view import StretchView
-from .widgets import (Badge, BriefLabel, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
+from .widgets import (Badge, Card, CheckRow, ResolutionTile, Segmented, SettingsGroup, ToggleSwitch, button,
                       divider, game_pixmap, hbox, label, stretch_factor, vbox)
-
-def account_state(target, ticked=True):
-    """The account list's "In VALORANT" column in plain words (the raw "1920 × 1080 · stretched" read like a
-    contradiction: Fill at the native size is what makes the stretch work)."""
-    if not target.path.exists():
-        return "Fresh file on next Play"
-    if target.stretched:
-        return "Ready — fills the screen"
-    return "Black bars — Play fixes it" if ticked else "Black bars (not ticked)"
-
 
 # What Play stretched does for a check that isn't done yet (Check.auto).
 PLAY_DOES = {"monitors": "turns the monitor drivers off", "configs": "sets up the settings files"}
@@ -85,7 +75,6 @@ class GamePage(Page):
         self.gid = game_id
         self.game = engine.games[game_id]
         self._checks_open = False
-        self._tree_key = None
         self._build_header()
         self.tabs = FitTabs()
         from .theme import button_font
@@ -102,10 +91,9 @@ class GamePage(Page):
             layout.setSpacing(28)
             self._groups[key] = layout
             self.tabs.addTab(page, title)
-        self._build_color_tab()
         self._build_aim_tab()
+        self._build_color_tab()
         self._build_power_tab()
-        self._build_accounts_tab()
         self._build_display_tab()
         self._build_launch_tab()
         for layout in self._groups.values():
@@ -125,7 +113,7 @@ class GamePage(Page):
             w = w.parentWidget()
 
     def _tab_switched(self, index):
-        """Each tab fills itself only while it's on screen, so opening one must refresh it (Accounts, Display and
+        """Each tab fills itself only while it's on screen, so opening one must refresh it (Game setup, Display and
         Launch used to show what they had at the last engine change until something else happened)."""
         self._fit_tab(index)
         self.verticalScrollBar().setValue(0)         # the tabs share one scroll: each opens at its top
@@ -214,7 +202,7 @@ class GamePage(Page):
 
     TAB_KEYS = ["resolution", "setup", "advanced"]          # the three tabs, in order
     SECTION_TAB = {"resolution": 0, "stretch": 0, "setup": 1, "color": 1, "aim": 1, "power": 1, "screens": 1,
-                   "advanced": 2, "accounts": 2, "display": 2, "launch": 2}
+                   "accounts": 1, "advanced": 2, "display": 2, "launch": 2}
 
     def show_tab(self, name):
         """Open the tab that holds `name` (an old tab name like "aim" still works and scrolls to that section).
@@ -224,7 +212,7 @@ class GamePage(Page):
             return
         self.tabs.setCurrentIndex(self.SECTION_TAB.get(name, 0))
         section = getattr(self, "_sections", {}).get(name)
-        if section is None:
+        if section is None or name in ("aim", "accounts"):          # the first card of its tab
             self.verticalScrollBar().setValue(0)
         else:
             from PySide6.QtCore import QTimer
@@ -252,6 +240,31 @@ class GamePage(Page):
         if dialog is not None:
             dialog.exec()
 
+    def setup_dialog(self, old=""):
+        """The window that asks for a name; None while no screen can be asked for its size."""
+        choice = self.engine.setup_now(self.gid, old)
+        if choice is None:
+            return None
+        return SetupDialog(choice, [c.name for c in self.engine.setup_choices(self.gid)], self.window, old)
+
+    def _setup_asked(self, what, name):
+        engine, gid = self.engine, self.gid
+        if what == "keep":
+            engine.save_setup(gid, name)
+        elif what == "delete":
+            engine.delete_setup(gid, name)
+        else:
+            dialog = self.setup_dialog(name if what == "rename" else "")
+            if dialog is None or not dialog.exec():
+                return
+            if what == "rename":
+                engine.rename_setup(gid, name, dialog.name())
+                return
+            name = dialog.name()
+            if engine.save_setup(gid, name):
+                self.window.toast.show_message("success", f"{name} is saved. One click brings it back.")
+        self.setups.setFocus()
+
     @staticmethod
     def _auto_text():
         return ("Stretched once the map has loaded, normal in menus and agent select. "
@@ -275,7 +288,11 @@ class GamePage(Page):
         block.setObjectName("Transparent")
         self.strip = ScreenStrip()                   # two screens: which one you play on, each with its own size
         self.strip.picked.connect(lambda device: self.engine.choose_screen(self.gid, device))
-        block.setLayout(vbox(self.strip, self.view, card, spacing=0))
+        self.setups = SetupStrip()                   # "Ranked", "Fun": nothing here until the player saves the first one
+        self.setups.picked.connect(lambda name: self.engine.use_setup(self.gid, name))
+        self.setups.asked.connect(self._setup_asked)
+        self.view.kept.connect(lambda: self._setup_asked("add", ""))
+        block.setLayout(vbox(self.strip, self.setups, self.view, card, spacing=0))
         layout.addWidget(block)
         layout.addWidget(self.action_card)
         self.size_hint = label("", "Muted", wrap=True)          # names the live hotkeys: set in refresh
@@ -344,14 +361,14 @@ class GamePage(Page):
 
     def _fit_picture(self):
         """The picture takes what's left of the window above the sizes: they stay on screen without scrolling."""
-        above = self.strip.sizeHint().height() if self.strip.isVisibleTo(self) else 0
+        above = sum(s.sizeHint().height() for s in (self.strip, self.setups) if s.isVisibleTo(self))
         compact = self.viewport().width() < 1000                     # five sizes in one row instead of three and two
         for tile in [t for t, _ in self.tiles] + [self.custom_tile]:
             tile.set_compact(compact)
         self.tile_grid.set_min_width(132 if compact else 180)
         if self.stretch_layout.indexOf(self.action_card) == 0:       # something needs the player: that comes first
             above += self.action_card.sizeHint().height() + self.stretch_layout.spacing()
-        least = 236 if self.view.live else 174 if above else 190     # the live picture has its bar inside
+        least = 236 if self.view.live else 140 if above > 100 else 174 if above else 190     # the live picture has its bar inside
         height = max(least, min(400, self.viewport().height() - 400 - above))
         if height != self.view.height():
             self.view.setFixedHeight(height)
@@ -413,7 +430,7 @@ class GamePage(Page):
         if (w, h) != (int(self.gs["width"]), int(self.gs["height"])):
             self._pick_size(w, h)
 
-    # ---- tab: accounts ----------------------------------------------------
+    # ---- tab: game setup --------------------------------------------------
 
     def _add_section(self, group, key, page):
         page.layout().setContentsMargins(0, 0, 0, 0)
@@ -434,13 +451,13 @@ class GamePage(Page):
         self._add_section("setup", "color", page)
 
     def _build_aim_tab(self):
-        """Aim: sensitivity, scoped multiplier, crosshair and 3D sound of every account, side by side
-        (ui/aim_tab.py)."""
+        """Your accounts: the name of each, whether it is stretched, and how it aims, side by side (ui/aim_tab.py)."""
         page, layout = tab_page()
         self.aim = AimTab(self.engine, self.gid, self.window)
         layout.addWidget(self.aim)
         layout.addStretch(1)
         self._add_section("setup", "aim", page)
+        self._sections["accounts"] = self.aim.accounts_card
 
     def _build_power_tab(self):
         """Laptop Play Mode (full power only while VALORANT runs, battery warnings) and Your screens
@@ -451,123 +468,6 @@ class GamePage(Page):
         layout.addStretch(1)
         self._add_section("setup", "power", page)
         self._sections["screens"] = self.power.screens_card
-
-    def _build_accounts_tab(self):
-        page, layout = tab_page()
-        card = Card()
-        card.add(label("Your VALORANT accounts", "H2"),
-                 BriefLabel("Ticked accounts get stretched; give them names so you know which is which. Every "
-                            "account that has signed in on this PC has its own settings file, plus one for new "
-                            "accounts."))
-        self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Name", "Last played", "In VALORANT", "Locked"])
-        self.tree.setRootIsDecorated(False)
-        self.tree.setAlternatingRowColors(False)
-        self.tree.setSelectionMode(QAbstractItemView.SingleSelection)
-        self.tree.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
-        self.tree.setMinimumHeight(220)
-        header = self.tree.header()
-        header.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        header.setStretchLastSection(False)
-        header.setSectionResizeMode(0, QHeaderView.Stretch)
-        for col, width in ((1, 250), (2, 200), (3, 80)):
-            header.setSectionResizeMode(col, QHeaderView.Fixed)
-            header.resizeSection(col, width)
-        self.tree.itemChanged.connect(self._tree_changed)
-        self.tree.itemSelectionChanged.connect(lambda: self.btn_rename.setEnabled(self._renamable() is not None))
-        card.add(self.tree)
-        self.btn_rename = button("Rename", "edit", None, self._rename, "Give the selected account a name")
-        self.btn_rename.setEnabled(False)
-        actions = Reflow(breakpoint=760, spacing=8)
-        actions.add(hbox(self.btn_rename,
-                         button("Select all", None, "Ghost", lambda: self._select_all(True)),
-                         button("Select none", None, "Ghost", lambda: self._select_all(False)), spacing=8))
-        actions.add(None)
-        actions.add(hbox(button("Open settings folder", "folder", "Ghost",
-                                lambda: open_path(self.engine.info[self.gid].config_root or ".")),
-                         button("Reset settings files", "trash", "Danger", self._reset_files,
-                                "Delete the ticked files (backed up first) so VALORANT starts clean — fixes a "
-                                "greyed-out Fill option"), spacing=8))
-        card.add(actions)
-        layout.addWidget(card)
-        layout.addStretch(1)
-        self._add_section("advanced", "accounts", page)
-
-    def _renamable(self):
-        items = self.tree.selectedItems()
-        return items[0] if items and items[0].data(0, Qt.UserRole) else None
-
-    def _rename(self):
-        item = self._renamable()
-        if item is not None:
-            self.tree.editItem(item, 0)
-
-    def _tree_changed(self, item, column):
-        key = item.data(0, Qt.UserRole)
-        if column != 0 or not key:
-            return
-        excluded = set(self.gs.get("excluded", []))
-        if item.checkState(0) == Qt.Checked:
-            excluded.discard(key)
-        else:
-            excluded.add(key)
-        self.gs["excluded"] = sorted(excluded)
-        nickname = item.text(0).strip()
-        default_label = item.data(0, Qt.UserRole + 1)
-        nicknames = self.gs.setdefault("nicknames", {})
-        if nickname and nickname != default_label:
-            nicknames[key] = nickname
-        else:
-            nicknames.pop(key, None)
-            if not nickname:
-                with quiet(self.tree):
-                    item.setText(0, default_label)
-        self._tree_key = None
-        self.engine.save()
-
-    def _select_all(self, on):
-        keys = [t.key for t in self.engine.targets(self.gid)]
-        self.gs["excluded"] = [] if on else keys
-        self.engine.save()
-
-    def _fill_tree(self, targets):
-        """Rebuild the account list only when something in it changed, and never while a name is being edited
-        (the list used to be rebuilt on every refresh, which cancelled a rename halfway and lost the selection)."""
-        gs = self.gs
-        excluded = set(gs.get("excluded", []))
-        names = [self.engine.target_name(self.gid, t) for t in targets]
-        key = tuple((t.key, n, t.current, t.read_only, t.last_signed_in, t.last_used, t.key in excluded)
-                    for t, n in zip(targets, names))
-        if key == self._tree_key or self.tree.state() == QAbstractItemView.EditingState:
-            return
-        self._tree_key = key
-        selected = self._renamable()
-        selected_key = selected.data(0, Qt.UserRole) if selected is not None else None
-        p = palette()
-        with quiet(self.tree):
-            self.tree.clear()
-            for t, name in zip(targets, names):
-                when = t.last_used.strftime("%d %b %Y, %H:%M") + ("  ·  last signed in" if t.last_signed_in else "")
-                usual = tr(t.label)                     # a name the player gave is never translated
-                item = QTreeWidgetItem([usual if name == t.label else name, tr(when), tr(account_state(t, t.key not in excluded)),
-                                        tr("Yes") if t.read_only else ""])
-                item.setToolTip(2, tr(f"Settings file: {t.current}"))
-                item.setData(0, Qt.UserRole, t.key)
-                item.setData(0, Qt.UserRole + 1, str(usual))
-                item.setFlags(item.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsEditable)
-                item.setCheckState(0, Qt.Unchecked if t.key in excluded else Qt.Checked)
-                item.setIcon(0, icons.icon("user" if not t.is_default else "sparkle", p["muted"], 16))
-                item.setToolTip(0, tr("Double-click or press Rename to give this account a name"))
-                self.tree.addTopLevelItem(item)
-                if t.key == selected_key:
-                    item.setSelected(True)
-            if not targets:
-                item = QTreeWidgetItem([tr("No settings files yet — press Play stretched; they're set up after your "
-                                           "first session"), "", "", ""])
-                item.setFlags(Qt.NoItemFlags)
-                self.tree.addTopLevelItem(item)
-        self.tree.setColumnHidden(3, not any(t.read_only for t in targets))
-        self.btn_rename.setEnabled(self._renamable() is not None)
 
     # ---- tab: display -----------------------------------------------------
 
@@ -629,6 +529,12 @@ class GamePage(Page):
             self.tweak_toggles[tweak.id] = toggle
             row = launch.add_row(tweak.title, tweak.description, toggle, "wand")
             row.setToolTip("Optional Windows setting for VALORANT only. Turn it off any time.")
+        launch.add_row("VALORANT's settings files", "Start clean when Fill stays greyed out in the game. A copy is kept first.",
+                       hbox(button("Open folder", "folder", "Ghost",
+                                   lambda: open_path(self.engine.info[self.gid].config_root or ".")),
+                            button("Reset", "trash", "Danger", self._reset_files,
+                                   "Deletes the settings file of every account that is stretched, backed up first. The next "
+                                   "Play stretched writes fresh ones"), spacing=8), "folder")
         layout.addWidget(launch)
         layout.addStretch(1)
         self._add_section("advanced", "launch", page)
@@ -647,7 +553,7 @@ class GamePage(Page):
         box = QMessageBox(self)
         box.setWindowTitle(APP_NAME)
         box.setIcon(QMessageBox.Question)
-        box.setText("Reset the ticked VALORANT settings files?")
+        box.setText("Reset the settings files of your stretched accounts?")
         box.setInformativeText("They're backed up first. Your video settings go back to defaults (crosshair, "
                                "sensitivity and keybinds are saved by Riot online and aren't affected). Press Play "
                                "stretched afterwards and TrueStretch writes fresh files.")
@@ -775,6 +681,9 @@ class GamePage(Page):
                 row.set(c.headline, c.ok, c.detail, c.auto)
 
         self.strip.show_choices([] if live else engine.screen_choices(self.gid))     # nothing to change mid-session
+        choices = engine.setup_choices(self.gid)
+        self.setups.show_choices(choices)                     # stays during a session: in a match the picture follows
+        self.view.can_keep = not choices
 
         # stretch tab
         sizes = set(display.sizes(modes))
@@ -844,7 +753,6 @@ class GamePage(Page):
             laptop = bool(getattr(engine, "power", None) and engine.power.laptop)
             self._sections["power"].setVisible(laptop or self.power.has_screens())
         elif tab == "advanced":
-            self._fill_tree(targets)
             self._refresh_display_tab(d, modes)
             self._refresh_launch_tab(info)
 

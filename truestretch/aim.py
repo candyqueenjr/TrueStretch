@@ -222,6 +222,7 @@ class Finding:
     level: str          # "ok", "warning" or "info"
     title: str
     text: str = ""
+    key: str = ""       # the one account this is about: the player can say it isn't theirs
 
 
 def findings(aims, dpi=DEFAULT_DPI):
@@ -239,27 +240,28 @@ def findings(aims, dpi=DEFAULT_DPI):
         cm_a, cm_ref = turn_cm(a.sens, dpi), turn_cm(ref.sens, dpi)
         out.append(Finding("warning", f"{a.name} turns {faster} than {ref.name}",
                            f"To match, set Sensitivity: Aim to {fmt(ref.sens)} there (VALORANT → {WHERE_MOUSE}). "
-                           f"A full turn then takes {fmt(cm_ref, 1)} cm of mouse movement, not {fmt(cm_a, 1)} cm."))
+                           f"A full turn then takes {fmt(cm_ref, 1)} cm of mouse movement, not {fmt(cm_a, 1)} cm.", a.key))
     for a in known:
         if a is ref or not same(a.sens, ref.sens):
             continue                                        # a different base sensitivity is already the headline
         if not same(a.zoomed, ref.zoomed) and (a.zoomed or ref.zoomed):
             out.append(Finding("warning", f"{a.name} is scoped differently from {ref.name}",
                                f"To match, set Scoped Sensitivity Multiplier to {_mult(ref.zoomed)} there, not "
-                               f"{_mult(a.zoomed)} (VALORANT → {WHERE_MOUSE})."))
+                               f"{_mult(a.zoomed)} (VALORANT → {WHERE_MOUSE}).", a.key))
     on = [a.name for a in known if a.hrtf is True]
     off = [a.name for a in known if a.hrtf is False]
     if on and off:
+        odd = [a.key for a in known if a is not ref and a.hrtf is (not ref.hrtf)] if ref.hrtf is not None else []
         out.append(Finding("warning", "3D sound isn't the same everywhere",
                            f"{_names(off)} {'plays' if len(off) == 1 else 'play'} without it, so footsteps sound "
-                           f"different there. VALORANT → {WHERE_AUDIO} → Enable HRTF."))
+                           f"different there. VALORANT → {WHERE_AUDIO} → Enable HRTF.", odd[0] if len(odd) == 1 else ""))
     shapes = {a.crosshair.shape() for a in known if a.crosshair}
     if len(shapes) > 1:
         out.append(Finding("info", "Your accounts use different crosshairs",
                            "To use one everywhere, export it in VALORANT → Settings → Crosshair and import it on the "
                            "other account."))
     if not any(f.level == "warning" for f in out):
-        out.insert(0, Finding("ok", f"All {len(known)} accounts aim the same",
+        out.insert(0, Finding("ok", "Both accounts aim the same" if len(known) == 2 else f"All {len(known)} accounts aim the same",
                               f"Sensitivity {fmt(ref.sens)} everywhere"
                               + (f" - a full turn is {fmt(turn_cm(ref.sens, dpi), 1)} cm of mouse movement."
                                  if dpi else ".")))

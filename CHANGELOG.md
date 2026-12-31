@@ -19,6 +19,7 @@ Setups, and one list for the accounts. Patch: the owner's 12-16 rule ("every day
 - `IniFile.save` keeps the file's date. "Last played" and the order of the accounts came from it, so after *Play stretched* every account had been played "now".
 - `support.create_support_file` copied settings.json and the logs as they are: account codes and the player's own names were in it, although the summary left them out.
 - `AimTab.refresh` replaced the row a name was being typed in.
+- `Page.settle_now` laid the page out from the outside in with old inner heights: under *Servers* the line below the list could overlap it for a moment (not cured by 3.8.5). Found by the release gate, which failed now and then.
 - "Accounts tab" in two messages.
 
 ### Tests

@@ -101,11 +101,15 @@ class Page(QScrollArea):
         squeezed into the old height for a moment (Optimize, after a click on a filter)."""
         self.settle()
         body, lay = self.widget(), self.widget().layout()
-        for w in body.findChildren(QWidget):
-            if w.layout() is not None:
-                w.layout().activate()
+        inner = [w.layout() for w in body.findChildren(QWidget) if w.layout() is not None]
+        for nested in reversed(inner):              # from the inside out: an outer height is made of the inner ones
+            nested.invalidate()
+            nested.activate()
+        lay.invalidate()
         lay.activate()
         width = self.viewport().width()
         tall = lay.heightForWidth(width) if lay.hasHeightForWidth() else lay.sizeHint().height()
         if self.isVisible() and width > 0:
             body.resize(width, max(tall, self.viewport().height()))
+            for nested in (lay, *inner):            # and from the outside in: everyone takes the place it has got now
+                nested.activate()

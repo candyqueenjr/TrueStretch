@@ -227,6 +227,12 @@ _pods = {f"aws-x{i}-prod.eu-gp-city{i}-1": 20 + i * 9 for i in range(14)}
 servers.set_demo([{"when": "2026-11-21T20:00:00", "pods": _pods, "preferred": []}], None, now=datetime(2026, 11, 22))
 check(servers.board.height() >= servers.board.minimumSizeHint().height() and servers.legend.y() >= servers.board.geometry().bottom(),
       "a long server list has its full height at once: the line below never runs into it")
+_spots = []
+for _n in (2, 14, 5, 14, 1, 14):                      # any list after any other: never a line in its old place (3.9.1)
+    servers.set_demo([{"when": "2026-11-21T20:00:00", "pods": dict(list(_pods.items())[:_n]), "preferred": []}], None,
+                     now=datetime(2026, 11, 22))
+    _spots.append(servers.legend.y() >= servers.board.geometry().bottom())
+check(all(_spots), f"...whatever was shown before ({_spots})")
 servers._demo = False
 demo = []
 base = {"aws-euc1-prod.eu-gp-frankfurt-1": 24, "aws-euw3-prod.eu-gp-paris-1": 31, "aws-ksa1-prod.eu-gp-riyadh-1": 98,
